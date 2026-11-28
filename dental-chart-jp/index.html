@@ -1,0 +1,807 @@
+<title>歯科カルテ整理帳</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* Layout: three working columns like a clinic desk — patient list | memo pad | chart output (stacks on narrow screens) */
+:root{
+  --bg:#f2f5f8; --surface:#ffffff; --sunk:#eaeff5; --ink:#14223a; --muted:#596579;
+  --line:#d4dce6; --rule:#aebccd; --accent:#1c4c98; --accent-soft:#e1eaf7;
+  --stamp:#bf3a2b; --stamp-soft:#fae8e4; --ok:#22745a; --ok-soft:#e0f1e9; --warn:#965a00; --warn-soft:#faefd9;
+  --f-ui:"IBM Plex Sans KR","Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;
+  --f-jp:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0e141e; --surface:#151d2a; --sunk:#1b2535; --ink:#e4e9f1; --muted:#9aa5b6;
+  --line:#28344a; --rule:#3a4862; --accent:#82a6ec; --accent-soft:#1e2c46;
+  --stamp:#f08070; --stamp-soft:#3a201d; --ok:#5ec393; --ok-soft:#16302a; --warn:#e3a94e; --warn-soft:#352812; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#0e141e; --surface:#151d2a; --sunk:#1b2535; --ink:#e4e9f1; --muted:#9aa5b6;
+  --line:#28344a; --rule:#3a4862; --accent:#82a6ec; --accent-soft:#1e2c46;
+  --stamp:#f08070; --stamp-soft:#3a201d; --ok:#5ec393; --ok-soft:#16302a; --warn:#e3a94e; --warn-soft:#352812; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.jp{font-family:var(--f-jp)}
+.dim{color:var(--muted)}
+
+.top{border-bottom:1px solid var(--line);background:var(--surface)}
+.top .in{max-width:1480px;margin:0 auto;padding-block:14px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;min-width:0}
+.brand h1{margin:0;font-family:var(--f-jp);font-weight:700;font-size:20px;letter-spacing:.04em}
+.brand p{margin:0;color:var(--muted);font-size:13px}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:7px 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--rule)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--stamp)}
+.btn.small{padding:4px 9px;font-size:12px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--ink);border-color:var(--line)}
+
+.notice{max-width:1480px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 0}
+.notice div{background:var(--warn-soft);color:var(--warn);border-radius:var(--r);padding:8px 12px;font-size:13px}
+
+.layout{max-width:1480px;margin:0 auto;padding-block:18px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:210px minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0}
+.panel-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.panel-h h2{margin:0;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.panel-b{padding:14px}
+
+/* patients */
+.plist{display:flex;flex-direction:column;gap:4px;padding:8px}
+.pbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid transparent;border-radius:var(--r);background:transparent;padding:8px 10px;width:100%}
+.pbtn:hover{background:var(--sunk)}
+.pbtn[aria-current="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.pbtn .nm{font-family:var(--f-jp);font-weight:500;font-size:15px;display:flex;gap:6px;align-items:center}
+.pbtn .meta{font-size:12px;color:var(--muted)}
+.badge{font-family:var(--f-ui);font-size:10.5px;font-weight:600;letter-spacing:.04em;padding:1px 6px;border-radius:99px;background:var(--warn-soft);color:var(--warn)}
+.addp{display:flex;gap:6px;padding:8px 8px 12px}
+.addp input{flex:1;min-width:0;border:1px solid var(--line);border-radius:var(--r);padding:6px 8px;background:var(--surface);font-family:var(--f-jp)}
+
+/* input */
+.memo-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.memo-head .who{font-family:var(--f-jp);font-size:18px;font-weight:700}
+.memo-head label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.memo-head input[type=date]{border:1px solid var(--line);border-radius:var(--r);padding:5px 8px;background:var(--surface)}
+textarea.memo{width:100%;min-height:220px;resize:vertical;border:1px solid var(--rule);border-radius:var(--r);padding:0 12px;font-family:var(--f-jp);font-size:15px;line-height:30px;background-color:var(--surface);background-image:repeating-linear-gradient(to bottom,transparent 0 29px,var(--line) 29px 30px);background-attachment:local;background-position:0 0}
+.memo-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.memo-actions .hint{font-size:12px;color:var(--muted);margin-left:auto}
+.sect{margin-top:16px}
+.sect h3{margin:0 0 8px;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--f-jp);font-size:13px;padding:2px 8px;border-radius:4px;border:1px solid var(--line);background:var(--sunk);white-space:nowrap}
+.chip.tooth{background:var(--surface);border-color:var(--ink);font-weight:500}
+.chip.diag{background:var(--accent-soft);border-color:transparent;color:var(--accent);font-weight:500}
+.chip.inh{background:transparent;border:1px dashed var(--accent);color:var(--accent)}
+.chip.rx{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.chip.plan{background:transparent;border-style:dashed}
+.warns{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.warns li{font-size:13px;padding:6px 10px;border-radius:var(--r);background:var(--warn-soft);color:var(--warn)}
+.warns li.ok{background:var(--ok-soft);color:var(--ok)}
+details.dict{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+details.dict summary{cursor:pointer;font-size:13px;color:var(--muted)}
+.dict-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 16px;margin-top:10px;font-size:12.5px}
+.dict-grid div{display:flex;gap:8px;min-width:0}
+.dict-grid b{font-family:var(--f-jp);font-weight:700;min-width:74px}
+.dict-grid span{color:var(--muted);overflow-wrap:anywhere}
+
+/* output */
+.tabs{display:flex;gap:2px;padding:6px 6px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{border:0;background:transparent;padding:9px 12px;font-size:13.5px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;color:var(--muted)}
+.tab .jp{font-weight:500}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.out-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.out-tools p{margin:0;font-size:12.5px;color:var(--muted)}
+
+.sheet-wrap{overflow-x:auto}
+table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-size:14px;min-width:460px}
+.sheet th{font-weight:500;font-size:12px;color:var(--muted);text-align:left;padding:6px 8px;border:1px solid var(--rule);background:var(--sunk);letter-spacing:.08em}
+.sheet td{border:1px solid var(--rule);padding:7px 8px;vertical-align:top}
+.sheet .c-date{width:68px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sheet .c-site{width:92px;font-size:16px;font-weight:500;white-space:nowrap;letter-spacing:.02em}
+.sheet .c-pt{width:54px}
+.sheet tr.draft td{background:var(--accent-soft)}
+.sheet .yr td{background:transparent;border-left:0;border-right:0;font-size:12px;color:var(--muted);padding-top:14px;letter-spacing:.06em}
+.tag{display:block;font-family:var(--f-ui);font-size:10.5px;color:var(--accent);font-weight:600;margin-top:2px}
+.l-diag{font-weight:700}
+.l-diag small{font-weight:400;color:var(--muted);margin-left:4px;font-size:11.5px}
+.l-find{color:var(--muted);font-size:13px}
+.l-tx{letter-spacing:.02em}
+.l-plan{font-size:13px;color:var(--accent)}
+.l-rx .lab,.lab{font-size:12px;color:var(--muted);margin-right:6px}
+.l-rx div{font-size:13.5px}
+.delv{margin-top:6px}
+
+.s1 td.c-out{width:120px}
+.s1 select{border:1px solid var(--line);border-radius:4px;padding:2px 4px;background:var(--surface);font-family:var(--f-jp)}
+.s1 tr.pending td{background:var(--accent-soft)}
+.s1 tr.closed td{color:var(--muted)}
+.stamp{display:inline-block;border:1.5px solid var(--stamp);color:var(--stamp);border-radius:4px;padding:0 5px;font-size:12px;font-weight:700;transform:rotate(-4deg)}
+.suggest{display:flex;align-items:center;gap:6px;margin-top:4px;font-family:var(--f-ui);font-size:11.5px;color:var(--ok)}
+.suggest button{border:1px solid var(--ok);color:var(--ok);background:transparent;border-radius:4px;padding:1px 6px;font-size:11.5px}
+
+.rxdoc{border:1px solid var(--rule);border-radius:4px;font-family:var(--f-jp);background:var(--surface)}
+.rxdoc .rh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--rule)}
+.rxdoc .rh b{font-size:17px;letter-spacing:.3em}
+.rxdoc .rb{padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+.rxdoc .rb .miss{color:var(--stamp)}
+.rxdoc .rf{padding:8px 14px;border-top:1px solid var(--rule);font-size:12px;color:var(--muted)}
+
+.explain{font-family:var(--f-jp);font-size:15px;line-height:1.85;white-space:pre-wrap;border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:var(--surface);max-width:68ch}
+
+.flow{display:flex;flex-direction:column;gap:14px}
+.flow-item{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.flow-item h4{margin:0 0 10px;font-family:var(--f-jp);font-size:16px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.flow-item h4 small{font-family:var(--f-ui);font-size:12px;color:var(--muted);font-weight:400}
+.steps{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-family:var(--f-jp);font-size:13px}
+.step{padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.step.done{background:var(--ok-soft);border-color:transparent;color:var(--ok);font-weight:500}
+.step.next{border-color:var(--accent);color:var(--accent);font-weight:500}
+.arrow{color:var(--rule)}
+.flow-item .pl{margin-top:8px;font-size:13px;color:var(--accent);font-family:var(--f-jp)}
+.empty{padding:28px 10px;text-align:center;color:var(--muted);font-size:13.5px}
+
+.datapanel{max-width:1480px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 0}
+.datapanel .panel-b{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.datapanel textarea{width:100%;min-height:140px;border:1px solid var(--line);border-radius:var(--r);padding:8px;font-family:var(--f-mono);font-size:12px;background:var(--sunk)}
+.datapanel h3{margin:0 0 6px;font-size:13px}
+.datapanel p{margin:0 0 8px;font-size:12.5px;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:var(--r);font-size:13px;transition:.2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:1180px){
+  .layout{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+  .patients{grid-column:1/-1}
+  .plist{flex-direction:row;overflow-x:auto}
+  .pbtn{width:auto;min-width:150px}
+}
+@media (max-width:820px){ .layout{grid-template-columns:minmax(0,1fr)} }
+@media (prefers-reduced-motion:reduce){ .toast{transition:none} }
+</style>
+
+<header class="top"><div class="in">
+  <div class="brand"><h1>歯科カルテ整理帳</h1><p>메모를 적으면 2号紙 · 1号紙 · 処方箋 · 患者説明으로 정리합니다</p></div>
+  <div class="top-actions"><button class="btn" data-act="toggle-data" id="btn-data">데이터 내보내기 / 불러오기</button></div>
+</div></header>
+<div class="notice"><div>프로토타입입니다. 모든 처리는 이 브라우저 안에서만 이루어지고 외부로 전송되지 않습니다. 실제 환자 정보는 넣지 말고 가상 증례로 써 보세요. 정리 결과, 특히 처방 내용은 반드시 직접 확인하세요.</div></div>
+
+<section class="datapanel" id="datapanel" hidden>
+  <div class="panel">
+    <div class="panel-h"><h2>데이터</h2><button class="btn small ghost" data-act="toggle-data">닫기</button></div>
+    <div class="panel-b">
+      <div><h3>내보내기</h3><p>모든 환자와 기록을 JSON으로 복사합니다. 메모장 등에 붙여넣어 보관하세요.</p>
+        <textarea id="exp" readonly aria-label="내보낸 데이터"></textarea>
+        <div class="row"><button class="btn" data-act="copy-export">복사</button></div></div>
+      <div><h3>불러오기</h3><p>내보낸 JSON을 붙여넣으면 지금 데이터를 대체합니다.</p>
+        <textarea id="imp" aria-label="불러올 데이터" placeholder='{"patients":[...]}'></textarea>
+        <div class="row"><button class="btn" data-act="import" id="btn-import">불러오기</button><button class="btn danger" data-act="reset" id="btn-reset">샘플로 초기화</button></div></div>
+    </div>
+  </div>
+</section>
+
+<main class="layout">
+  <aside class="panel patients">
+    <div class="panel-h"><h2>환자</h2></div>
+    <div class="plist" id="plist"></div>
+    <form class="addp" id="addp"><input id="newp" placeholder="새 환자 이름" aria-label="새 환자 이름"><button class="btn small" type="submit">추가</button></form>
+  </aside>
+
+  <section class="panel">
+    <div class="panel-h"><h2>진료 메모</h2><span class="dim" style="font-size:12px">일본어 · 한국어 · 영어 약어 혼용 가능</span></div>
+    <div class="panel-b">
+      <div class="memo-head">
+        <div class="who" id="who"></div>
+        <label for="vdate">진료일 <input type="date" id="vdate"></label>
+      </div>
+      <textarea class="memo" id="memo" spellcheck="false" aria-label="진료 메모" placeholder="예) 右下6 冷水痛持続。Pul。浸麻、麻抜、EMR、根貼。次回 根拡&#10;ロキソニン60mg 1回1錠 頓用 5回分"></textarea>
+      <div class="memo-actions">
+        <button class="btn primary" data-act="save">기록 저장</button>
+        <button class="btn" data-act="clear">지우기</button>
+        <span class="hint">Ctrl / ⌘ + Enter 로 저장</span>
+      </div>
+      <div class="sect"><h3>인식 결과</h3><div class="chips" id="chips"></div></div>
+      <div class="sect"><h3>확인할 점</h3><ul class="warns" id="warns"></ul></div>
+      <details class="dict"><summary>인식하는 표현 보기</summary><div class="dict-grid" id="dict"></div></details>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="tabs" role="tablist" id="tabs">
+      <button class="tab" role="tab" data-tab="s2"><span class="jp">2号紙</span> 진료기록</button>
+      <button class="tab" role="tab" data-tab="s1"><span class="jp">1号紙</span> 상병명</button>
+      <button class="tab" role="tab" data-tab="rx"><span class="jp">処方箋</span></button>
+      <button class="tab" role="tab" data-tab="ex"><span class="jp">患者説明</span></button>
+      <button class="tab" role="tab" data-tab="fl">치료 진행</button>
+    </div>
+    <div class="panel-b" id="out"></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ---------- dictionaries ---------- */
+const QUADS={'右上':'UR','左上':'UL','右下':'LR','左下':'LL','우상':'UR','좌상':'UL','우하':'LR','좌하':'LL',UR:'UR',UL:'UL',LR:'LR',LL:'LL'};
+const QJP={UR:'右上',UL:'左上',LR:'右下',LL:'左下'};
+const REGION={'全顎':'全顎','上下顎':'全顎','전악':'全顎','上顎':'上顎','상악':'上顎','下顎':'下顎','하악':'下顎'};
+const TOOTH_SRC='(?<![A-Za-z])(右上|左上|右下|左下|우상|좌상|우하|좌하|UR|UL|LR|LL)\\s?([1-8](?:[1-8]|[-~〜][1-8])*|[A-E](?:[A-E]|[-~〜][A-E])*)|#([1-8][1-8])|(全顎|上下顎|上顎|下顎|전악|상악|하악)';
+const PLAN_RE=/(次回|다음\s?(?:내원|번|회)?|(?<![A-Za-z])next(?![A-Za-z]))\s*[:：]?\s*([^。\n]*)/i;
+
+const C_ANES='麻酔が切れるまで（2〜3時間）は、唇やほおをかまないよう食事を控えてください。';
+const C_TEMP='治療中の歯には仮のふたが入っています。その歯で硬いもの・粘着性のものをかまないでください。';
+const C_EXT='今日は強いうがい・長湯・飲酒・激しい運動を控えてください。出血が気になるときはガーゼを20〜30分かんでください。';
+const C_TEK='仮歯は外れやすいので、ガムやキャラメルなどは避けてください。外れたらご連絡ください。';
+const C_PERIO='数日間、歯ぐきから少し出血したり、しみたりすることがあります。';
+
+const TX=[
+ {id:'hysT',re:/知覚過敏処置|Hys処置?/g,ab:'Hys処',name:'知覚過敏処置',exp:'しみる部分にお薬を塗りました。'},
+ {id:'pT',re:/P処置?/g,ab:'P処',name:'歯周疾患処置',exp:'歯周ポケットにお薬を入れました。'},
+ {id:'kanbatsu',re:/麻抜|抜髄|발수|pulpectomy/gi,ab:'麻抜',name:'抜髄',exp:'炎症を起こした歯の神経を、麻酔をして取り除きました。',c:[C_ANES,C_TEMP]},
+ {id:'kankon',re:/感根処|感染根管処置|再根管治療|재근관|retreatment/gi,ab:'感根処',name:'感染根管処置',exp:'歯の根の中の感染した部分をきれいにしました。',c:[C_TEMP]},
+ {id:'rct',re:/RCT|근관\s?치료|신경\s?치료|root\s?canal/gi,ab:null},
+ {id:'emr',re:/EMR|根管長測定|근관장\s?측정/gi,ab:'EMR',name:'根管長測定',exp:'歯の根の長さを測りました。'},
+ {id:'konkaku',re:/根拡|根管拡大|근관\s?확대/gi,ab:'根拡',name:'根管拡大',exp:'歯の根の中を清掃し、形を整えました。',c:[C_TEMP]},
+ {id:'kontyo',re:/根貼|根管貼薬|貼薬|Ca\(OH\)2|水酸化カルシウム|근관\s?소독/gi,ab:'根貼',name:'根管貼薬',exp:'根の中に消毒のお薬を入れ、仮のふたをしました。',c:[C_TEMP]},
+ {id:'rcf',re:/RCF|加圧根充|根充|根管充填|근관\s?충전/gi,ab:'RCF',name:'根管充填',exp:'歯の根の中に最終的なお薬を詰めました。',c:[C_TEMP]},
+ {id:'cadcam',re:/CAD\s?\/?\s?CAM冠?/gi,ab:'CAD/CAM冠',name:'CAD/CAM冠',exp:'かぶせ物は白い樹脂の冠（CAD/CAM冠）です。'},
+ {id:'cr',re:/CR充填|CR充|(?<![A-Za-z])CR(?![A-Za-z])|レジン充填|레진|(?<![A-Za-z])resin(?![A-Za-z])/gi,ab:'CR',name:'コンポジットレジン充填',exp:'むし歯を削り、歯の色に近い樹脂で詰めました。'},
+ {id:'fmc',re:/FMC|全部金属冠|크라운|(?<![A-Za-z])crown(?![A-Za-z])/gi,ab:'FMC',name:'全部金属冠',exp:'かぶせ物は金属の冠です。'},
+ {id:'inlay',re:/インレー|[Ii]nlay|인레이|(?<![A-Za-z])In(?![A-Za-z])/g,ab:'In',name:'インレー',exp:'詰め物はインレー（型を取って作る詰め物）です。'},
+ {id:'br',re:/ブリッジ|브릿지|[Bb]ridge|(?<![A-Za-z])Br(?![A-Za-z])/g,ab:'Br',name:'ブリッジ',exp:'歯がない部分はブリッジで補います。'},
+ {id:'jokyo',re:/除去|제거|(?<![A-Za-z])removal(?![A-Za-z])/gi,ab:'除去',name:'除去',exp:'古い詰め物・かぶせ物を外しました。'},
+ {id:'chikuzo',re:/支台築造|築造|コア|코어|(?<![A-Za-z])core(?![A-Za-z])/gi,ab:'築造',name:'支台築造',exp:'かぶせ物の土台を作りました。'},
+ {id:'keisei',re:/形成|(?<![A-Za-z])PZ(?![A-Za-z])|치아\s?삭제|(?<![A-Za-z])prep(?:aration)?(?![A-Za-z])/gi,ab:'形成',name:'形成',exp:'詰め物・かぶせ物のために歯の形を整えました。'},
+ {id:'insho',re:/印象|인상\s?채득|인상|(?<![A-Za-z])imp(?:ression)?(?![A-Za-z])/gi,ab:'印象',name:'印象採得',exp:'詰め物・かぶせ物を作るための型を取りました。'},
+ {id:'bite',re:/咬合採得|バイト|(?<![A-Za-z])BT(?![A-Za-z])|교합\s?채득|(?<![A-Za-z])bite(?![A-Za-z])/gi,ab:'BT',name:'咬合採得',exp:'かみ合わせの記録を取りました。'},
+ {id:'kocho',re:/咬調|咬合調整|교합\s?조정/gi,ab:'咬調',name:'咬合調整',exp:'かみ合わせを調整しました。'},
+ {id:'tek',re:/TEK|仮歯|임시\s?치아|temporary\s?crown/gi,ab:'TEK',name:'仮歯',exp:'仮の歯を入れました。',c:[C_TEK]},
+ {id:'set',re:/装着|セット|합착|장착|(?<![A-Za-z])set(?![A-Za-z])/gi,ab:'set',name:'装着',exp:'完成した詰め物・かぶせ物を装着しました。'},
+ {id:'nanbatsu',re:/難抜|埋伏(?:歯)?抜歯|매복\s?발치|impaction/gi,ab:'難抜',name:'難抜歯',exp:'骨に埋まっている歯を抜きました。',c:[C_ANES,C_EXT]},
+ {id:'batsu',re:/抜歯|발치|(?<![A-Za-z])ext(?:raction)?(?![A-Za-z])/gi,ab:'抜歯',name:'抜歯',exp:'歯を抜きました。',c:[C_ANES,C_EXT]},
+ {id:'basshi',re:/抜糸|발사|suture\s?removal/gi,ab:'抜糸',name:'抜糸',exp:'傷口の糸を取りました。'},
+ {id:'hogo',re:/縫合|봉합|(?<![A-Za-z])suture(?![A-Za-z])/gi,ab:'縫合',name:'縫合',exp:'傷口を縫いました。'},
+ {id:'sekkai',re:/切開|절개|(?<![A-Za-z])incision(?![A-Za-z])/gi,ab:'切開',name:'切開',exp:'膿を出すために歯ぐきを切開しました。',c:[C_EXT]},
+ {id:'senjo',re:/洗浄|세척|(?<![A-Za-z])irrigation(?![A-Za-z])/gi,ab:'洗浄',name:'洗浄',exp:'炎症のある部分を洗浄しました。'},
+ {id:'kensa',re:/歯周基本検査|基本検査|歯周検査|치주\s?검사|perio\s?chart/gi,ab:'歯周基本検査',name:'歯周基本検査',exp:'歯ぐきの状態（歯周ポケットの深さ・出血）を検査しました。'},
+ {id:'srp',re:/SRP|ルートプレーニング|치근\s?활택/gi,ab:'SRP',name:'スケーリング・ルートプレーニング',exp:'歯ぐきの中の歯石を取り、根の表面をなめらかにしました。',c:[C_PERIO]},
+ {id:'sc',re:/(?<![A-Za-z])SC(?![A-Za-z])|スケーリング|스케일링|(?<![A-Za-z])scaling(?![A-Za-z])/gi,ab:'SC',name:'スケーリング',exp:'歯石を取りました。',c:[C_PERIO]},
+ {id:'tbi',re:/TBI|ブラッシング指導|칫솔질\s?교육|구강위생\s?교육/gi,ab:'TBI',name:'ブラッシング指導',exp:'歯みがきの方法を一緒に確認しました。'},
+ {id:'pano',re:/パノラマ(?:X-?P)?|파노라마|(?<![A-Za-z])pano(?:rama)?(?![A-Za-z])/gi,ab:'パノラマX-P',name:'パノラマエックス線撮影',exp:'お口全体のレントゲンを撮りました。'},
+ {id:'dental',re:/デンタル(?:X-?P)?|치근단\s?사진|PA\s?사진|(?<![A-Za-z\-])X-?P(?![A-Za-z])/gi,ab:'デンタルX-P',name:'デンタルエックス線撮影',exp:'歯のレントゲンを撮りました。'},
+ {id:'denma',re:/伝麻|伝達麻酔|전달\s?마취/gi,ab:'伝麻',name:'伝達麻酔',exp:'',c:[C_ANES]},
+ {id:'shinma',re:/浸麻|浸潤麻酔|麻酔|마취|(?<![A-Za-z])LA(?![A-Za-z])/gi,ab:'浸麻',name:'浸潤麻酔',exp:'',c:[C_ANES]},
+];
+const TXMAP=Object.fromEntries(TX.map(t=>[t.id,t]));
+
+const DIAG=[
+ {id:'Perico',re:/Perico|智歯周囲炎|지치\s?주위염|pericoronitis/gi,ab:()=>'Perico',name:()=>'智歯周囲炎',exp:'親知らずのまわりの歯ぐきに炎症がある状態'},
+ {id:'WSD',re:/WSD|くさび状欠損|쐐기상?\s?결손/gi,ab:()=>'WSD',name:()=>'くさび状欠損',exp:'歯の根元がくさび状にすり減った状態'},
+ {id:'Hys',re:/Hys|知覚過敏(?:症)?|지각\s?과민|hypersensitivity/gi,ab:()=>'Hys',name:()=>'象牙質知覚過敏症',exp:'冷たいものなどで歯がしみる状態（知覚過敏）'},
+ {id:'datsuri',re:/脱離|탈락|탈리|dislodg\w*/gi,ab:()=>'脱離',name:()=>'補綴物脱離',exp:'詰め物・かぶせ物が外れた状態'},
+ {id:'hasetsu',re:/歯根破折|破折|파절|fracture/gi,ab:()=>'破折',name:()=>'歯の破折',exp:'歯や歯の根が割れている状態'},
+ {id:'TMD',re:/顎関節症|턱관절\s?장애|TMD/g,ab:()=>'顎関節症',name:()=>'顎関節症',exp:'あごの関節や筋肉に痛み・違和感がある状態'},
+ {id:'Stom',re:/口内炎|구내염|stomatitis/gi,ab:()=>'口内炎',name:()=>'口内炎',exp:'口の中の粘膜に炎症がある状態'},
+ {id:'Per',re:/(?<![A-Za-z])Per(?![A-Za-z])|根尖性歯周炎|根尖病巣|치근단\s?(?:염|병소|농양)|apical\s?periodontitis/gi,ab:()=>'Per',name:()=>'根尖性歯周炎',exp:'歯の根の先に炎症がある状態'},
+ {id:'Pul',re:/(?<![A-Za-z])Pul(?![A-Za-z])|歯髄炎|치수염|pulpitis/gi,ab:()=>'Pul',name:()=>'歯髄炎',exp:'むし歯が歯の神経まで進み、炎症を起こしている状態'},
+ {id:'C',re:/(?<![A-Za-z\/])C([1-4])?(?![A-Za-z\/(])|う蝕(?:症)?(?:第([1-4])度)?|齲蝕|충치|우식(?:증)?|caries/g,ab:s=>'C'+(s||''),name:s=>s?`う蝕症第${s}度`:'う蝕症',exp:'むし歯'},
+ {id:'P',re:/(?<![A-Za-z\-])P([1-3])?(?![A-Za-z])|歯周炎|歯周病|치주염|치주병|periodontitis/g,ab:s=>'P'+(s||''),name:()=>'歯周炎',exp:'歯周病（歯ぐきと歯を支える骨の病気）'},
+ {id:'G',re:/(?<![A-Za-z])G(?![A-Za-z])|歯肉炎|치은염|gingivitis/g,ab:()=>'G',name:()=>'歯肉炎',exp:'歯肉炎（歯ぐきの炎症）'},
+ {id:'MT',re:/(?<![A-Za-z])MT(?![A-Za-z])|欠損|결손|(?<![A-Za-z])missing(?![A-Za-z])/g,ab:()=>'MT',name:()=>'歯の欠損',exp:'歯がない部分がある状態'},
+];
+const DIAGMAP=Object.fromEntries(DIAG.map(d=>[d.id,d]));
+
+const RX=[
+ {re:/ロキソニン|ロキソプロフェン(?:Na)?|loxonin|loxoprofen|록소닌|록소프로펜/gi,gen:'ロキソプロフェンNa錠',form:'錠',cat:'痛み止め'},
+ {re:/カロナール|アセトアミノフェン|acetaminophen|tylenol|타이레놀|아세트아미노펜/gi,gen:'アセトアミノフェン錠',form:'錠',cat:'痛み止め'},
+ {re:/ブルフェン|イブプロフェン|ibuprofen|이부프로펜/gi,gen:'イブプロフェン錠',form:'錠',cat:'痛み止め'},
+ {re:/ボルタレン|ジクロフェナク(?:Na)?|diclofenac|voltaren/gi,gen:'ジクロフェナクNa錠',form:'錠',cat:'痛み止め'},
+ {re:/サワシリン|パセトシン|アモキシシリン|amoxicillin|아목시실린/gi,gen:'アモキシシリンカプセル',form:'カプセル',cat:'抗菌薬',anti:true},
+ {re:/フロモックス|セフカペン(?:ピボキシル)?|cefcapene/gi,gen:'セフカペンピボキシル塩酸塩錠',form:'錠',cat:'抗菌薬',anti:true},
+ {re:/メイアクト|セフジトレン(?:ピボキシル)?|cefditoren/gi,gen:'セフジトレンピボキシル錠',form:'錠',cat:'抗菌薬',anti:true},
+ {re:/クラリス(?:ロマイシン)?|clarithromycin|클래리스로마이신/gi,gen:'クラリスロマイシン錠',form:'錠',cat:'抗菌薬',anti:true},
+ {re:/ジスロマック|アジスロマイシン|azithromycin|아지스로마이신/gi,gen:'アジスロマイシン錠',form:'錠',cat:'抗菌薬',anti:true},
+ {re:/ムコスタ|レバミピド|rebamipide|레바미피드/gi,gen:'レバミピド錠',form:'錠',cat:'胃薬'},
+];
+const FREQ=[
+ [/頓用|頓服|疼痛時|痛い時|(?<![A-Za-z])prn(?![A-Za-z])|아플\s?때|필요\s?시/i,'疼痛時 頓用',true],
+ [/1日3回|毎食後|(?<![A-Za-z])t\.?i\.?d\.?(?![A-Za-z])|(?<![A-Za-z])tds(?![A-Za-z])|하루\s?3\s?(?:번|회)|1일\s?3회/i,'1日3回 毎食後'],
+ [/1日2回|朝夕食後|(?<![A-Za-z])b\.?i\.?d\.?(?![A-Za-z])|하루\s?2\s?(?:번|회)|1일\s?2회/i,'1日2回 朝夕食後'],
+ [/1日1回|(?<![A-Za-z])qd(?![A-Za-z])|하루\s?1\s?(?:번|회)|1일\s?1회/i,'1日1回'],
+];
+const COMPLETE={C:['cr','set','batsu','nanbatsu'],Pul:['set','batsu','nanbatsu'],Per:['set','batsu','nanbatsu'],Hys:['hysT'],datsuri:['set','cr'],Perico:['batsu','nanbatsu'],MT:['set']};
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+const ymd=d=>d.split('-').map(Number);
+const md=d=>{const[,m,dd]=ymd(d);return `${m}/${dd}`};
+const wareki=d=>{const[y,m,dd]=ymd(d);return `R${y-2018}.${m}.${dd}`};
+const reiwaYear=d=>{const[y]=ymd(d);return `令和${y-2018}年（${y}）`};
+const toHalf=s=>s.replace(/[０-９Ａ-Ｚａ-ｚ＃]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+
+function expandTeeth(s){
+  const out=[];const seq=/[A-E]/.test(s)?'ABCDE':'12345678';
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if('-~〜'.includes(c)&&out.length&&i+1<s.length){
+      const a=seq.indexOf(out[out.length-1]),b=seq.indexOf(s[i+1]);
+      if(a>=0&&b>=0)for(let k=Math.min(a,b);k<=Math.max(a,b);k++)if(!out.includes(seq[k]))out.push(seq[k]);
+      i++;
+    }else if(!out.includes(c))out.push(c);
+  }
+  return out;
+}
+function siteFrom(m){
+  if(m[1]){const q=QUADS[m[1]];return{teeth:expandTeeth(m[2]).map(t=>({q,t})),region:null}}
+  if(m[3]){const a=+m[3][0],n=+m[3][1];const q={1:'UR',2:'UL',3:'LL',4:'LR',5:'UR',6:'UL',7:'LL',8:'LR'}[a];
+    if(a>=5){if(n>5)return{teeth:[],region:null};return{teeth:[{q,t:'ABCDE'[n-1]}],region:null}}
+    return{teeth:[{q,t:String(n)}],region:null}}
+  return{teeth:[],region:REGION[m[4]]};
+}
+const tkey=t=>t.q+t.t;
+const tIndex=t=>/[A-E]/.test(t)?'ABCDE'.indexOf(t)+1:+t;
+function palmer(site){
+  if(!site)return'';
+  if(site.region&&!site.teeth.length)return site.region;
+  const parts=[];
+  for(const q of['UR','UL','LR','LL']){
+    const ts=site.teeth.filter(t=>t.q===q).map(t=>t.t);if(!ts.length)continue;
+    const right=q==='UR'||q==='LR';
+    ts.sort((a,b)=>right?tIndex(b)-tIndex(a):tIndex(a)-tIndex(b));
+    const s=ts.join('');
+    parts.push({UR:s+'┘',UL:'└'+s,LR:s+'┐',LL:'┌'+s}[q]);
+  }
+  return parts.join(' ');
+}
+function fdi(t){const base={UR:1,UL:2,LL:3,LR:4}[t.q];return /[A-E]/.test(t.t)?`${base+4}${tIndex(t.t)}`:`${base}${t.t}`}
+function toothName(t){
+  const n=tIndex(t.t);let type;
+  if(/[A-E]/.test(t.t))type='乳歯';else type=n<=2?'前歯':n===3?'糸切り歯':n<=5?'小臼歯':n<=7?'奥歯':'親知らず';
+  return `${QJP[t.q]}の${type}（${t.t}番）`;
+}
+function siteName(g){
+  if(g.region&&!g.teeth.length)return{全顎:'お口全体',上顎:'上あご全体',下顎:'下あご全体'}[g.region];
+  if(!g.teeth.length)return'お口';
+  return g.teeth.map(toothName).join('・');
+}
+
+function scan(text,defs){
+  const hits=[];
+  for(const def of defs){
+    text=text.replace(def.re,(...a)=>{const m=a[0];const off=a[a.length-2];hits.push({def,m,idx:off,g:a.slice(1,a.length-2)});return' '.repeat(m.length)});
+  }
+  hits.sort((x,y)=>x.idx-y.idx);
+  return{hits,rest:text};
+}
+
+/* ---------- parser ---------- */
+function parseRx(h,clause,warnings,n){
+  const d=h.def,c=clause;
+  const st=c.match(/(\d+(?:\.\d+)?)\s*(mg|g|mL|ml)(?![A-Za-z])/i);
+  const per=c.match(/1回\s*(\d+(?:\.\d+)?)\s*(錠|カプセル|C|T|包)?/)||c.match(/(\d+(?:\.\d+)?)\s*(錠|カプセル|캡슐|정|알|T|C)(?![A-Za-z分])/);
+  let freq=null,prn=false;
+  for(const[re,label,isPrn]of FREQ){if(re.test(c)){freq=label;prn=!!isPrn;break}}
+  const times=c.match(/(\d+)\s*(?:回分|회분)/);
+  if(!freq&&times){freq='疼痛時 頓用';prn=true}
+  const days=c.match(/(\d+)\s*(?:日分|日間|日(?!\s*\d+\s*回)|days?(?![A-Za-z])|일분|일간|일(?!\s*\d+\s*회))/i);
+  const unitMap={'캡슐':'カプセル','정':'錠','알':d.form,'T':'錠','C':'カプセル'};
+  const unit=per&&per[2]?(unitMap[per[2]]||per[2]):d.form;
+  const missing=[];
+  let line=`【般】${d.gen}${st?st[1]+st[2]:''}`;
+  if(!st)missing.push('규격(mg)');
+  line+=per?` 1回${per[1]}${unit}`:' 1回量?';if(!per)missing.push('1회량');
+  line+=freq?` ${freq}`:' 用法?';if(!freq)missing.push('용법');
+  if(prn){line+=times?` ${times[1]}回分`:' 回数?';if(!times)missing.push('횟수')}
+  else{line+=days?` ${days[1]}日分`:' 日数?';if(!days)missing.push('일수')}
+  if(missing.length)warnings.push(`Rp${n} ${d.gen}: ${missing.join(' · ')}을(를) 확인하세요`);
+  return{n,gen:d.gen,cat:d.cat,anti:!!d.anti,line:`Rp${n}) ${line}`,missing,orig:h.orig};
+}
+
+function toothHistory(p,keys,region){
+  const ids=new Set();
+  for(const v of p.visits)for(const g of v.parsed.groups){
+    if(g.keys.some(k=>keys.includes(k))||(region&&g.palmer===region))g.txs.forEach(t=>ids.add(t.id));
+  }
+  return ids;
+}
+function openSick(p,keys,label){
+  return p.sick.filter(s=>!s.outcome&&(s.teeth.some(k=>keys.includes(k))||(label&&s.key===label)));
+}
+
+function parse(memo,p){
+  const warnings=[];
+  let text=toHalf(memo.replace(/\r/g,''));
+  const toothRe=new RegExp(TOOTH_SRC);
+  // prescriptions
+  const rxHits=[];
+  RX.forEach(def=>{for(const m of text.matchAll(def.re))rxHits.push({idx:m.index,len:m[0].length,def,orig:m[0]})});
+  rxHits.sort((a,b)=>a.idx-b.idx);
+  const rxs=[];let lastEnd=-1;
+  for(const h of rxHits){if(h.idx<lastEnd)continue;rxs.push(h);lastEnd=h.idx+h.len}
+  const chars=text.split('');const rx=[];
+  rxs.forEach((h,i)=>{
+    const s=h.idx+h.len;let end=i+1<rxs.length?rxs[i+1].idx:text.length;
+    let tail=text.slice(s,end);
+    const stop=tail.search(/[。\n；;]|次回|다음|(?<![A-Za-z])next(?![A-Za-z])/i);if(stop>=0)end=s+stop;
+    tail=text.slice(s,end);const tm=tail.search(toothRe);if(tm>=0)end=s+tm;
+    rx.push(parseRx(h,text.slice(s,end),warnings,rx.length+1));
+    for(let k=h.idx;k<end;k++)chars[k]=' ';
+  });
+  text=chars.join('');
+  // sites
+  const groupsRaw=[];
+  for(const m of text.matchAll(new RegExp(TOOTH_SRC,'g'))){
+    const site=siteFrom(m);const prev=groupsRaw[groupsRaw.length-1];
+    if(prev&&/^[\s,，、・と및&]*$/.test(text.slice(prev.e,m.index))){
+      site.teeth.forEach(t=>{if(!prev.site.teeth.some(x=>tkey(x)===tkey(t)))prev.site.teeth.push(t)});
+      if(site.region)prev.site.region=site.region;prev.e=m.index+m[0].length;
+    }else groupsRaw.push({site,s:m.index,e:m.index+m[0].length});
+  }
+  const segs=[];
+  const firstS=groupsRaw.length?groupsRaw[0].s:text.length;
+  if(text.slice(0,firstS).trim())segs.push({site:null,body:text.slice(0,firstS)});
+  groupsRaw.forEach((g,i)=>segs.push({site:g.site,body:text.slice(g.e,i+1<groupsRaw.length?groupsRaw[i+1].s:text.length)}));
+  // segments
+  const groups=[];
+  for(const sg of segs){
+    let body=sg.body;let plan=null;
+    const site=sg.site||{teeth:[],region:null};
+    const keys=site.teeth.map(tkey);const label=palmer(sg.site);
+    const pm=body.match(PLAN_RE);
+    if(pm){
+      const raw=pm[2].replace(/^[\s:：]+/,'').trim();
+      body=body.slice(0,pm.index)+' '.repeat(pm[0].length)+body.slice(pm.index+pm[0].length);
+      if(raw)plan={raw,ids:[]};
+    }
+    const t=scan(body,TX);const d=scan(t.rest,DIAG);
+    const findings=d.rest.split(/[。、,，;；\n]/).map(x=>x.replace(/[\s・:：→\-]+/g,' ').trim()).filter(x=>x.length>=2&&/[^\s\d()（）]/.test(x));
+    // diagnoses
+    const diags=[];
+    for(const h of d.hits){
+      const stage=h.g.find(x=>x);
+      if(diags.some(x=>x.id===h.def.id))continue;
+      diags.push({id:h.def.id,abbr:h.def.ab(stage),name:h.def.name(stage),exp:h.def.exp,inherited:false});
+    }
+    if(!diags.length&&sg.site){
+      for(const s of openSick(p,keys,label)){
+        if(diags.some(x=>x.id===s.diagId))continue;
+        diags.push({id:s.diagId,abbr:s.abbr,name:s.name,exp:DIAGMAP[s.diagId]?.exp||'',inherited:true});
+      }
+    }
+    // treatments
+    const hist=toothHistory(p,keys,site.region?label:null);
+    const resolveRct=()=>{
+      const id=['kanbatsu','kankon','konkaku','kontyo'].some(x=>hist.has(x))?'konkaku':diags.some(x=>x.id==='Per')?'kankon':'kanbatsu';
+      warnings.push(`${label||'부위 미지정'} RCT → ${TXMAP[id].ab} 로 바꿨습니다 (진단·이전 기록 기준)`);
+      return id;
+    };
+    const txs=[];
+    for(const h of t.hits){
+      let id=h.def.id;if(id==='rct')id=resolveRct();
+      if(!txs.some(x=>x.id===id))txs.push(TXMAP[id]);
+    }
+    if(plan){plan.ids=scan(plan.raw,TX).hits.map(h=>h.def.id==='rct'?(hist.size?'konkaku':diags.some(x=>x.id==='Per')?'kankon':'kanbatsu'):h.def.id)}
+    if(!sg.site&&!txs.length&&!diags.length&&!plan&&!findings.length)continue;
+    if(sg.site&&!diags.length&&(txs.length||findings.length))warnings.push(`${label} 진단명이 없습니다 (이전에 등록된 상병도 없음)`);
+    if(!sg.site&&diags.length)warnings.push('부위 없이 적힌 진단명은 1号紙에 올라가지 않습니다');
+    groups.push({palmer:label,keys,teeth:site.teeth,region:site.region,fdi:site.teeth.map(fdi),diags,txs:txs.map(x=>({id:x.id,ab:x.ab})),findings,plan});
+  }
+  return{groups,rx,warnings};
+}
+
+/* ---------- state ---------- */
+const LS='dentalChartJP.v1';
+function mkPatient(name,sample){return{id:uid(),name,sample:!!sample,visits:[],sick:[],draft:''}}
+function newSick(p,parsed,date){
+  const out=[];
+  for(const g of parsed.groups){
+    if(!g.palmer)continue;
+    for(const d of g.diags){
+      if(d.inherited)continue;
+      if(p.sick.some(s=>!s.outcome&&s.key===g.palmer&&s.diagId===d.id))continue;
+      if(out.some(s=>s.key===g.palmer&&s.diagId===d.id))continue;
+      out.push({id:uid(),key:g.palmer,teeth:g.keys,diagId:d.id,abbr:d.abbr,name:d.name,start:date,end:'',outcome:''});
+    }
+  }
+  return out;
+}
+function addVisit(p,date,memo){
+  const parsed=parse(memo,p);
+  p.sick.push(...newSick(p,parsed,date));
+  p.visits.push({id:uid(),date,memo,parsed});
+  p.visits.sort((a,b)=>a.date.localeCompare(b.date));
+}
+function seed(){
+  const s={v:1,patients:[],cur:null};
+  const a=mkPatient('見本 花子',true),b=mkPatient('見本 一郎',true);
+  addVisit(a,'2026-11-14','右下6 冷水痛持続、自発痛あり、打診痛（−）。Pul。浸麻、麻抜、EMR、根貼。\nロキソニン60mg 1回1錠 頓用 5回分\n次回 根拡・根貼');
+  addVisit(a,'2026-11-21','右下6 疼痛消失。根拡、根貼。次回 RCF');
+  a.draft='右下6 根管内清潔、打診痛（−）。RCF、デンタルX-P。次回 築造・形成\n左上7 C2 冷水痛（＋）。浸麻、CR充填。';
+  addVisit(b,'2026-11-07','全顎 P 歯肉腫脹、BOP（＋）。歯周基本検査、TBI、SC。パノラマX-P。次回 SRP');
+  addVisit(b,'2026-11-26','右上8 Perico 腫脹、開口時痛。洗浄。\nサワシリン250mg 1回1錠 1日3回 毎食後 3日分\nロキソニン60mg 1回1錠 頓用 3回分\n次回 抜歯 検討');
+  s.patients.push(a,b);s.cur=a.id;return s;
+}
+function load(){try{const r=localStorage.getItem(LS);if(!r)return null;const d=JSON.parse(r);return valid(d)?d:null}catch(e){return null}}
+function valid(d){return d&&Array.isArray(d.patients)&&d.patients.every(p=>p&&typeof p.name==='string'&&Array.isArray(p.visits)&&Array.isArray(p.sick))}
+function persist(){try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}}
+
+let state=load()||seed();
+let tab='s2';try{tab=localStorage.getItem(LS+'.tab')||'s2'}catch(e){}
+let pendingConfirm=null;
+const cur=()=>state.patients.find(p=>p.id===state.cur)||state.patients[0];
+
+/* ---------- render ---------- */
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
+
+function renderPatients(){
+  const c=cur();
+  $('plist').innerHTML=state.patients.map(p=>{
+    const open=p.sick.filter(s=>!s.outcome).length;
+    return `<button class="pbtn" data-act="pick" data-id="${p.id}" aria-current="${p.id===c?.id}"><span class="nm">${esc(p.name)}${p.sample?'<span class="badge">샘플</span>':''}</span><span class="meta">내원 ${p.visits.length}회 · 진행 중 상병 ${open}</span></button>`;
+  }).join('')||'<div class="empty">환자가 없습니다. 아래에서 추가하세요.</div>';
+}
+
+function chipsFor(parsed){
+  const out=[];
+  for(const g of parsed.groups){
+    if(g.palmer)out.push(`<span class="chip tooth" title="${esc(g.fdi.map(f=>'#'+f).join(' '))}">${esc(g.palmer)}</span>`);
+    g.diags.forEach(d=>out.push(`<span class="chip ${d.inherited?'inh':'diag'}" title="${esc(d.name)}">${esc(d.abbr)}${d.inherited?' · 継続':''}</span>`));
+    g.txs.forEach(t=>out.push(`<span class="chip">${esc(t.ab)}</span>`));
+    if(g.plan)out.push(`<span class="chip plan">次回 ${esc(g.plan.raw)}</span>`);
+  }
+  parsed.rx.forEach(r=>out.push(`<span class="chip rx">${esc(r.gen)}</span>`));
+  return out.join('')||'<span class="dim" style="font-size:13px">아직 인식된 내용이 없습니다. 예: 右下6 Pul 麻抜</span>';
+}
+
+function groupHTML(g){
+  let h='';
+  if(g.diags.length)h+=`<div class="l-diag">${g.diags.map(d=>esc(d.abbr)+(d.inherited?'<small>継続</small>':'')).join('　')}</div>`;
+  if(g.findings.length)h+=`<div class="l-find">${esc(g.findings.join('、'))}</div>`;
+  if(g.txs.length)h+=`<div class="l-tx">${esc(g.txs.map(t=>t.ab).join('　'))}</div>`;
+  if(g.plan)h+=`<div class="l-plan">次回：${esc(g.plan.raw)}</div>`;
+  return h||'<span class="dim">—</span>';
+}
+function visitRows(v,draft){
+  const items=v.parsed.groups.map(g=>({site:g.palmer,body:groupHTML(g)}));
+  if(v.parsed.rx.length)items.push({site:'',body:`<div class="l-rx"><span class="lab">処方</span>${v.parsed.rx.map(r=>`<div>${esc(r.line)}</div>`).join('')}</div>`});
+  if(!items.length)items.push({site:'',body:'<span class="dim">—</span>'});
+  const del=draft?'<span class="tag">작성 중</span>':`<div class="delv"><button class="btn small ghost" data-act="delvisit" data-id="${v.id}">${pendingConfirm==='v'+v.id?'정말 삭제':'삭제'}</button></div>`;
+  return items.map((it,i)=>`<tr class="${draft?'draft':''}">${i===0?`<td class="c-date" rowspan="${items.length}">${md(v.date)}${del}</td>`:''}<td class="c-site">${esc(it.site)}</td><td class="c-body">${it.body}</td><td class="c-pt"></td></tr>`).join('');
+}
+function visitText(v){
+  const L=[`${wareki(v.date)}`];
+  for(const g of v.parsed.groups){
+    const site=(g.palmer||'').padEnd(6,'　');
+    const lines=[];
+    if(g.diags.length)lines.push(g.diags.map(d=>d.abbr+(d.inherited?'（継続）':'')).join(' '));
+    if(g.findings.length)lines.push(g.findings.join('、'));
+    if(g.txs.length)lines.push(g.txs.map(t=>t.ab).join(' '));
+    if(g.plan)lines.push('次回：'+g.plan.raw);
+    lines.forEach((l,i)=>L.push((i===0?site:'　'.repeat(site.length))+' '+l));
+  }
+  if(v.parsed.rx.length){L.push('処方');v.parsed.rx.forEach(r=>L.push('　'+r.line))}
+  return L.join('\n');
+}
+
+function suggestionFor(p,s){
+  const ids=COMPLETE[s.diagId]||['batsu','nanbatsu'];
+  for(const v of p.visits){
+    if(v.date<s.start)continue;
+    for(const g of v.parsed.groups){
+      const hit=g.keys.some(k=>s.teeth.includes(k))||g.palmer===s.key;
+      if(hit&&g.txs.some(t=>ids.includes(t.id)))return{date:v.date,tx:g.txs.find(t=>ids.includes(t.id)).ab};
+    }
+  }
+  return null;
+}
+function flowFor(p,s){
+  const done=new Set();let lastPlan=null;
+  for(const v of p.visits){
+    if(v.date<s.start)continue;
+    for(const g of v.parsed.groups){
+      if(!(g.keys.some(k=>s.teeth.includes(k))||g.palmer===s.key))continue;
+      g.txs.forEach(t=>done.add(t.id));if(g.plan)lastPlan={date:v.date,raw:g.plan.raw};
+    }
+  }
+  const endo=[['konkaku','kontyo'],['rcf'],['chikuzo','keisei'],['insho'],['set']];
+  let steps;
+  switch(s.diagId){
+    case'Pul':steps=[['kanbatsu'],...endo];break;
+    case'Per':steps=[['kankon'],...endo];break;
+    case'C':steps=['keisei','insho','inlay','fmc','cadcam'].some(x=>done.has(x))?[['keisei'],['insho'],['set']]:[['cr']];break;
+    case'P':steps=[['kensa'],['sc'],['srp']];break;
+    case'G':steps=[['kensa'],['sc']];break;
+    case'MT':steps=[['keisei'],['insho'],['set']];break;
+    case'Perico':steps=[['senjo'],['batsu','nanbatsu']];break;
+    default:steps=null;
+  }
+  return{steps,done,lastPlan};
+}
+
+function renderOut(parsed,p){
+  const out=$('out');const date=$('vdate').value||today();
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
+  const hasDraft=parsed.groups.length||parsed.rx.length;
+  const last=p.visits[p.visits.length-1];
+  if(tab==='s2'){
+    let rows='';let yr='';
+    for(const v of p.visits){const y=reiwaYear(v.date);if(y!==yr){yr=y;rows+=`<tr class="yr"><td colspan="4">${y}</td></tr>`}rows+=visitRows(v,false)}
+    if(hasDraft){const y=reiwaYear(date);if(y!==yr)rows+=`<tr class="yr"><td colspan="4">${y}</td></tr>`;rows+=visitRows({date,parsed},true)}
+    out.innerHTML=`<div class="out-tools"><p>점수(点数)는 レセコン에서 산정하므로 비워 둡니다.</p><button class="btn small" data-act="copy" data-what="s2">${hasDraft?'작성 중 기록 복사':'최근 기록 복사'}</button></div>
+    <div class="sheet-wrap"><table class="sheet"><thead><tr><th>月日</th><th>部位</th><th>療法・処置</th><th>点数</th></tr></thead><tbody>${rows||'<tr><td colspan="4"><div class="empty">아직 기록이 없습니다. 왼쪽에 메모를 적고 저장하세요.</div></td></tr>'}</tbody></table></div>`;
+  }
+  else if(tab==='s1'){
+    const pend=newSick(p,parsed,date);
+    const rows=p.sick.map(s=>{
+      const sug=!s.outcome?suggestionFor(p,s):null;
+      const sel=`<select data-act="outcome" data-id="${s.id}" aria-label="転帰">${['','治ゆ','中止','転医'].map(o=>`<option value="${o}" ${s.outcome===o?'selected':''}>${o||'継続中'}</option>`).join('')}</select>`;
+      return `<tr class="${s.outcome?'closed':''}"><td class="c-site">${esc(s.key)}</td><td><b>${esc(s.abbr)}</b> <span class="dim">${esc(s.name)}</span>${sug?`<div class="suggest">${md(sug.date)} ${esc(sug.tx)} 기록 있음 <button data-act="heal" data-id="${s.id}" data-date="${sug.date}">治ゆ 처리</button></div>`:''}</td><td>${wareki(s.start)}</td><td>${s.end?wareki(s.end):''}</td><td class="c-out">${s.outcome?`<span class="stamp">${esc(s.outcome)}</span> `:''}${sel}</td></tr>`;
+    }).join('')+pend.map(s=>`<tr class="pending"><td class="c-site">${esc(s.key)}</td><td><b>${esc(s.abbr)}</b> <span class="dim">${esc(s.name)}</span></td><td>${wareki(s.start)}</td><td></td><td class="c-out"><span class="tag">저장 시 추가</span></td></tr>`).join('');
+    out.innerHTML=`<div class="out-tools"><p>치료가 끝난 상병은 転帰를 바꾸면 終了日이 들어갑니다.</p><button class="btn small" data-act="copy" data-what="s1">상병 목록 복사</button></div>
+    <div class="sheet-wrap"><table class="sheet s1"><thead><tr><th>部位</th><th>傷病名</th><th>開始</th><th>終了</th><th>転帰</th></tr></thead><tbody>${rows||'<tr><td colspan="5"><div class="empty">등록된 상병이 없습니다. 메모에 부위와 진단명(예: 右下6 Pul)을 적으면 추가됩니다.</div></td></tr>'}</tbody></table></div>`;
+  }
+  else if(tab==='rx'){
+    const src=parsed.rx.length?{rx:parsed.rx,date,label:'작성 중 메모 기준'}:(()=>{const v=[...p.visits].reverse().find(v=>v.parsed.rx.length);return v?{rx:v.parsed.rx,date:v.date,label:`${md(v.date)} 기록 기준`}:null})();
+    out.innerHTML=src?`<div class="out-tools"><p>${src.label}. 일반명 처방(【般】) 형식의 초안입니다.</p><button class="btn small" data-act="copy" data-what="rx">처방 복사</button></div>
+      <div class="rxdoc"><div class="rh"><b>処方箋</b><span>${esc(p.name)} 様　交付 ${wareki(src.date)}</span></div>
+      <div class="rb">${src.rx.map(r=>`<div class="${r.missing.length?'miss':''}">${esc(r.line)}</div>`).join('')}</div>
+      <div class="rf">下書き：用量・用法・日数・アレルギー・併用薬は歯科医師が最終確認すること</div></div>`
+      :'<div class="empty">처방이 없습니다. 예: ロキソニン60mg 1回1錠 頓用 5回分</div>';
+  }
+  else if(tab==='ex'){
+    const src=hasDraft?{parsed,label:'작성 중 메모 기준'}:last?{parsed:last.parsed,label:`${md(last.date)} 기록 기준`}:null;
+    out.innerHTML=src?`<div class="out-tools"><p>${src.label}. 환자에게 건네는 일본어 설명문입니다.</p><button class="btn small" data-act="copy" data-what="ex">설명문 복사</button></div><div class="explain">${esc(explain(src.parsed))}</div>`
+      :'<div class="empty">메모를 적으면 환자용 설명문이 만들어집니다.</div>';
+  }
+  else if(tab==='fl'){
+    const items=p.sick.filter(s=>!s.outcome).map(s=>{
+      const f=flowFor(p,s);
+      let steps='';
+      if(f.steps){let nextMarked=false;
+        steps=f.steps.map((st,i)=>{const d=st.some(x=>f.done.has(x));let cls=d?'done':'';if(!d&&!nextMarked){cls='next';nextMarked=true}
+          return `${i?'<span class="arrow">→</span>':''}<span class="step ${cls}">${esc(st.map(x=>TXMAP[x].ab).join('・'))}</span>`}).join('');
+      }else steps=[...f.done].map(x=>`<span class="step done">${esc(TXMAP[x].ab)}</span>`).join('')||'<span class="dim">처치 기록 없음</span>';
+      return `<div class="flow-item"><h4>${esc(s.key)} ${esc(s.abbr)} <small>${esc(s.name)} · ${wareki(s.start)} 시작</small></h4><div class="steps">${steps}</div>${f.lastPlan?`<div class="pl">次回：${esc(f.lastPlan.raw)} <span class="dim">(${md(f.lastPlan.date)} 기록)</span></div>`:''}</div>`;
+    }).join('');
+    out.innerHTML=`<div class="out-tools"><p>진행 중인 상병별 일반적인 치료 순서입니다. 저장된 기록만 반영합니다.</p></div><div class="flow">${items||'<div class="empty">진행 중인 상병이 없습니다.</div>'}</div>`;
+  }
+}
+
+function explain(parsed){
+  const L=['本日の治療内容',''];const cautions=new Set();
+  const groups=parsed.groups.filter(g=>g.diags.length||g.txs.length);
+  for(const g of groups){
+    L.push('■ '+siteName(g));
+    const ds=g.diags.map(d=>d.exp).filter(Boolean);
+    if(ds.length)L.push('　状態：'+ds.join('／'));
+    const ex=g.txs.map(t=>TXMAP[t.id]).filter(t=>t.exp).map(t=>t.exp);
+    if(g.txs.some(t=>t.id==='shinma'||t.id==='denma')&&!g.txs.some(t=>['kanbatsu','batsu','nanbatsu'].includes(t.id)))ex.unshift('麻酔をしてから治療しました。');
+    ex.forEach(e=>L.push('　・'+e));
+    g.txs.forEach(t=>(TXMAP[t.id].c||[]).forEach(c=>cautions.add(c)));
+    L.push('');
+  }
+  const plans=parsed.groups.filter(g=>g.plan);
+  if(plans.length){
+    L.push('次回の予定');
+    plans.forEach(g=>{const names=g.plan.ids.map(id=>TXMAP[id].name);L.push(`　・${siteName(g)}：${names.length?names.join('、'):g.plan.raw}`)});
+    L.push('');
+  }
+  if(parsed.rx.length){
+    L.push('お薬');
+    parsed.rx.forEach(r=>L.push(`　・${r.gen.replace(/錠|カプセル$/,'')}（${r.cat}）`));
+    cautions.add('お薬は指示どおりに服用してください。');
+    if(parsed.rx.some(r=>r.anti))cautions.add('抗菌薬は、症状が治まっても処方された分を飲み切ってください。');
+    cautions.add('発疹・かゆみ・胃の不快感などが出たら服用をやめ、ご連絡ください。');
+    L.push('');
+  }
+  if(cautions.size){L.push('ご注意');cautions.forEach(c=>L.push('　・'+c));L.push('')}
+  L.push('気になることがあれば、いつでもご連絡ください。');
+  return L.join('\n');
+}
+
+function renderDict(){
+  const rows=[
+    ['部位','右下6 · 左上67 · 右下5-7 · 右下E · #46 · 우하6 · 全顎'],
+    ...DIAG.map(d=>[d.ab('').replace(/^C$/,'C1–4').replace(/^P$/,'P'),d.name('')+' · '+d.re.source.split('|').filter(x=>!x.includes('(')&&!x.includes('\\')).slice(1,3).join(' · ')]),
+    ...TX.filter(t=>t.ab).map(t=>[t.ab,t.name]),
+    ['RCT','진단·이력에 따라 麻抜 / 感根処 / 根拡 로 변환'],
+    ['次回 …','다음 / next 도 인식'],
+    ['処方','ロキソニン · カロナール · サワシリン · フロモックス · メイアクト · クラリス · ジスロマック · ムコスタ 등 (한국어·영어 약명 가능)'],
+  ];
+  $('dict').innerHTML=rows.map(([a,b])=>`<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
+}
+
+function render(){
+  const p=cur();
+  renderPatients();
+  if(!p){$('who').textContent='환자를 추가하세요';$('memo').value='';$('chips').innerHTML='';$('warns').innerHTML='';$('out').innerHTML='<div class="empty">환자를 추가하면 기록을 시작할 수 있습니다.</div>';return}
+  $('who').innerHTML=`${esc(p.name)} <button class="btn small ghost" data-act="delpatient">${pendingConfirm==='p'+p.id?'정말 삭제':'환자 삭제'}</button>`;
+  if($('memo').value!==p.draft)$('memo').value=p.draft||'';
+  renderLive();
+}
+function renderLive(){
+  const p=cur();if(!p)return;
+  const parsed=parse($('memo').value,p);
+  $('chips').innerHTML=chipsFor(parsed);
+  const w=parsed.warnings;
+  $('warns').innerHTML=w.length?w.map(x=>`<li>${esc(x)}</li>`).join(''):(parsed.groups.length||parsed.rx.length?'<li class="ok">빠진 항목이 없습니다.</li>':'<li class="ok">메모를 입력하면 여기에 확인할 점이 표시됩니다.</li>');
+  renderOut(parsed,p);
+  return parsed;
+}
+
+/* ---------- copy ---------- */
+async function copyText(txt){
+  try{await navigator.clipboard.writeText(txt);toast('복사했습니다')}
+  catch(e){const t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('복사했습니다')}catch(_){toast('복사하지 못했습니다. 직접 선택해 복사하세요')}t.remove()}
+}
+function copyWhat(what){
+  const p=cur();const parsed=parse($('memo').value,p);const date=$('vdate').value||today();
+  const has=parsed.groups.length||parsed.rx.length;const last=p.visits[p.visits.length-1];
+  if(what==='s2'){const v=has?{date,parsed}:last;if(v)copyText(visitText(v))}
+  if(what==='s1'){copyText(['部位\t傷病名\t開始\t終了\t転帰',...p.sick.map(s=>[s.key,s.abbr+'（'+s.name+'）',wareki(s.start),s.end?wareki(s.end):'',s.outcome||''].join('\t'))].join('\n'))}
+  if(what==='rx'){const rx=parsed.rx.length?parsed.rx:([...p.visits].reverse().find(v=>v.parsed.rx.length)?.parsed.rx||[]);copyText(rx.map(r=>r.line).join('\n'))}
+  if(what==='ex'){const src=has?parsed:last?.parsed;if(src)copyText(explain(src))}
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;
+  const act=b.dataset.act;const p=cur();
+  if(act!=='delvisit'&&act!=='delpatient'&&act!=='import'&&act!=='reset')pendingConfirm=null;
+  if(act==='pick'){state.cur=b.dataset.id;pendingConfirm=null;persist();render()}
+  else if(act==='save'){
+    const memo=$('memo').value.trim();if(!memo){toast('메모가 비어 있습니다');return}
+    addVisit(p,$('vdate').value||today(),memo);p.draft='';$('memo').value='';persist();render();toast('기록을 저장했습니다');
+  }
+  else if(act==='clear'){p.draft='';$('memo').value='';persist();renderLive()}
+  else if(act==='copy')copyWhat(b.dataset.what);
+  else if(act==='delvisit'){
+    const k='v'+b.dataset.id;
+    if(pendingConfirm===k){p.visits=p.visits.filter(v=>v.id!==b.dataset.id);pendingConfirm=null;persist();render();toast('기록을 삭제했습니다')}
+    else{pendingConfirm=k;renderLive()}
+  }
+  else if(act==='delpatient'){
+    const k='p'+p.id;
+    if(pendingConfirm===k){state.patients=state.patients.filter(x=>x.id!==p.id);state.cur=state.patients[0]?.id||null;pendingConfirm=null;persist();render();toast('환자를 삭제했습니다')}
+    else{pendingConfirm=k;render()}
+  }
+  else if(act==='heal'){const s=p.sick.find(x=>x.id===b.dataset.id);if(s){s.outcome='治ゆ';s.end=b.dataset.date;persist();render()}}
+  else if(act==='toggle-data'){const d=$('datapanel');d.hidden=!d.hidden;if(!d.hidden)$('exp').value=JSON.stringify(state,null,1)}
+  else if(act==='copy-export')copyText($('exp').value);
+  else if(act==='import'){
+    let d;try{d=JSON.parse($('imp').value)}catch(_){toast('JSON 형식이 아닙니다. 내보낸 내용을 그대로 붙여넣으세요');return}
+    if(!valid(d)){toast('환자 데이터가 아닙니다');return}
+    if(pendingConfirm!=='import'){pendingConfirm='import';b.textContent='지금 데이터를 대체합니다 · 확인';return}
+    state=d;state.cur=state.cur||state.patients[0]?.id;pendingConfirm=null;b.textContent='불러오기';persist();render();$('exp').value=JSON.stringify(state,null,1);toast('불러왔습니다');
+  }
+  else if(act==='reset'){
+    if(pendingConfirm!=='reset'){pendingConfirm='reset';b.textContent='모든 데이터를 지웁니다 · 확인';return}
+    state=seed();pendingConfirm=null;b.textContent='샘플로 초기화';persist();render();$('exp').value=JSON.stringify(state,null,1);toast('샘플 데이터로 되돌렸습니다');
+  }
+});
+document.addEventListener('change',e=>{
+  if(e.target.dataset.act==='outcome'){const p=cur();const s=p.sick.find(x=>x.id===e.target.dataset.id);if(!s)return;
+    s.outcome=e.target.value;s.end=s.outcome?(s.end||($('vdate').value||today())):'';persist();render()}
+});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;tab=b.dataset.tab;try{localStorage.setItem(LS+'.tab',tab)}catch(_){}renderLive()});
+let tmr;$('memo').addEventListener('input',()=>{const p=cur();if(p)p.draft=$('memo').value;clearTimeout(tmr);tmr=setTimeout(()=>{persist();renderLive()},120)});
+$('memo').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();document.querySelector('[data-act="save"]').click()}});
+$('vdate').addEventListener('change',renderLive);
+$('addp').addEventListener('submit',e=>{e.preventDefault();const n=$('newp').value.trim();if(!n)return;const p=mkPatient(n,false);state.patients.push(p);state.cur=p.id;$('newp').value='';persist();render();$('memo').focus()});
+
+$('vdate').value=today();
+renderDict();
+render();
+</script>
