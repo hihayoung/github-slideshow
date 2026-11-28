@@ -74,6 +74,14 @@ button{cursor:pointer}
 .memo-head input[type=date]{border:1px solid var(--line);border-radius:var(--r);padding:5px 8px;background:var(--surface)}
 textarea.memo{width:100%;min-height:220px;resize:vertical;border:1px solid var(--rule);border-radius:var(--r);padding:0 12px;font-family:var(--f-jp);font-size:15px;line-height:30px;background-color:var(--surface);background-image:repeating-linear-gradient(to bottom,transparent 0 29px,var(--line) 29px 30px);background-attachment:local;background-position:0 0}
 .memo-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.mic{display:inline-flex;gap:4px;align-items:center}
+.mic select{border:1px solid var(--line);border-radius:var(--r);padding:6px 4px;background:var(--surface);font-size:12.5px}
+.mic .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.btn[aria-pressed="true"]{border-color:var(--stamp);color:var(--stamp);background:var(--stamp-soft)}
+.btn[aria-pressed="true"] .dot{background:var(--stamp);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.btn[aria-pressed="true"] .dot{animation:none}}
+.partial{margin:8px 0 0;font-family:var(--f-jp);font-size:14px;color:var(--muted);padding:6px 10px;border-left:2px solid var(--stamp)}
 .btn.ai{border-color:var(--accent);color:var(--accent);font-weight:600}
 .btn.ai:disabled{opacity:.6;cursor:progress}
 .aibox{margin-top:12px;border:1px solid var(--accent);border-radius:var(--r);padding:12px;background:var(--accent-soft);display:flex;flex-direction:column;gap:10px}
@@ -214,9 +222,11 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
       <div class="memo-actions">
         <button class="btn primary" data-act="save">기록 저장</button>
         <button class="btn" data-act="clear">지우기</button>
+        <span class="mic" id="mic" hidden><button class="btn" data-act="mic" id="btn-mic" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span id="mic-label">음성 입력</span></button><select id="mic-lang" aria-label="음성 입력 언어"><option value="ko">한국어</option><option value="ja">日本語</option></select></span>
         <button class="btn ai" data-act="ai" id="btn-ai" hidden>AI로 정리</button>
         <span class="hint">Ctrl / ⌘ + Enter 로 저장</span>
       </div>
+      <p class="partial" id="partial" hidden></p>
       <div class="aibox" id="aibox" hidden>
         <div class="aibox-h"><b>AI 정리 결과</b><span id="ai-status" class="dim"></span></div>
         <pre class="ai-memo" id="ai-memo"></pre>
@@ -882,6 +892,49 @@ document.addEventListener('click',e=>{
   else if(a==='ai-undo'&&aiPrev!=null){const p=cur();$('memo').value=aiPrev;p.draft=aiPrev;aiPrev=null;persist();renderLive();$('aibox').hidden=true;toast('원래 메모로 되돌렸습니다')}
 });
 (async()=>{try{const s=await window.claude?.use?.('sample');if(s){sampleFn=s;$('btn-ai').hidden=false;$('ai-note').hidden=false}}catch(_){}})();
+
+/* ---------- voice input (claude dictation capability) ---------- */
+let dict=null,micState='idle';
+const MIC_ERR={not_granted:'마이크 사용이 허용되지 않았습니다. 키보드로 입력하세요.',unavailable:'이 언어의 음성 입력을 쓸 수 없습니다. 다른 언어를 골라 보세요.',rate_limited:'잠시 후 다시 시도하세요.',upstream_error:'마이크 또는 음성 인식에 문제가 생겼습니다.',time_limit:'한 번에 60분까지 들을 수 있어 멈췄습니다.'};
+function appendMemo(t){
+  t=t.trim();if(!t)return;const m=$('memo');const v=m.value;
+  m.value=v+(v&&!/[\s\n]$/.test(v)?' ':'')+t;
+  const p=cur();if(p)p.draft=m.value;persist();renderLive();m.scrollTop=m.scrollHeight;
+}
+function setMic(s){
+  micState=s;const on=s==='listening'||s==='starting'||s==='finishing';
+  $('btn-mic').setAttribute('aria-pressed',on);
+  $('mic-label').textContent=s==='starting'?'준비 중…':s==='listening'?'듣는 중 · 누르면 중지':s==='finishing'?'마무리 중…':'음성 입력';
+  $('mic-lang').disabled=on;
+  if(!on)$('partial').hidden=true;
+}
+function micClick(){
+  if(!dict)return;
+  if(micState==='listening'||micState==='starting'){dict.stop().catch(()=>{});return}
+  if(micState!=='idle')return;
+  dict.start({language:$('mic-lang').value}).catch(e=>{
+    const c=e&&e.code;
+    if(c==='not_granted'){$('mic').hidden=true}
+    if(c&&c!=='stopped'&&c!=='dismissed')toast(MIC_ERR[c]||MIC_ERR.upstream_error);
+    setMic('idle');
+  });
+}
+$('btn-mic').addEventListener('click',micClick);
+try{const l=localStorage.getItem(LS+'.miclang');if(l)$('mic-lang').value=l}catch(_){}
+$('mic-lang').addEventListener('change',()=>{try{localStorage.setItem(LS+'.miclang',$('mic-lang').value)}catch(_){}});
+(async()=>{try{
+  const d=await window.claude?.use?.('dictation');if(!d)return;dict=d;$('mic').hidden=false;
+  d.onPartial(({text})=>{const el=$('partial');el.textContent=text;el.hidden=!text});
+  d.onFinal(({text})=>{$('partial').hidden=true;appendMemo(text)});
+  d.onState(({state,reason})=>{
+    setMic(state);
+    if(state==='idle'&&reason){
+      if(reason==='not_granted'){$('mic').hidden=true}
+      if(MIC_ERR[reason])toast(MIC_ERR[reason]);
+      else if((reason==='stopped'||reason==='viewer_stopped')&&sampleFn&&$('memo').value.trim())toast('받아쓴 메모는 AI로 정리를 누르면 약어로 바뀝니다');
+    }
+  });
+}catch(_){}})();
 
 $('vdate').value=today();
 renderDict();
