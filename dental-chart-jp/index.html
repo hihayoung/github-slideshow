@@ -230,6 +230,15 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
         <span class="hint">Ctrl / ⌘ + Enter 로 저장</span>
       </div>
       <p class="partial" id="partial" hidden></p>
+      <div class="osvoice" id="michelp" hidden>
+        <b>마이크 연결이 늦어지고 있습니다.</b> 아래를 차례로 확인해 보세요.
+        <ul>
+          <li>화면 위쪽이나 Chrome 주소창 아래에 <b>마이크 허용</b>이나 <b>받아쓰기 허용</b>을 묻는 창이 떠 있으면 <b>허용</b>을 누르세요.</li>
+          <li>Chrome 주소창 오른쪽에 마이크 아이콘(빨간 줄 그어진)이 있으면 눌러서 <b>항상 허용</b>으로 바꾸세요.</li>
+          <li>Mac:  → 시스템 설정 → <b>개인정보 보호 및 보안 → 마이크</b>에서 <b>Google Chrome</b>을 켜고, Chrome을 완전히 종료했다가 다시 여세요.</li>
+        </ul>
+        <div class="row"><button class="btn small" data-act="mic-cancel">취소</button><button class="btn small" data-act="mic-os">기기 음성 입력으로 하기</button></div>
+      </div>
       <div class="osvoice" id="osvoice" hidden>
         <b>이 화면에서는 앱 자체 음성 입력을 쓸 수 없습니다.</b> 대신 기기의 음성 입력으로 메모 칸에 바로 말할 수 있습니다. 메모 칸을 누른 뒤:
         <ul><li><b>iPhone · Android</b>: 키보드의 마이크 버튼</li><li><b>Mac</b>: 키보드 왼쪽 아래 <kbd>🌐</kbd> 지구본 키를 두 번, 또는 맨 윗줄의 <kbd>🎤</kbd> 마이크 키(F5). 처음이라면 시스템 설정 → 키보드 → 받아쓰기를 먼저 켜세요.</li><li><b>Windows</b>: <kbd>Win</kbd> + <kbd>H</kbd></li></ul>
@@ -910,19 +919,29 @@ function appendMemo(t){
   m.value=v+(v&&!/[\s\n]$/.test(v)?' ':'')+t;
   const p=cur();if(p)p.draft=m.value;persist();renderLive();m.scrollTop=m.scrollHeight;
 }
+let micTimer=null;
 function setMic(s){
   micState=s;const on=s==='listening'||s==='starting'||s==='finishing';
+  clearTimeout(micTimer);
+  if(s==='starting')micTimer=setTimeout(()=>{if(micState==='starting')$('michelp').hidden=false},7000);
+  else $('michelp').hidden=true;
   $('btn-mic').setAttribute('aria-pressed',on);
   $('mic-label').textContent=s==='starting'?'준비 중…':s==='listening'?'듣는 중 · 누르면 중지':s==='finishing'?'마무리 중…':'음성 입력';
   $('mic-lang').disabled=on;
   if(!on)$('partial').hidden=true;
 }
 function showOsVoice(){$('osvoice').hidden=false;$('memo').focus()}
-document.addEventListener('click',e=>{if(e.target.closest('[data-act="osvoice-close"]'))$('osvoice').hidden=true});
+function micCancel(){const was=micState;dict?.stop().catch(()=>{});if(was==='starting')setMic('idle');else setTimeout(()=>{if(micState==='finishing')setMic('idle')},4000)}
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-act="osvoice-close"]'))$('osvoice').hidden=true;
+  if(e.target.closest('[data-act="mic-cancel"]'))micCancel();
+  if(e.target.closest('[data-act="mic-os"]')){micCancel();showOsVoice()}
+});
 function micClick(){
   if(!dict){showOsVoice();return}
-  if(micState==='listening'||micState==='starting'){dict.stop().catch(()=>{});return}
+  if(micState==='listening'||micState==='starting'){micCancel();return}
   if(micState!=='idle')return;
+  setMic('starting');
   dict.start({language:$('mic-lang').value}).catch(e=>{
     const c=e&&e.code;
     if(c==='not_granted'||c==='unavailable'){showOsVoice()}
