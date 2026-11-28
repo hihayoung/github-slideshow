@@ -1,0 +1,89 @@
+{
+  "version": "2026-11-28",
+  "note": "값의 출처와 확인 상태는 references/platform-limits.md 에 있다. 값이 바뀌면 이 파일과 그 문서를 함께 고친다.",
+  "speech": {
+    "ko": {"unit": "chars_no_space", "per_sec": 7.0, "label": "공백 제외 글자/초"},
+    "en": {"unit": "words", "per_sec": 3.0, "label": "단어/초"}
+  },
+  "keyword_window_sec": 30,
+  "hook_window_sec": 3,
+  "chapters": {
+    "apply_platform": "youtube_shorts",
+    "apply_min_length_sec": 60,
+    "min_count": 3,
+    "min_gap_sec": 10
+  },
+  "metrics": {
+    "min_elapsed_hours": 48,
+    "ctr_threshold_percent": 5.0,
+    "renewal_title_count": 3
+  },
+  "platforms": {
+    "youtube_shorts": {
+      "label": "YouTube Shorts",
+      "hosts": ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"],
+      "title_field": "title",
+      "title_max": 100,
+      "title_unit": "utf16_units",
+      "title_candidates_min": 3,
+      "body_field": "description",
+      "body_max": 5000,
+      "body_unit": "utf8_bytes",
+      "hashtags_max": 60,
+      "hashtags_recommended_max": null,
+      "mentions_max": null,
+      "video_max_sec": 180,
+      "forbidden_chars": ["<", ">"],
+      "status": {
+        "title_max": "official",
+        "body_max": "official",
+        "hashtags_max": "official",
+        "video_max_sec": "official"
+      }
+    },
+    "instagram_reels": {
+      "label": "Instagram Reels",
+      "hosts": ["instagram.com", "www.instagram.com"],
+      "title_field": null,
+      "title_max": null,
+      "title_unit": null,
+      "title_candidates_min": 0,
+      "body_field": "caption",
+      "body_max": 2200,
+      "body_unit": "utf16_units",
+      "hashtags_max": 30,
+      "hashtags_recommended_max": 5,
+      "mentions_max": 20,
+      "video_max_sec": 180,
+      "forbidden_chars": [],
+      "status": {
+        "body_max": "official",
+        "hashtags_max": "official",
+        "hashtags_recommended_max": "secondary",
+        "mentions_max": "official",
+        "video_max_sec": "secondary-conflict"
+      }
+    },
+    "tiktok": {
+      "label": "TikTok",
+      "hosts": ["tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com"],
+      "title_field": null,
+      "title_max": null,
+      "title_unit": null,
+      "title_candidates_min": 0,
+      "body_field": "caption",
+      "body_max": 2200,
+      "body_unit": "utf16_units",
+      "hashtags_max": null,
+      "hashtags_recommended_max": 5,
+      "mentions_max": null,
+      "video_max_sec": 600,
+      "forbidden_chars": [],
+      "status": {
+        "body_max": "official",
+        "hashtags_recommended_max": "secondary",
+        "video_max_sec": "secondary"
+      }
+    }
+  }
+}

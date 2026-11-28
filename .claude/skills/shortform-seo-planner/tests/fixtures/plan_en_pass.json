@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "slug": "cold-brew-at-home",
+  "created": "2026-11-28",
+  "lang": "en",
+  "topic": "Cold brew at home with a mason jar",
+  "audience": "Home coffee beginners",
+  "platforms": ["youtube_shorts", "tiktok"],
+  "target_length_sec": 75,
+  "keywords": {"primary": "cold brew", "secondary": ["mason jar coffee"]},
+  "script": [
+    {"start": 0, "end": 5, "role": "hook", "voice": "Stop buying cold brew. Make it in a jar.", "caption": "Cold brew in a jar"},
+    {"start": 5, "end": 20, "role": "body", "voice": "You need coarse ground coffee, cold water, a mason jar and a strainer. That is the whole list.", "caption": "4 things you need"},
+    {"start": 20, "end": 40, "role": "body", "voice": "Use one part coffee to four parts water. Pour the water in slowly and stir until every ground is wet.", "caption": "1 : 4 ratio"},
+    {"start": 40, "end": 60, "role": "body", "voice": "Close the lid and leave it in the fridge overnight. In the morning, strain it twice for a clean cup.", "caption": "Steep overnight, strain twice"},
+    {"start": 60, "end": 75, "role": "cta", "voice": "Dilute with water or milk, add ice, and follow for more easy coffee at home.", "caption": "Follow for more"}
+  ],
+  "shots": [
+    {"n": 1, "start": 0, "end": 5, "visual": "Close-up of cold brew poured over ice", "caption": "Cold brew in a jar", "broll": "", "transition": "cut"},
+    {"n": 2, "start": 5, "end": 20, "visual": "Top view of the four items on a counter", "caption": "4 things you need", "broll": "Grind size close-up", "transition": "cut"},
+    {"n": 3, "start": 20, "end": 40, "visual": "Pouring water into the jar and stirring", "caption": "1 : 4 ratio", "broll": "", "transition": "jump cut"},
+    {"n": 4, "start": 40, "end": 60, "visual": "Jar in the fridge, then straining", "caption": "Steep overnight, strain twice", "broll": "Clock time-lapse", "transition": "jump cut"},
+    {"n": 5, "start": 60, "end": 75, "visual": "Finished glass with milk swirl", "caption": "Follow for more", "broll": "", "transition": "fade"}
+  ],
+  "metadata": {
+    "youtube_shorts": {
+      "title": "Cold Brew at Home in a Mason Jar",
+      "title_candidates": [
+        "Cold Brew at Home in a Mason Jar",
+        "Easy Cold Brew: 1 to 4 Ratio",
+        "Stop Buying Cold Brew, Make It in a Jar"
+      ],
+      "description": "Cold brew at home with a mason jar and a 1 to 4 ratio.\nCoarse coffee, cold water, one night in the fridge.\n\n0:00 Why make cold brew\n0:20 The ratio\n0:40 Steep and strain\n1:00 Serve",
+      "hashtags": ["#coldbrew", "#coffee", "#shorts"],
+      "cover_text": "Cold brew in a jar"
+    },
+    "tiktok": {
+      "caption": "Cold brew in a mason jar, 1 to 4 ratio.\nSteep overnight, strain twice.",
+      "hashtags": ["#coldbrew", "#coffeetok", "#homecafe"],
+      "cover_text": "Cold brew in a jar"
+    }
+  },
+  "claims": [],
+  "sources": [
+    {"url": "https://example.com/cold-brew-guide", "title": "Example cold brew guide", "checked": "2026-11-28", "used_for": "ratio wording"}
+  ]
+}
