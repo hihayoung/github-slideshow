@@ -81,6 +81,9 @@ textarea.memo{width:100%;min-height:220px;resize:vertical;border:1px solid var(-
 .btn[aria-pressed="true"] .dot{background:var(--stamp);animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.btn[aria-pressed="true"] .dot{animation:none}}
+.osvoice{margin-top:10px;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;font-size:13px;background:var(--sunk);line-height:1.7}
+.osvoice ul{margin:4px 0;padding-left:18px}
+kbd{font-family:var(--f-mono);font-size:11.5px;border:1px solid var(--rule);border-bottom-width:2px;border-radius:3px;padding:0 4px;background:var(--surface)}
 .partial{margin:8px 0 0;font-family:var(--f-jp);font-size:14px;color:var(--muted);padding:6px 10px;border-left:2px solid var(--stamp)}
 .btn.ai{border-color:var(--accent);color:var(--accent);font-weight:600}
 .btn.ai:disabled{opacity:.6;cursor:progress}
@@ -188,7 +191,7 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
   <div class="brand"><h1>歯科カルテ整理帳</h1><p>메모를 적으면 2号紙 · 1号紙 · 処方箋 · 患者説明으로 정리합니다</p></div>
   <div class="top-actions"><button class="btn" data-act="toggle-data" id="btn-data">데이터 내보내기 / 불러오기</button></div>
 </div></header>
-<div class="notice"><div>프로토타입입니다. 모든 처리는 이 브라우저 안에서만 이루어지고 외부로 전송되지 않습니다. 실제 환자 정보는 넣지 말고 가상 증례로 써 보세요. 정리 결과, 특히 처방 내용은 반드시 직접 확인하세요.</div></div>
+<div class="notice"><div>프로토타입입니다. 정리는 이 브라우저 안에서 이루어지고, AI로 정리를 누를 때만 메모 내용이 Claude로 보내집니다. 실제 환자 정보는 넣지 말고 가상 증례로 써 보세요. 정리 결과, 특히 처방 내용은 반드시 직접 확인하세요.</div></div>
 
 <section class="datapanel" id="datapanel" hidden>
   <div class="panel">
@@ -222,11 +225,17 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
       <div class="memo-actions">
         <button class="btn primary" data-act="save">기록 저장</button>
         <button class="btn" data-act="clear">지우기</button>
-        <span class="mic" id="mic" hidden><button class="btn" data-act="mic" id="btn-mic" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span id="mic-label">음성 입력</span></button><select id="mic-lang" aria-label="음성 입력 언어"><option value="ko">한국어</option><option value="ja">日本語</option></select></span>
-        <button class="btn ai" data-act="ai" id="btn-ai" hidden>AI로 정리</button>
+        <span class="mic" id="mic"><button class="btn" data-act="mic" id="btn-mic" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span id="mic-label">음성 입력</span></button><select id="mic-lang" aria-label="음성 입력 언어"><option value="ko">한국어</option><option value="ja">日本語</option></select></span>
+        <button class="btn ai" data-act="ai" id="btn-ai">AI로 정리</button>
         <span class="hint">Ctrl / ⌘ + Enter 로 저장</span>
       </div>
       <p class="partial" id="partial" hidden></p>
+      <div class="osvoice" id="osvoice" hidden>
+        <b>이 화면에서는 앱 자체 음성 입력을 쓸 수 없습니다.</b> 대신 기기의 음성 입력으로 메모 칸에 바로 말할 수 있습니다. 메모 칸을 누른 뒤:
+        <ul><li><b>iPhone · Android</b>: 키보드의 마이크 버튼</li><li><b>Mac</b>: <kbd>fn</kbd> 키 두 번 (또는 🎤 키)</li><li><b>Windows</b>: <kbd>Win</kbd> + <kbd>H</kbd></li></ul>
+        <span class="dim">Chrome 브라우저나 Claude 데스크톱 앱에서 열면 앱 자체 음성 입력 버튼도 동작합니다.</span>
+        <div class="row"><button class="btn small" data-act="osvoice-close">닫기</button></div>
+      </div>
       <div class="aibox" id="aibox" hidden>
         <div class="aibox-h"><b>AI 정리 결과</b><span id="ai-status" class="dim"></span></div>
         <pre class="ai-memo" id="ai-memo"></pre>
@@ -870,7 +879,7 @@ function renderAi(state){
 async function runAi(){
   const p=cur();const memo=$('memo').value.trim();
   if(!memo){toast('정리할 메모를 먼저 적어 주세요');return}
-  if(!sampleFn)return;
+  if(!sampleFn){toast('이 화면에서는 AI 정리를 쓸 수 없습니다. claude.ai 웹(Chrome)이나 데스크톱 앱에서 열어 주세요');return}
   aiCtl=new AbortController();$('btn-ai').disabled=true;renderAi('busy');
   try{
     const r=await sampleFn.json(aiPrompt(memo,p),{signal:aiCtl.signal});
@@ -891,7 +900,7 @@ document.addEventListener('click',e=>{
   else if(a==='ai-apply'&&aiResult){const p=cur();aiPrev=$('memo').value;$('memo').value=aiResult.memo;p.draft=aiResult.memo;persist();renderLive();renderAi('applied')}
   else if(a==='ai-undo'&&aiPrev!=null){const p=cur();$('memo').value=aiPrev;p.draft=aiPrev;aiPrev=null;persist();renderLive();$('aibox').hidden=true;toast('원래 메모로 되돌렸습니다')}
 });
-(async()=>{try{const s=await window.claude?.use?.('sample');if(s){sampleFn=s;$('btn-ai').hidden=false;$('ai-note').hidden=false}}catch(_){}})();
+(async()=>{try{const s=await window.claude?.use?.('sample');if(s){sampleFn=s;$('ai-note').hidden=false}}catch(_){}})();
 
 /* ---------- voice input (claude dictation capability) ---------- */
 let dict=null,micState='idle';
@@ -908,14 +917,16 @@ function setMic(s){
   $('mic-lang').disabled=on;
   if(!on)$('partial').hidden=true;
 }
+function showOsVoice(){$('osvoice').hidden=false;$('memo').focus()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-act="osvoice-close"]'))$('osvoice').hidden=true});
 function micClick(){
-  if(!dict)return;
+  if(!dict){showOsVoice();return}
   if(micState==='listening'||micState==='starting'){dict.stop().catch(()=>{});return}
   if(micState!=='idle')return;
   dict.start({language:$('mic-lang').value}).catch(e=>{
     const c=e&&e.code;
-    if(c==='not_granted'){$('mic').hidden=true}
-    if(c&&c!=='stopped'&&c!=='dismissed')toast(MIC_ERR[c]||MIC_ERR.upstream_error);
+    if(c==='not_granted'||c==='unavailable'){showOsVoice()}
+    else if(c&&c!=='stopped'&&c!=='dismissed')toast(MIC_ERR[c]||MIC_ERR.upstream_error);
     setMic('idle');
   });
 }
@@ -923,14 +934,14 @@ $('btn-mic').addEventListener('click',micClick);
 try{const l=localStorage.getItem(LS+'.miclang');if(l)$('mic-lang').value=l}catch(_){}
 $('mic-lang').addEventListener('change',()=>{try{localStorage.setItem(LS+'.miclang',$('mic-lang').value)}catch(_){}});
 (async()=>{try{
-  const d=await window.claude?.use?.('dictation');if(!d)return;dict=d;$('mic').hidden=false;
+  const d=await window.claude?.use?.('dictation');if(!d)return;dict=d;
   d.onPartial(({text})=>{const el=$('partial');el.textContent=text;el.hidden=!text});
   d.onFinal(({text})=>{$('partial').hidden=true;appendMemo(text)});
   d.onState(({state,reason})=>{
     setMic(state);
     if(state==='idle'&&reason){
-      if(reason==='not_granted'){$('mic').hidden=true}
-      if(MIC_ERR[reason])toast(MIC_ERR[reason]);
+      if(reason==='not_granted'||reason==='unavailable')showOsVoice();
+      else if(MIC_ERR[reason])toast(MIC_ERR[reason]);
       else if((reason==='stopped'||reason==='viewer_stopped')&&sampleFn&&$('memo').value.trim())toast('받아쓴 메모는 AI로 정리를 누르면 약어로 바뀝니다');
     }
   });
