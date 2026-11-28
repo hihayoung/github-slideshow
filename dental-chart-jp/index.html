@@ -74,6 +74,12 @@ button{cursor:pointer}
 .memo-head input[type=date]{border:1px solid var(--line);border-radius:var(--r);padding:5px 8px;background:var(--surface)}
 textarea.memo{width:100%;min-height:220px;resize:vertical;border:1px solid var(--rule);border-radius:var(--r);padding:0 12px;font-family:var(--f-jp);font-size:15px;line-height:30px;background-color:var(--surface);background-image:repeating-linear-gradient(to bottom,transparent 0 29px,var(--line) 29px 30px);background-attachment:local;background-position:0 0}
 .memo-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.btn.ai{border-color:var(--accent);color:var(--accent);font-weight:600}
+.btn.ai:disabled{opacity:.6;cursor:progress}
+.aibox{margin-top:12px;border:1px solid var(--accent);border-radius:var(--r);padding:12px;background:var(--accent-soft);display:flex;flex-direction:column;gap:10px}
+.aibox-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
+.ai-memo{margin:0;white-space:pre-wrap;font-family:var(--f-jp);font-size:14.5px;line-height:1.8;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:8px 10px;min-height:2em;overflow-wrap:anywhere}
+.ai-note{margin:8px 0 0;font-size:12px;color:var(--muted)}
 .memo-actions .hint{font-size:12px;color:var(--muted);margin-left:auto}
 .sect{margin-top:16px}
 .sect h3{margin:0 0 8px;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--muted)}
@@ -208,8 +214,16 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
       <div class="memo-actions">
         <button class="btn primary" data-act="save">기록 저장</button>
         <button class="btn" data-act="clear">지우기</button>
+        <button class="btn ai" data-act="ai" id="btn-ai" hidden>AI로 정리</button>
         <span class="hint">Ctrl / ⌘ + Enter 로 저장</span>
       </div>
+      <div class="aibox" id="aibox" hidden>
+        <div class="aibox-h"><b>AI 정리 결과</b><span id="ai-status" class="dim"></span></div>
+        <pre class="ai-memo" id="ai-memo"></pre>
+        <ul class="warns" id="ai-notes"></ul>
+        <div class="row" id="ai-actions"></div>
+      </div>
+      <p class="ai-note" id="ai-note" hidden>AI로 정리를 누르면 메모 내용(환자 이름 제외)이 Claude로 보내집니다. 메모에 이름이나 연락처는 쓰지 마세요.</p>
       <div class="sect"><h3>인식 결과</h3><div class="chips" id="chips"></div></div>
       <div class="sect"><h3>확인할 점</h3><ul class="warns" id="warns"></ul></div>
       <details class="dict"><summary>인식하는 표현 보기</summary><div class="dict-grid" id="dict"></div></details>
@@ -800,6 +814,74 @@ let tmr;$('memo').addEventListener('input',()=>{const p=cur();if(p)p.draft=$('me
 $('memo').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();document.querySelector('[data-act="save"]').click()}});
 $('vdate').addEventListener('change',renderLive);
 $('addp').addEventListener('submit',e=>{e.preventDefault();const n=$('newp').value.trim();if(!n)return;const p=mkPatient(n,false);state.patients.push(p);state.cur=p.id;$('newp').value='';persist();render();$('memo').focus()});
+
+/* ---------- AI normalize (claude sample capability) ---------- */
+let sampleFn=null,aiCtl=null,aiPrev=null,aiResult=null;
+const AI_ERR={not_granted:'AI 사용이 허용되지 않았습니다. 규칙 기반 정리는 그대로 쓸 수 있습니다.',sampling_disabled:'이 계정에서는 AI를 쓸 수 없습니다.',rate_limited:'요청이 많습니다. 잠시 후 다시 눌러 주세요.',session_expired:'다시 로그인해 주세요.',refused:'AI가 이 메모를 처리하지 않았습니다. 내용을 바꿔 다시 시도하세요.',invalid_json:'AI 응답 형식이 맞지 않았습니다. 다시 눌러 주세요.',prompt_too_large:'메모가 너무 깁니다. 나눠서 정리하세요.',empty_completion:'AI가 답을 내지 못했습니다. 메모를 조금 더 구체적으로 적어 보세요.'};
+const HIDE_CODES=['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'];
+function aiPrompt(memo,p){
+  const open=p.sick.filter(s=>!s.outcome).map(s=>{
+    const t=s.teeth.length?s.teeth.map(k=>QJP[k.slice(0,2)]+k.slice(2)).join(' '):s.key;return `${t} ${s.abbr}`}).join(' / ')||'なし';
+  return `あなたは日本の歯科医院のカルテ記載を手伝うアシスタントです。
+次の歯科医師の自由メモ（日本語・韓国語・英語が混在）を、下の書式の「正規化メモ」に書き直してください。
+
+書式ルール:
+- 1行に1部位。行頭に部位: 右上/左上/右下/左下 + 歯番号（永久歯1〜8、乳歯A〜E）。複数歯は「右下67」、範囲は「右下5-7」。お口全体は「全顎」「上顎」「下顎」。FDI（#46 など）は「右下6」のように変換。
+- 傷病名は略称のみ: C1 C2 C3 C4 Pul Per P G Perico Hys WSD MT 脱離 破折 顎関節症 口内炎
+- 処置は略称のみ: 浸麻 伝麻 麻抜 感根処 EMR 根拡 根貼 RCF CR In FMC CAD/CAM冠 Br 除去 築造 形成 印象 BT 咬調 TEK set 抜歯 難抜 縫合 抜糸 切開 洗浄 歯周基本検査 SC SRP TBI パノラマX-P デンタルX-P Hys処 P処
+- 所見（症状・検査結果）は短い日本語で「、」区切り。例: 冷水痛（＋）、打診痛（−）
+- 次回の予定は同じ行の最後に「次回 」に続けて書く。
+- 処方は部位の行とは別に、1行に1薬: 薬名 規格 1回量 用法 日数（頓用なら「頓用 N回分」）。例: ロキソニン60mg 1回1錠 頓用 5回分
+- 書かれていない内容を推測で補わない。特に診断名・歯番号・薬の規格・1回量・日数は、メモにないなら書かずに空けておく。
+- 言葉で書かれた歯の位置（例: 右下の第一大臼歯、오른쪽 아래 첫번째 큰어금니）は番号に変換してよい。確実でなければ notes に書く。
+- 継続中の傷病名がある歯は、メモに新しい診断がなければ傷病名を書かなくてよい。
+- 氏名・連絡先などの個人情報は出力しない。
+
+notes には、歯科医師が確認すべき点（推測した点、空けた項目、解釈できず省いた内容）を韓国語で短く書く。なければ空配列。
+
+参考 — この患者の継続中の傷病名: ${open}
+
+JSON だけで返答: {"memo": "正規化メモ（改行は \\n）", "notes": ["..."]}
+
+メモ:
+<<<
+${memo.slice(0,6000)}
+>>>`;
+}
+function renderAi(state){
+  const box=$('aibox'),acts=$('ai-actions');box.hidden=false;
+  if(state==='busy'){$('ai-status').textContent='정리 중… (보통 10~40초)';$('ai-memo').textContent='Thinking...';$('ai-notes').innerHTML='';acts.innerHTML='<button class="btn small" data-act="ai-stop">중지</button>';return}
+  if(state==='done'){
+    $('ai-status').textContent='확인 후 적용하세요';$('ai-memo').textContent=aiResult.memo;
+    $('ai-notes').innerHTML=aiResult.notes.map(n=>`<li>${esc(n)}</li>`).join('');
+    acts.innerHTML='<button class="btn small primary" data-act="ai-apply">메모에 적용</button><button class="btn small" data-act="ai-close">닫기</button>';return}
+  if(state==='applied'){$('ai-status').textContent='적용했습니다. 오른쪽 결과를 확인하고 저장하세요';acts.innerHTML='<button class="btn small" data-act="ai-undo">원래 메모로 되돌리기</button><button class="btn small" data-act="ai-close">닫기</button>';return}
+}
+async function runAi(){
+  const p=cur();const memo=$('memo').value.trim();
+  if(!memo){toast('정리할 메모를 먼저 적어 주세요');return}
+  if(!sampleFn)return;
+  aiCtl=new AbortController();$('btn-ai').disabled=true;renderAi('busy');
+  try{
+    const r=await sampleFn.json(aiPrompt(memo,p),{signal:aiCtl.signal});
+    if(!r||typeof r.memo!=='string'||!r.memo.trim())throw{code:'invalid_json'};
+    aiResult={memo:r.memo.replace(/\\n/g,'\n').trim(),notes:Array.isArray(r.notes)?r.notes.map(String).slice(0,12):[]};
+    renderAi('done');
+  }catch(e){
+    if(e&&e.code==='cancelled'){$('aibox').hidden=true}
+    else if(e&&HIDE_CODES.includes(e.code)){$('aibox').hidden=true;$('btn-ai').hidden=true;$('ai-note').hidden=true;toast(AI_ERR[e.code]||'AI를 쓸 수 없습니다')}
+    else{$('ai-status').textContent='';$('ai-memo').textContent=AI_ERR[e&&e.code]||'연결 문제로 정리하지 못했습니다. 다시 눌러 주세요.';$('ai-actions').innerHTML='<button class="btn small" data-act="ai-close">닫기</button>'}
+  }finally{$('btn-ai').disabled=false;aiCtl=null}
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='ai')runAi();
+  else if(a==='ai-stop')aiCtl?.abort();
+  else if(a==='ai-close'){$('aibox').hidden=true}
+  else if(a==='ai-apply'&&aiResult){const p=cur();aiPrev=$('memo').value;$('memo').value=aiResult.memo;p.draft=aiResult.memo;persist();renderLive();renderAi('applied')}
+  else if(a==='ai-undo'&&aiPrev!=null){const p=cur();$('memo').value=aiPrev;p.draft=aiPrev;aiPrev=null;persist();renderLive();$('aibox').hidden=true;toast('원래 메모로 되돌렸습니다')}
+});
+(async()=>{try{const s=await window.claude?.use?.('sample');if(s){sampleFn=s;$('btn-ai').hidden=false;$('ai-note').hidden=false}}catch(_){}})();
 
 $('vdate').value=today();
 renderDict();
