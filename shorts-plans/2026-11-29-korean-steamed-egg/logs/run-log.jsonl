@@ -2,3 +2,6 @@
 {"at": "2026-11-29T02:41:23+00:00", "script": "validate_plan", "args": ["/home/user/github-slideshow/shorts-plans/2026-11-29-korean-steamed-egg"], "exit_code": 0, "summary": "PASS=27 FAIL=0 WARN=0 NA=1"}
 {"at": "2026-11-29T02:41:28+00:00", "script": "render_plan", "args": ["/home/user/github-slideshow/shorts-plans/2026-11-29-korean-steamed-egg"], "exit_code": 0, "summary": "plan.md, sources.md 생성"}
 {"at": "2026-11-29T02:41:28+00:00", "script": "build_evidence", "args": ["/home/user/github-slideshow/shorts-plans/2026-11-29-korean-steamed-egg"], "exit_code": 0, "summary": "evidence.md 작성(실행 기록 3건)"}
+{"at": "2026-11-29T03:01:02+00:00", "script": "state", "args": ["approve", "/home/user/github-slideshow/shorts-plans/2026-11-29-korean-steamed-egg", "A", "--quote", "승인"], "exit_code": 0, "summary": "approve A 기록"}
+{"at": "2026-11-29T03:01:02+00:00", "script": "pre_upload_report", "args": ["/home/user/github-slideshow/shorts-plans/2026-11-29-korean-steamed-egg", "--report"], "exit_code": 5, "summary": "PASS=27 FAIL=0 WARN=0 NA=1 확인대기=4"}
+{"at": "2026-11-29T03:01:02+00:00", "script": "build_evidence", "args": ["/home/user/github-slideshow/shorts-plans/2026-11-29-korean-steamed-egg"], "exit_code": 0, "summary": "evidence.md 작성(실행 기록 6건)"}

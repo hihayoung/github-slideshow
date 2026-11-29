@@ -3,6 +3,13 @@
   "slug": "korean-steamed-egg",
   "created_at": "2026-11-29T02:40:54+00:00",
   "skill_version": "1.0.0",
-  "approvals": [],
+  "approvals": [
+    {
+      "phase": "A",
+      "at": "2026-11-29T03:01:02+00:00",
+      "quote": "승인",
+      "plan_sha256": "0cefac28b9ffa0ce284dbd72be04187223cd4643e8140fd7819028f9eec51a33"
+    }
+  ],
   "confirmations": []
 }
