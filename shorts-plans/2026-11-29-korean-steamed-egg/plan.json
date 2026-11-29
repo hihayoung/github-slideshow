@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "slug": "korean-steamed-egg",
+  "created": "2026-11-29",
+  "lang": "en",
+  "topic": "전자레인지 계란찜 (Korean steamed egg in the microwave)",
+  "audience": "한식에 관심 있는 해외 시청자",
+  "platforms": ["youtube_shorts", "instagram_reels", "tiktok"],
+  "target_length_sec": 30,
+  "keywords": {"primary": "Korean steamed egg", "secondary": ["gyeran jjim", "microwave egg recipe"]},
+  "script": [
+    {"start": 0, "end": 3, "role": "hook", "voice": "Korean steamed egg in the microwave. No stove.", "caption": "Korean steamed egg, no stove"},
+    {"start": 3, "end": 10, "role": "body", "voice": "Crack two eggs into a deep bowl. Add half a cup of water and a pinch of salt.", "caption": "2 eggs + 1/2 cup water + salt"},
+    {"start": 10, "end": 17, "role": "body", "voice": "Whisk until smooth, cover with a plate, and microwave for two minutes.", "caption": "Whisk, cover, 2 min"},
+    {"start": 17, "end": 25, "role": "body", "voice": "Stir once, then keep going in thirty second bursts until it is just set and fluffy.", "caption": "Stir, then 30-sec bursts"},
+    {"start": 25, "end": 30, "role": "cta", "voice": "Add scallions and sesame oil. Follow for more easy Korean food.", "caption": "Follow for more Korean food"}
+  ],
+  "shots": [
+    {"n": 1, "start": 0, "end": 3, "visual": "Close-up: spoon breaking into fluffy steamed egg in a bowl, steam rising", "caption": "Korean steamed egg, no stove", "broll": "", "transition": "cut"},
+    {"n": 2, "start": 3, "end": 10, "visual": "Top view: cracking two eggs into a deep microwave-safe bowl, pouring water, pinching salt", "caption": "2 eggs + 1/2 cup water + salt", "broll": "Ingredients lined up on the counter", "transition": "cut"},
+    {"n": 3, "start": 10, "end": 17, "visual": "Whisking, placing a plate on the bowl, closing the microwave door", "caption": "Whisk, cover, 2 min", "broll": "Microwave timer counting down", "transition": "jump cut"},
+    {"n": 4, "start": 17, "end": 25, "visual": "Taking the bowl out, stirring once, putting it back; egg puffing up through the door", "caption": "Stir, then 30-sec bursts", "broll": "Close-up of the egg rising", "transition": "jump cut"},
+    {"n": 5, "start": 25, "end": 30, "visual": "Finished bowl topped with scallions and a drizzle of sesame oil, served with rice", "caption": "Follow for more Korean food", "broll": "", "transition": "fade"}
+  ],
+  "metadata": {
+    "youtube_shorts": {
+      "title": "Korean Steamed Egg in the Microwave (No Stove)",
+      "title_candidates": [
+        "Korean Steamed Egg in the Microwave (No Stove)",
+        "Fluffy Korean Steamed Egg With 2 Eggs and 1 Bowl",
+        "Why Your Korean Steamed Egg Turns Rubbery"
+      ],
+      "description": "Korean steamed egg (gyeran jjim) made in the microwave with no stove.\nTwo eggs, half a cup of water, a pinch of salt.\n\nMicrowave power varies. Start with 2 minutes, stir, then add 30-second bursts until just set.",
+      "hashtags": ["#koreansteamedegg", "#gyeranjjim", "#shorts"],
+      "cover_text": "Korean Steamed Egg, No Stove"
+    },
+    "instagram_reels": {
+      "caption": "Korean steamed egg in the microwave, no stove needed.\n2 eggs + 1/2 cup water + a pinch of salt.\n\nSave this for your next lazy breakfast.",
+      "hashtags": ["#koreansteamedegg", "#gyeranjjim", "#koreanfood", "#easyrecipes"],
+      "cover_text": "Korean Steamed Egg, No Stove"
+    },
+    "tiktok": {
+      "caption": "Korean steamed egg in the microwave, no stove.\n2 eggs, 1/2 cup water, pinch of salt.",
+      "hashtags": ["#koreansteamedegg", "#gyeranjjim", "#koreanfood"],
+      "cover_text": "Korean Steamed Egg, No Stove"
+    }
+  },
+  "claims": [
+    {"text": "2 eggs to 1/2 cup water, microwave 2 minutes, stir, then 30-second bursts until set (time depends on microwave wattage)", "source_url": null, "status": "미확인"},
+    {"text": "Search volume and trend for the keyword 'Korean steamed egg'", "source_url": null, "status": "미확인"}
+  ],
+  "sources": []
+}

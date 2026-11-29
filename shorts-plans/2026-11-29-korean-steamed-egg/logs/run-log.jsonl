@@ -1,0 +1,4 @@
+{"at": "2026-11-29T02:40:54+00:00", "script": "init_plan", "args": ["/home/user/github-slideshow", "--slug", "korean-steamed-egg", "--lang", "en", "--platforms", "youtube_shorts,instagram_reels,tiktok", "--length", "30"], "exit_code": 0, "summary": "폴더 생성 lang=en platforms=youtube_shorts,instagram_reels,tiktok length=30"}
+{"at": "2026-11-29T02:41:23+00:00", "script": "validate_plan", "args": ["/home/user/github-slideshow/shorts-plans/2026-11-29-korean-steamed-egg"], "exit_code": 0, "summary": "PASS=27 FAIL=0 WARN=0 NA=1"}
+{"at": "2026-11-29T02:41:28+00:00", "script": "render_plan", "args": ["/home/user/github-slideshow/shorts-plans/2026-11-29-korean-steamed-egg"], "exit_code": 0, "summary": "plan.md, sources.md 생성"}
+{"at": "2026-11-29T02:41:28+00:00", "script": "build_evidence", "args": ["/home/user/github-slideshow/shorts-plans/2026-11-29-korean-steamed-egg"], "exit_code": 0, "summary": "evidence.md 작성(실행 기록 3건)"}
