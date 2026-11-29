@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Higgsfield_Generate__jobs_wait",
+      "mcp__Higgsfield_Generate__balance",
+      "mcp__Higgsfield_Generate__models_explore",
+      "mcp__Higgsfield_Generate__estimate_video_cost",
+      "mcp__Higgsfield_Generate__estimate_image_cost",
+      "mcp__Higgsfield_Generate__estimate_audio_cost",
+      "mcp__Higgsfield_Generate__get_preferences",
+      "mcp__Higgsfield_Generate__show_generation_by_ids",
+      "mcp__Higgsfield_Generate__video_analysis_status"
+    ]
+  }
+}
