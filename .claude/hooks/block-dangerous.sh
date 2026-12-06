@@ -1,11 +1,37 @@
 #!/bin/bash
 # PreToolUse(Bash) hook: blocks running script/stage and force pushes.
 # Exit 2 blocks the tool call and returns stderr to Claude.
-# Mentioning script/stage as an argument (cat, git add, commit messages) is allowed.
+# Mentioning script/stage as an argument (cat, git add) or inside quoted text is allowed.
 # --force-with-lease is allowed.
 
 input=$(cat)
-cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)
+
+# Quoted strings are data, not commands: flatten each one to a single word
+# (quotes dropped; spaces and ; & | ( ) ` $ < > replaced by _), so text inside
+# commit messages or PR bodies cannot look like a command. Text the shell does
+# run is pulled out and checked as its own line: the payload of -c '...' or
+# eval "...", and $( ... ) or `...` substitutions (also inside double quotes).
+read -r -d '' FLATTEN <<'JQ'
+def sq: "'[^']*'";
+def dq: "\"(?:[^\"\\\\]|\\\\.)*\"";
+def flat: gsub("(?<q>" + sq + "|" + dq + ")";
+               .q | .[1:-1] | gsub("[\\s;&|()`$<>'\"]"; "_"));
+# Scanning left to right, a quoted string is consumed whole, so a -c '...' that
+# sits inside another quoted string is not treated as a payload, and $( ) or ` `
+# inside single quotes (which the shell does not expand) is skipped.
+def payloads: [ scan("(?:-c|eval)\\s+(" + sq + "|" + dq + ")|" + sq + "|" + dq)
+                | .[0] | select(. != null) | .[1:-1] ];
+def substs: [ scan(sq + "|\\$\\(([^()]*)\\)|`([^`]*)`")
+              | (.[0] // .[1]) | select(. != null) ];
+(.tool_input.command // "") as $c
+| if $c == "" then empty else
+    [ $c | flat ]
+    + [ $c | payloads[] | flat ]
+    + [ $c | substs[] | flat ]
+    | join("\n")
+  end
+JQ
+cmd=$(printf '%s' "$input" | jq -r "$FLATTEN" 2>/dev/null)
 [ -n "$cmd" ] || exit 0
 
 # script/stage in command position: at the start, after ; & | ( ` $( or bash -c '...',
