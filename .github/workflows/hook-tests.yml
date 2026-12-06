@@ -2,6 +2,7 @@ name: Hook tests
 
 on:
   push:
+    branches: [main]
     paths:
       - ".claude/hooks/**"
       - ".github/workflows/hook-tests.yml"
