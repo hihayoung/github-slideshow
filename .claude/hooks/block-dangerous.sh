@@ -20,6 +20,18 @@ if printf '%s' "$cmd" | grep -Eq "${start}${wrap}${interp}${target}"; then
   exit 2
 fi
 
+# Same script run from inside the script directory: ./stage or stage in command position,
+# when the shell's cwd is a script/ directory or the command cd's/pushd's into one first.
+cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
+cd_script="${start}((builtin|command)[[:space:]]+)?(cd|pushd)[[:space:]]+(-[A-Za-z]+[[:space:]]+)*['\"]?[^;&|'\"[:space:]]*script/?['\"]?([[:space:];&|)]|$)"
+local_stage='(\./)?stage([[:space:];&|)'"'"'"]|$)'
+if [[ "$cwd" =~ /script/?$ ]] || printf '%s' "$cmd" | grep -Eq "$cd_script"; then
+  if printf '%s' "$cmd" | grep -Eq "${start}${wrap}${interp}${local_stage}"; then
+    echo "Blocked: this runs script/stage from inside the script directory. Do not run it." >&2
+    exit 2
+  fi
+fi
+
 if printf '%s' "$cmd" | grep -Eq 'git[[:space:]]+push([[:space:]][^;&|]*)?[[:space:]](--force|-[A-Za-z]*f[A-Za-z]*)([[:space:]]|$)'; then
   echo "Blocked: force push. Use a normal push, or --force-with-lease if history must be rewritten." >&2
   exit 2
