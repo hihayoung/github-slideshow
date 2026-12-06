@@ -1,0 +1,82 @@
+2	-	script/stage
+2	-	./script/stage my-repo
+2	-	sh ./script/stage my-repo
+2	-	cd /tmp && bash /home/user/github-slideshow/script/stage
+2	-	bash -c 'script/stage'
+2	-	sudo env FOO=1 script/stage
+2	-	DISABLE_WHITELIST=1 ./script/stage
+2	-	source script/stage
+2	-	true; script/stage
+2	-	echo $(./script/stage)
+2	-	cd script && ./stage
+2	-	cd script/ && ./stage my-repo
+2	-	cd script; sh stage
+2	-	cd /home/user/github-slideshow/script && DISABLE_WHITELIST=1 ./stage
+2	-	(cd script && ./stage)
+2	-	pushd script && bash ./stage
+2	-	bash -c 'cd script && ./stage'
+2	-	cd "script" && ./stage
+2	script	./stage
+2	script	sh stage caption-this
+2	-	"script/stage"
+2	-	'./script/stage' my-repo
+2	-	sh -c "cd script && ./stage"
+2	-	eval "script/stage"
+2	-	echo "$(./script/stage)"
+2	-	echo "x `script/stage`"
+2	-	echo 'note' ; script/stage
+2	-	git push --force origin main
+2	-	git push origin main -f
+2	-	git push -uf origin main
+2	-	git add . && git push origin HEAD --force
+2	-	bash -c "git push --force origin main"
+2	-	git commit -m "msg" && git push --force
+0	-	cat script/stage
+0	-	FOO=1 cat script/stage
+0	-	git add script/stage
+0	-	git commit -m "Fix script/stage shebang"
+0	-	sed -n 1,10p script/stage
+0	-	grep -n push script/stage
+0	-	ls script/stager
+0	-	cd script && cat stage
+0	-	cd script && ./setup
+0	-	cd script && git stage cibuild
+0	-	cd scripts && ./stage
+0	-	cd _site && ./stage
+0	-	./stage
+0	script	cat stage
+0	script	./cibuild
+0	.	./stage
+0	-	git commit -m "Block (cd script; sh stage) and bash -c 'cd script && ./stage'"
+0	-	git commit -m 'Example: true; script/stage'
+0	-	echo "don't git push --force here"
+0	-	gh api -X PATCH repos/o/r/pulls/2 -f body="Run: cd script && ./stage"
+0	-	printf '%s\n' '; script/stage'
+0	-	grep -E "(cd script; ./stage)" notes.txt
+0	-	echo "cd script" && ls stage
+0	-	git push --force-with-lease origin claude/x
+0	-	git push -u origin claude/claude-config-audit-3e8g2b
+0	-	git push origin feature-f
+0	-	script/cibuild
+0	-	rm -f tmp.txt && git push origin main
+0	-	cat > notes.txt <<'EOF'⏎eval "script/stage"⏎cd script && ./stage⏎git push --force origin main⏎EOF
+0	-	cat >> cases.tsv <<EOF⏎2⇥-⇥script/stage⏎EOF
+0	-	body=$(cat <<'EOF'⏎Run script/stage only from CI.⏎; script/stage⏎EOF⏎)⏎gh api -X PATCH repos/o/r/pulls/2 -f body="$body"
+0	-	git commit -F - <<'MSG'⏎Narrow hook⏎⏎(cd script; sh stage) is now allowed in text.⏎MSG
+0	-	cat <<-EOF⏎⇥script/stage⏎⇥EOF⏎echo done
+0	-	cat <<'A' <<'B'⏎script/stage⏎A⏎git push --force⏎B
+0	-	bash <<< "echo hi"
+0	-	cat <<< "script/stage"
+0	-	cat <<'EOF'⏎$(./script/stage)⏎EOF
+2	-	bash <<'EOF'⏎echo start⏎script/stage⏎EOF
+2	-	bash -s <<EOF⏎cd script && ./stage⏎EOF
+2	-	sh <<'EOF'⏎git push --force origin main⏎EOF
+2	-	cat <<'EOF' | bash⏎./script/stage⏎EOF
+2	-	DISABLE_WHITELIST=1 bash <<EOF⏎script/stage my-repo⏎EOF
+2	-	cat <<EOF⏎$(./script/stage)⏎EOF
+2	-	cat <<EOF⏎x `script/stage`⏎EOF
+2	-	cat <<'EOF'⏎text⏎EOF⏎script/stage
+2	-	cat <<-EOF⏎⇥data⏎⇥EOF⏎git push --force
+2	-	bash <<< "script/stage"
+2	-	bash <<< 'cd script && ./stage'
+2	-	cat <<'A' <<B⏎data⏎A⏎$(script/stage)⏎B
