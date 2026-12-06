@@ -1,14 +1,22 @@
 #!/bin/bash
-# PreToolUse(Bash) hook: blocks script/stage and force pushes.
+# PreToolUse(Bash) hook: blocks running script/stage and force pushes.
 # Exit 2 blocks the tool call and returns stderr to Claude.
+# Mentioning script/stage as an argument (cat, git add, commit messages) is allowed.
 # --force-with-lease is allowed.
 
 input=$(cat)
 cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)
 [ -n "$cmd" ] || exit 0
 
-if printf '%s' "$cmd" | grep -Eq 'script/stage'; then
-  echo "Blocked: script/stage force-pushes to the internal staging remote. Do not run it; use the Read tool to inspect it." >&2
+# script/stage in command position: at the start, after ; & | ( ` $( or bash -c '...',
+# optionally behind sudo/env/nohup/exec/time/command, VAR=value, and an interpreter (sh, bash, source, .),
+# with any path prefix (./, /abs/path/).
+start='(^|[;&|(`]|\$\(|-c[[:space:]]+['"'"'"]?)[[:space:]]*'
+wrap='((sudo|env|nohup|exec|time|command|[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*)[[:space:]]+)*'
+interp='((sh|bash|zsh|dash|ksh|source|\.)[[:space:]]+(-[A-Za-z]+[[:space:]]+)*)?'
+target='[^[:space:];&|'"'"'"]*script/stage([[:space:];&|)'"'"'"]|$)'
+if printf '%s' "$cmd" | grep -Eq "${start}${wrap}${interp}${target}"; then
+  echo "Blocked: script/stage force-pushes to the internal staging remote. Do not run it." >&2
   exit 2
 fi
 
