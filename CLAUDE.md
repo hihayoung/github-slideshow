@@ -6,6 +6,7 @@ Jekyll + reveal.js 슬라이드 덱. `_posts/`의 글 하나가 슬라이드 한
 - 의존성 설치: `script/setup`
 - 로컬 미리보기: `script/server`
 - 검증: `script/cibuild` (Jekyll 빌드 + htmlproofer). 슬라이드나 레이아웃을 바꾼 뒤 실행하고 출력을 보고에 포함한다.
+- 훅 테스트: `.claude/hooks/tests/run.sh`. `.claude/hooks/`를 바꾼 뒤 실행한다. 케이스는 `block-dangerous.cases.tsv`에 추가한다.
 
 ## 슬라이드 작성
 - 파일명은 `YYYY-MM-DD-제목.md`, front matter에 `layout: slide`. 날짜 오름차순으로 표시된다.
