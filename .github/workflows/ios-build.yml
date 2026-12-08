@@ -30,7 +30,8 @@ jobs:
 
       - name: Show errors and warnings
         if: always()
-        run: grep -E "(error|warning):" build.log | grep -v "^ld: warning" | sort -u | head -100 || true
+        run: |
+          grep -E "(error|warning):" build.log | grep -v "^ld: warning" | sort -u | head -100 || true
 
       - name: Upload simulator app
         if: success()
