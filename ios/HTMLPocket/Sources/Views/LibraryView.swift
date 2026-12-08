@@ -1,0 +1,180 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Library list in the sidebar (iPad) or first screen (iPhone), viewer in the detail column.
+struct LibraryView: View {
+    @EnvironmentObject private var store: LibraryStore
+    @State private var selection: UUID?
+    @State private var query = ""
+    @State private var favoritesOnly = false
+    @State private var showImporter = false
+    @State private var showPaste = false
+    @State private var renaming: LibraryItem?
+    @State private var newName = ""
+
+    private var filtered: [LibraryItem] {
+        store.items
+            .filter { !favoritesOnly || $0.isFavorite }
+            .filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
+            .sorted { $0.addedAt > $1.addedAt }
+    }
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: $selection) {
+                Picker("보기", selection: $favoritesOnly) {
+                    Text("전체").tag(false)
+                    Text("즐겨찾기").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .listRowSeparator(.hidden)
+
+                ForEach(filtered) { item in
+                    ItemRow(item: item)
+                        .tag(item.id)
+                        .swipeActions(edge: .trailing) {
+                            Button(role: .destructive) { delete(item) } label: {
+                                Label("삭제", systemImage: "trash")
+                            }
+                        }
+                        .swipeActions(edge: .leading) {
+                            Button { store.toggleFavorite(item) } label: {
+                                Label("즐겨찾기", systemImage: item.isFavorite ? "star.slash" : "star")
+                            }
+                            .tint(.accentColor)
+                        }
+                        .contextMenu {
+                            Button { store.toggleFavorite(item) } label: {
+                                Label(item.isFavorite ? "즐겨찾기 해제" : "즐겨찾기", systemImage: "star")
+                            }
+                            Button { newName = item.name; renaming = item } label: {
+                                Label("이름 바꾸기", systemImage: "pencil")
+                            }
+                            Button(role: .destructive) { delete(item) } label: {
+                                Label("삭제", systemImage: "trash")
+                            }
+                        }
+                }
+            }
+            .listStyle(.sidebar)
+            .navigationTitle("라이브러리")
+            .searchable(text: $query, prompt: "파일 이름 검색")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button { showImporter = true } label: {
+                            Label("파일 또는 폴더 열기", systemImage: "folder")
+                        }
+                        Button { showPaste = true } label: {
+                            Label("HTML 코드 붙여넣기", systemImage: "chevron.left.forwardslash.chevron.right")
+                        }
+                    } label: {
+                        Label("추가", systemImage: "plus")
+                    }
+                }
+            }
+            .overlay {
+                if filtered.isEmpty {
+                    if !query.isEmpty {
+                        ContentUnavailableView.search(text: query)
+                    } else {
+                        ContentUnavailableView {
+                            Label(favoritesOnly ? "즐겨찾기가 없어요" : "아직 파일이 없어요", systemImage: "doc.richtext")
+                        } description: {
+                            Text("+ 버튼으로 HTML 파일이나 폴더를 열어 보세요.")
+                        }
+                    }
+                }
+            }
+            .dropDestination(for: URL.self) { urls, _ in
+                select(store.importURLs(urls))
+            }
+        } detail: {
+            if let id = selection, store.item(id) != nil {
+                NavigationStack {
+                    ViewerView(itemID: id).id(id)
+                }
+            } else {
+                ContentUnavailableView {
+                    Label("파일을 골라 주세요", systemImage: "doc.richtext")
+                } description: {
+                    Text("목록에서 고르거나, HTML 파일을 여기로 끌어다 놓으세요.")
+                }
+            }
+        }
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.html, .folder], allowsMultipleSelection: true) { result in
+            switch result {
+            case .success(let urls): select(store.importURLs(urls))
+            case .failure(let error): store.errorMessage = error.localizedDescription
+            }
+        }
+        .onOpenURL { url in select(store.importURLs([url])) }
+        .sheet(isPresented: $showPaste) {
+            PasteSheet { name, code in
+                if let item = store.addPasted(name: name, code: code) { selection = item.id }
+            }
+        }
+        .alert("이름 바꾸기", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("이름", text: $newName)
+            Button("취소", role: .cancel) {}
+            Button("저장") { if let item = renaming { store.rename(item, to: newName) } }
+        }
+        .alert("열 수 없어요", isPresented: Binding(get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } })) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text(store.errorMessage ?? "")
+        }
+    }
+
+    /// Selects the last imported item. Returns whether anything was added.
+    @discardableResult
+    private func select(_ added: [LibraryItem]) -> Bool {
+        if let last = added.last { selection = last.id }
+        return !added.isEmpty
+    }
+
+    private func delete(_ item: LibraryItem) {
+        if selection == item.id { selection = nil }
+        store.delete(item)
+    }
+}
+
+struct ItemRow: View {
+    let item: LibraryItem
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: item.kind == .folder ? "folder.fill" : "doc.richtext.fill")
+                .font(.title3)
+                .foregroundStyle(.tint)
+                .frame(width: 40, height: 40)
+                .background(.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.name)
+                    .font(.body.weight(.semibold))
+                    .lineLimit(1)
+                Text(meta)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            if item.isFavorite {
+                Image(systemName: "star.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.tint)
+                    .accessibilityLabel("즐겨찾기")
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var meta: String {
+        var parts = [
+            item.addedAt.formatted(.relative(presentation: .named)),
+            ByteCountFormatter.string(fromByteCount: item.byteSize, countStyle: .file),
+        ]
+        if item.kind == .folder { parts.append("페이지 \(item.pagePaths.count)개") }
+        return parts.joined(separator: " · ")
+    }
+}
