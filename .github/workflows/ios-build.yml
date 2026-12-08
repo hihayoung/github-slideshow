@@ -39,3 +39,30 @@ jobs:
         with:
           name: HTMLPocket-simulator-app
           path: ios/HTMLPocket/build/Build/Products/Debug-iphonesimulator/HTMLPocket.app
+
+      - name: Launch in simulators and take screenshots
+        if: success()
+        run: |
+          mkdir -p shots
+          APP=build/Build/Products/Debug-iphonesimulator/HTMLPocket.app
+          for kind in iPhone iPad; do
+            UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          ios=sorted([k for k in d if 'iOS' in k])
+          print(next(x['udid'] for k in reversed(ios) for x in d[k] if x['name'].startswith('$kind')))")
+            xcrun simctl boot "$UDID"
+            xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl install "$UDID" "$APP"
+            xcrun simctl launch "$UDID" com.example.htmlpocket
+            sleep 12
+            xcrun simctl io "$UDID" screenshot "shots/$kind.png"
+            xcrun simctl shutdown "$UDID"
+          done
+
+      - name: Upload screenshots
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: ios/HTMLPocket/shots
