@@ -109,6 +109,14 @@ struct LibraryView: View {
             }
         }
         .onOpenURL { url in select(store.importURLs([url])) }
+        #if DEBUG
+        .onAppear {
+            // Used by the CI screenshot step to show the viewer straight away.
+            if ProcessInfo.processInfo.arguments.contains("-openFirst") {
+                selection = filtered.first?.id
+            }
+        }
+        #endif
         .sheet(isPresented: $showPaste) {
             PasteSheet { name, code in
                 if let item = store.addPasted(name: name, code: code) { selection = item.id }

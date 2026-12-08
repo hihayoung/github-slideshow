@@ -55,8 +55,12 @@ jobs:
             xcrun simctl bootstatus "$UDID" -b
             xcrun simctl install "$UDID" "$APP"
             xcrun simctl launch "$UDID" com.example.htmlpocket
-            sleep 12
-            xcrun simctl io "$UDID" screenshot "shots/$kind.png"
+            sleep 10
+            xcrun simctl io "$UDID" screenshot "shots/$kind-library.png"
+            xcrun simctl terminate "$UDID" com.example.htmlpocket
+            xcrun simctl launch "$UDID" com.example.htmlpocket -openFirst
+            sleep 10
+            xcrun simctl io "$UDID" screenshot "shots/$kind-viewer.png"
             xcrun simctl shutdown "$UDID"
           done
 
@@ -66,3 +70,13 @@ jobs:
         with:
           name: screenshots
           path: ios/HTMLPocket/shots
+
+      - name: Print screenshots as base64
+        if: success()
+        run: |
+          for f in shots/*.png; do
+            sips -Z 900 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "SHOT-BEGIN $(basename "${f%.png}")"
+            base64 -i "${f%.png}.jpg" | fold -w 1000
+            echo "SHOT-END"
+          done
