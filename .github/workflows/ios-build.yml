@@ -1,0 +1,40 @@
+name: iOS build
+
+on:
+  push:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-build.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ios/HTMLPocket
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen
+
+      - name: Build for iOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project HTMLPocket.xcodeproj -scheme HTMLPocket \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log
+
+      - name: Show errors and warnings
+        if: always()
+        run: grep -E "(error|warning):" build.log | grep -v "^ld: warning" | sort -u | head -100 || true
+
+      - name: Upload simulator app
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTMLPocket-simulator-app
+          path: ios/HTMLPocket/build/Build/Products/Debug-iphonesimulator/HTMLPocket.app
