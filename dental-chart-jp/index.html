@@ -84,6 +84,20 @@ textarea.memo{width:100%;min-height:220px;resize:vertical;border:1px solid var(-
 .osvoice{margin-top:10px;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;font-size:13px;background:var(--sunk);line-height:1.7}
 .osvoice ul{margin:4px 0;padding-left:18px}
 kbd{font-family:var(--f-mono);font-size:11.5px;border:1px solid var(--rule);border-bottom-width:2px;border-radius:3px;padding:0 4px;background:var(--surface)}
+.sets{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.sets-h{display:flex;justify-content:space-between;align-items:center}
+.sets-h h3{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--muted)}
+.sets-row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:8px}
+.site-in{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.site-in input{width:110px;border:1px solid var(--rule);border-radius:var(--r);padding:5px 8px;font-family:var(--f-jp);font-size:14px;background:var(--surface)}
+.setbtn{font-family:var(--f-jp);font-size:13.5px;padding:5px 11px;border-radius:99px;border:1px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
+.setbtn:hover{background:var(--accent-soft)}
+.sets-editor{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.sets-editor p{margin:0;font-size:12.5px}
+.set-item{display:grid;grid-template-columns:minmax(0,9em) minmax(0,6em) minmax(0,1fr) auto;gap:6px;align-items:start}
+.set-item input,.set-item textarea{border:1px solid var(--line);border-radius:4px;padding:5px 7px;font-family:var(--f-jp);font-size:13px;background:var(--surface);min-width:0;width:100%}
+.set-item textarea{resize:vertical;min-height:34px;line-height:1.5}
+@media (max-width:560px){.set-item{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.set-item textarea{grid-column:1/-1}}
 .partial{margin:8px 0 0;font-family:var(--f-jp);font-size:14px;color:var(--muted);padding:6px 10px;border-left:2px solid var(--stamp)}
 .btn.ai{border-color:var(--accent);color:var(--accent);font-weight:600}
 .btn.ai:disabled{opacity:.6;cursor:progress}
@@ -230,6 +244,18 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
         <span class="hint">Ctrl / ⌘ + Enter 로 저장</span>
       </div>
       <p class="partial" id="partial" hidden></p>
+      <div class="sets">
+        <div class="sets-h"><h3>자주 쓰는 세트</h3><button class="btn small ghost" data-act="sets-edit" id="btn-sets-edit">편집</button></div>
+        <div class="sets-row">
+          <label class="site-in" for="set-site">부위 <input id="set-site" placeholder="右下6 · 우하6" autocomplete="off"></label>
+          <div class="chips" id="setchips"></div>
+        </div>
+        <div class="sets-editor" id="sets-editor" hidden>
+          <p class="dim">이름과 넣을 내용을 적으세요. 내용은 메모에 그대로 들어가며, 부위 칸이 비어 있으면 "기본 부위"를 씁니다. 처방 줄도 넣을 수 있습니다 (예: 줄바꿈 후 ロキソニン60mg 1回1錠 頓用 5回分).</p>
+          <div id="set-list"></div>
+          <div class="row"><button class="btn small" data-act="set-add">세트 추가</button><button class="btn small danger" data-act="set-reset" id="btn-set-reset">기본 세트로 되돌리기</button><button class="btn small primary" data-act="sets-edit">편집 끝내기</button></div>
+        </div>
+      </div>
       <div class="osvoice" id="michelp" hidden>
         <b>마이크 연결이 늦어지고 있습니다.</b> 아래를 차례로 확인해 보세요.
         <ul>
@@ -565,6 +591,19 @@ function addVisit(p,date,memo){
   p.visits.push({id:uid(),date,memo,parsed});
   p.visits.sort((a,b)=>a.date.localeCompare(b.date));
 }
+function defaultSets(){return [
+  {id:uid(),name:'抜髄 初回',site:'',text:'Pul。浸麻、麻抜、EMR、根貼。次回 根拡'},
+  {id:uid(),name:'根管 継続',site:'',text:'根拡、根貼。次回 RCF'},
+  {id:uid(),name:'感根処',site:'',text:'Per。感根処、EMR、根貼。次回 根拡'},
+  {id:uid(),name:'根充',site:'',text:'RCF、デンタルX-P。次回 築造・形成'},
+  {id:uid(),name:'CR',site:'',text:'C2。浸麻、CR'},
+  {id:uid(),name:'形成・印象',site:'',text:'築造、形成、印象、BT、TEK。次回 set'},
+  {id:uid(),name:'セット',site:'',text:'set、咬調'},
+  {id:uid(),name:'抜歯',site:'',text:'浸麻、抜歯、縫合。次回 抜糸'},
+  {id:uid(),name:'抜糸',site:'',text:'抜糸、洗浄'},
+  {id:uid(),name:'歯周 初診',site:'全顎',text:'P。歯周基本検査、TBI、SC、パノラマX-P。次回 SRP'},
+  {id:uid(),name:'SRP',site:'',text:'浸麻、SRP'},
+]}
 function seed(){
   const s={v:1,patients:[],cur:null};
   const a=mkPatient('見本 花子',true),b=mkPatient('見本 一郎',true);
@@ -573,13 +612,14 @@ function seed(){
   a.draft='右下6 根管内清潔、打診痛（−）。RCF、デンタルX-P。次回 築造・形成\n左上7 C2 冷水痛（＋）。浸麻、CR充填。';
   addVisit(b,'2026-11-07','全顎 P 歯肉腫脹、BOP（＋）。歯周基本検査、TBI、SC。パノラマX-P。次回 SRP');
   addVisit(b,'2026-11-26','右上8 Perico 腫脹、開口時痛。洗浄。\nサワシリン250mg 1回1錠 1日3回 毎食後 3日分\nロキソニン60mg 1回1錠 頓用 3回分\n次回 抜歯 検討');
-  s.patients.push(a,b);s.cur=a.id;return s;
+  s.patients.push(a,b);s.cur=a.id;s.sets=defaultSets();return s;
 }
 function load(){try{const r=localStorage.getItem(LS);if(!r)return null;const d=JSON.parse(r);return valid(d)?d:null}catch(e){return null}}
 function valid(d){return d&&Array.isArray(d.patients)&&d.patients.every(p=>p&&typeof p.name==='string'&&Array.isArray(p.visits)&&Array.isArray(p.sick))}
 function persist(){try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}}
 
 let state=load()||seed();
+if(!Array.isArray(state.sets))state.sets=defaultSets();
 let tab='s2';try{tab=localStorage.getItem(LS+'.tab')||'s2'}catch(e){}
 let pendingConfirm=null;
 const cur=()=>state.patients.find(p=>p.id===state.cur)||state.patients[0];
@@ -767,7 +807,7 @@ function renderDict(){
 
 function render(){
   const p=cur();
-  renderPatients();
+  renderPatients();renderSets();
   if(!p){$('who').textContent='환자를 추가하세요';$('memo').value='';$('chips').innerHTML='';$('warns').innerHTML='';$('out').innerHTML='<div class="empty">환자를 추가하면 기록을 시작할 수 있습니다.</div>';return}
   $('who').innerHTML=`${esc(p.name)} <button class="btn small ghost" data-act="delpatient">${pendingConfirm==='p'+p.id?'정말 삭제':'환자 삭제'}</button>`;
   if($('memo').value!==p.draft)$('memo').value=p.draft||'';
@@ -801,7 +841,7 @@ function copyWhat(what){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;
   const act=b.dataset.act;const p=cur();
-  if(act!=='delvisit'&&act!=='delpatient'&&act!=='import'&&act!=='reset')pendingConfirm=null;
+  if(!['delvisit','delpatient','import','reset','set-del','set-reset'].includes(act))pendingConfirm=null;
   if(act==='pick'){state.cur=b.dataset.id;pendingConfirm=null;persist();render()}
   else if(act==='save'){
     const memo=$('memo').value.trim();if(!memo){toast('메모가 비어 있습니다');return}
@@ -826,7 +866,7 @@ document.addEventListener('click',e=>{
     let d;try{d=JSON.parse($('imp').value)}catch(_){toast('JSON 형식이 아닙니다. 내보낸 내용을 그대로 붙여넣으세요');return}
     if(!valid(d)){toast('환자 데이터가 아닙니다');return}
     if(pendingConfirm!=='import'){pendingConfirm='import';b.textContent='지금 데이터를 대체합니다 · 확인';return}
-    state=d;state.cur=state.cur||state.patients[0]?.id;pendingConfirm=null;b.textContent='불러오기';persist();render();$('exp').value=JSON.stringify(state,null,1);toast('불러왔습니다');
+    state=d;if(!Array.isArray(state.sets))state.sets=defaultSets();state.cur=state.cur||state.patients[0]?.id;pendingConfirm=null;b.textContent='불러오기';persist();render();$('exp').value=JSON.stringify(state,null,1);toast('불러왔습니다');
   }
   else if(act==='reset'){
     if(pendingConfirm!=='reset'){pendingConfirm='reset';b.textContent='모든 데이터를 지웁니다 · 확인';return}
@@ -965,6 +1005,51 @@ $('mic-lang').addEventListener('change',()=>{try{localStorage.setItem(LS+'.micla
     }
   });
 }catch(_){}})();
+
+/* ---------- quick sets ---------- */
+let setsEditing=false;
+function siteNorm(v){
+  v=toHalf(v.trim());if(!v)return'';
+  const m=v.match(/^(우상|좌상|우하|좌하)\s*(.+)$/);
+  if(m)return{우상:'右上',좌상:'左上',우하:'右下',좌하:'左下'}[m[1]]+m[2].replace(/\s+/g,'');
+  return v.replace(/\s+/g,'');
+}
+function renderSets(){
+  $('setchips').innerHTML=state.sets.length?state.sets.map(s=>`<button class="setbtn" data-act="set-use" data-id="${s.id}" title="${esc((s.site?s.site+' ':'')+s.text)}">${esc(s.name||'(이름 없음)')}</button>`).join(''):'<span class="dim" style="font-size:12.5px">세트가 없습니다. 편집에서 추가하세요.</span>';
+  $('sets-editor').hidden=!setsEditing;
+  $('btn-sets-edit').textContent=setsEditing?'닫기':'편집';
+  if(setsEditing)$('set-list').innerHTML=state.sets.map(s=>`<div class="set-item" data-id="${s.id}">
+    <input data-f="name" value="${esc(s.name)}" placeholder="이름" aria-label="세트 이름">
+    <input data-f="site" value="${esc(s.site||'')}" placeholder="기본 부위" aria-label="기본 부위">
+    <textarea data-f="text" rows="2" placeholder="例) 浸麻、抜歯、縫合。次回 抜糸" aria-label="세트 내용">${esc(s.text)}</textarea>
+    <button class="btn small ghost danger" data-act="set-del" data-id="${s.id}">${pendingConfirm==='s'+s.id?'정말 삭제':'삭제'}</button></div>`).join('');
+}
+function useSet(id){
+  const s=state.sets.find(x=>x.id===id);if(!s)return;
+  const site=siteNorm($('set-site').value)||s.site||'';
+  const lines=s.text.split('\n');
+  const first=(site?site+' ':'')+lines[0];
+  const add=[first,...lines.slice(1)].join('\n');
+  const m=$('memo');const v=m.value.replace(/\s+$/,'');
+  m.value=(v?v+'\n':'')+add;
+  const p=cur();if(p)p.draft=m.value;persist();renderLive();
+  m.scrollTop=m.scrollHeight;
+  if(!site)toast('부위가 비어 있습니다. 메모에서 부위를 적어 주세요');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='set-use')useSet(b.dataset.id);
+  else if(a==='sets-edit'){setsEditing=!setsEditing;renderSets()}
+  else if(a==='set-add'){state.sets.push({id:uid(),name:'새 세트',site:'',text:''});persist();renderSets();const ins=$('set-list').querySelectorAll('input[data-f="name"]');ins[ins.length-1]?.select()}
+  else if(a==='set-del'){const k='s'+b.dataset.id;if(pendingConfirm===k){state.sets=state.sets.filter(x=>x.id!==b.dataset.id);pendingConfirm=null;persist()}else pendingConfirm=k;renderSets()}
+  else if(a==='set-reset'){if(pendingConfirm!=='setreset'){pendingConfirm='setreset';b.textContent='내 세트를 지웁니다 · 확인';return}state.sets=defaultSets();pendingConfirm=null;persist();renderSets();toast('기본 세트로 되돌렸습니다')}
+});
+$('set-list').addEventListener('input',e=>{
+  const row=e.target.closest('.set-item');const f=e.target.dataset.f;if(!row||!f)return;
+  const s=state.sets.find(x=>x.id===row.dataset.id);if(!s)return;s[f]=e.target.value;persist();
+  if(f==='name'){const c=$('setchips').querySelector(`[data-id="${s.id}"]`);if(c)c.textContent=s.name||'(이름 없음)'}
+});
+$('set-site').addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()});
 
 $('vdate').value=today();
 renderDict();
