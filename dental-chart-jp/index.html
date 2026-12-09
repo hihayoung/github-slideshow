@@ -98,6 +98,25 @@ kbd{font-family:var(--f-mono);font-size:11.5px;border:1px solid var(--rule);bord
 .set-item input,.set-item textarea{border:1px solid var(--line);border-radius:4px;padding:5px 7px;font-family:var(--f-jp);font-size:13px;background:var(--surface);min-width:0;width:100%}
 .set-item textarea{resize:vertical;min-height:34px;line-height:1.5}
 @media (max-width:560px){.set-item{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.set-item textarea{grid-column:1/-1}}
+.photos{margin-top:12px}
+.photo-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px}
+.photo-bar label{cursor:pointer}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px}
+#draft-thumbs:not(:empty){margin-top:8px}
+.thumb{position:relative;margin:0;display:flex;flex-direction:column;gap:3px;width:96px}
+.thumb .tb{padding:0;border:1px solid var(--rule);border-radius:4px;background:#000;width:96px;height:72px;overflow:hidden;cursor:zoom-in}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb.missing .tb{background:var(--sunk)}
+.thumb select{font-size:11.5px;border:1px solid var(--line);border-radius:4px;padding:1px 2px;background:var(--surface);font-family:var(--f-jp);width:100%}
+.thumb figcaption{font-size:11px;color:var(--muted);font-family:var(--f-jp);text-align:center}
+.thumb .x{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:1px solid var(--rule);background:var(--surface);color:var(--stamp);font-size:14px;line-height:1;padding:0}
+.l-photos .thumbs{margin-top:4px}
+.l-photos .thumb,.l-photos .thumb .tb{width:72px}
+.l-photos .thumb .tb{height:54px}
+.dropping{outline:2px dashed var(--accent);outline-offset:-6px}
+.lightbox{position:fixed;inset:0;z-index:30;background:rgba(8,12,20,.92);display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));gap:10px}
+.lb-bar{display:flex;justify-content:space-between;align-items:center;color:#e8edf5;font-family:var(--f-jp);font-size:14px}
+.lightbox img{flex:1;min-height:0;max-width:100%;object-fit:contain;margin:0 auto}
 .partial{margin:8px 0 0;font-family:var(--f-jp);font-size:14px;color:var(--muted);padding:6px 10px;border-left:2px solid var(--stamp)}
 .btn.ai{border-color:var(--accent);color:var(--accent);font-weight:600}
 .btn.ai:disabled{opacity:.6;cursor:progress}
@@ -214,7 +233,7 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
       <div><h3>내보내기</h3><p>모든 환자와 기록을 JSON으로 복사합니다. 메모장 등에 붙여넣어 보관하세요.</p>
         <textarea id="exp" readonly aria-label="내보낸 데이터"></textarea>
         <div class="row"><button class="btn" data-act="copy-export">복사</button></div></div>
-      <div><h3>불러오기</h3><p>내보낸 JSON을 붙여넣으면 지금 데이터를 대체합니다.</p>
+      <div><h3>불러오기</h3><p>내보낸 JSON을 붙여넣으면 지금 데이터를 대체합니다. 사진은 이 브라우저에만 저장되며 내보내기에 포함되지 않습니다.</p>
         <textarea id="imp" aria-label="불러올 데이터" placeholder='{"patients":[...]}'></textarea>
         <div class="row"><button class="btn" data-act="import" id="btn-import">불러오기</button><button class="btn danger" data-act="reset" id="btn-reset">샘플로 초기화</button></div></div>
     </div>
@@ -244,6 +263,10 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
         <span class="hint">Ctrl / ⌘ + Enter 로 저장</span>
       </div>
       <p class="partial" id="partial" hidden></p>
+      <div class="photos">
+        <div class="photo-bar"><label class="btn small" for="photo-in">사진 첨부</label><input type="file" id="photo-in" accept="image/*" multiple hidden><span class="dim">X-ray·구강 사진을 이 칸에 끌어다 놓거나 붙여넣어도 됩니다</span></div>
+        <div class="thumbs" id="draft-thumbs"></div>
+      </div>
       <div class="sets">
         <div class="sets-h"><h3>자주 쓰는 세트</h3><button class="btn small ghost" data-act="sets-edit" id="btn-sets-edit">편집</button></div>
         <div class="sets-row">
@@ -277,7 +300,7 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
         <ul class="warns" id="ai-notes"></ul>
         <div class="row" id="ai-actions"></div>
       </div>
-      <p class="ai-note" id="ai-note" hidden>AI로 정리를 누르면 메모 내용(환자 이름 제외)이 Claude로 보내집니다. 메모에 이름이나 연락처는 쓰지 마세요.</p>
+      <p class="ai-note" id="ai-note" hidden>AI로 정리를 누르면 메모 내용과 첨부 사진(환자 이름 제외)이 Claude로 보내집니다. 메모에 이름이나 연락처는 쓰지 마세요.</p>
       <div class="sect"><h3>인식 결과</h3><div class="chips" id="chips"></div></div>
       <div class="sect"><h3>확인할 점</h3><ul class="warns" id="warns"></ul></div>
       <details class="dict"><summary>인식하는 표현 보기</summary><div class="dict-grid" id="dict"></div></details>
@@ -295,6 +318,7 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
     <div class="panel-b" id="out"></div>
   </section>
 </main>
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="사진 보기"><div class="lb-bar"><span id="lb-cap"></span><button class="btn small" data-act="lb-close">닫기</button></div><img id="lb-img" alt=""></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -585,10 +609,10 @@ function newSick(p,parsed,date){
   }
   return out;
 }
-function addVisit(p,date,memo){
+function addVisit(p,date,memo,photos){
   const parsed=parse(memo,p);
   p.sick.push(...newSick(p,parsed,date));
-  p.visits.push({id:uid(),date,memo,parsed});
+  p.visits.push({id:uid(),date,memo,parsed,photos:photos||[]});
   p.visits.sort((a,b)=>a.date.localeCompare(b.date));
 }
 function defaultSets(){return [
@@ -658,6 +682,7 @@ function groupHTML(g){
 function visitRows(v,draft){
   const items=v.parsed.groups.map(g=>({site:g.palmer,body:groupHTML(g)}));
   if(v.parsed.rx.length)items.push({site:'',body:`<div class="l-rx"><span class="lab">処方</span>${v.parsed.rx.map(r=>`<div>${esc(r.line)}</div>`).join('')}</div>`});
+  if(v.photos&&v.photos.length)items.push({site:'',body:`<div class="l-photos"><span class="lab">写真</span>${v.photos.map(x=>esc(x.kind)).join('・')}<div class="thumbs">${v.photos.map(x=>thumbHTML(x,false)).join('')}</div></div>`});
   if(!items.length)items.push({site:'',body:'<span class="dim">—</span>'});
   const del=draft?'<span class="tag">작성 중</span>':`<div class="delv"><button class="btn small ghost" data-act="delvisit" data-id="${v.id}">${pendingConfirm==='v'+v.id?'정말 삭제':'삭제'}</button></div>`;
   return items.map((it,i)=>`<tr class="${draft?'draft':''}">${i===0?`<td class="c-date" rowspan="${items.length}">${md(v.date)}${del}</td>`:''}<td class="c-site">${esc(it.site)}</td><td class="c-body">${it.body}</td><td class="c-pt"></td></tr>`).join('');
@@ -715,12 +740,13 @@ function flowFor(p,s){
 function renderOut(parsed,p){
   const out=$('out');const date=$('vdate').value||today();
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
+  const draftPh=p.draftPhotos||[];
   const hasDraft=parsed.groups.length||parsed.rx.length;
   const last=p.visits[p.visits.length-1];
   if(tab==='s2'){
     let rows='';let yr='';
     for(const v of p.visits){const y=reiwaYear(v.date);if(y!==yr){yr=y;rows+=`<tr class="yr"><td colspan="4">${y}</td></tr>`}rows+=visitRows(v,false)}
-    if(hasDraft){const y=reiwaYear(date);if(y!==yr)rows+=`<tr class="yr"><td colspan="4">${y}</td></tr>`;rows+=visitRows({date,parsed},true)}
+    if(hasDraft||draftPh.length){const y=reiwaYear(date);if(y!==yr)rows+=`<tr class="yr"><td colspan="4">${y}</td></tr>`;rows+=visitRows({date,parsed,photos:draftPh},true)}
     out.innerHTML=`<div class="out-tools"><p>점수(点数)는 レセコン에서 산정하므로 비워 둡니다.</p><button class="btn small" data-act="copy" data-what="s2">${hasDraft?'작성 중 기록 복사':'최근 기록 복사'}</button></div>
     <div class="sheet-wrap"><table class="sheet"><thead><tr><th>月日</th><th>部位</th><th>療法・処置</th><th>点数</th></tr></thead><tbody>${rows||'<tr><td colspan="4"><div class="empty">아직 기록이 없습니다. 왼쪽에 메모를 적고 저장하세요.</div></td></tr>'}</tbody></table></div>`;
   }
@@ -807,7 +833,7 @@ function renderDict(){
 
 function render(){
   const p=cur();
-  renderPatients();renderSets();
+  renderPatients();renderSets();renderDraftPhotos();
   if(!p){$('who').textContent='환자를 추가하세요';$('memo').value='';$('chips').innerHTML='';$('warns').innerHTML='';$('out').innerHTML='<div class="empty">환자를 추가하면 기록을 시작할 수 있습니다.</div>';return}
   $('who').innerHTML=`${esc(p.name)} <button class="btn small ghost" data-act="delpatient">${pendingConfirm==='p'+p.id?'정말 삭제':'환자 삭제'}</button>`;
   if($('memo').value!==p.draft)$('memo').value=p.draft||'';
@@ -819,7 +845,7 @@ function renderLive(){
   $('chips').innerHTML=chipsFor(parsed);
   const w=parsed.warnings;
   $('warns').innerHTML=w.length?w.map(x=>`<li>${esc(x)}</li>`).join(''):(parsed.groups.length||parsed.rx.length?'<li class="ok">빠진 항목이 없습니다.</li>':'<li class="ok">메모를 입력하면 여기에 확인할 점이 표시됩니다.</li>');
-  renderOut(parsed,p);
+  renderOut(parsed,p);hydrate($('out'));
   return parsed;
 }
 
@@ -844,19 +870,19 @@ document.addEventListener('click',e=>{
   if(!['delvisit','delpatient','import','reset','set-del','set-reset'].includes(act))pendingConfirm=null;
   if(act==='pick'){state.cur=b.dataset.id;pendingConfirm=null;persist();render()}
   else if(act==='save'){
-    const memo=$('memo').value.trim();if(!memo){toast('메모가 비어 있습니다');return}
-    addVisit(p,$('vdate').value||today(),memo);p.draft='';$('memo').value='';persist();render();toast('기록을 저장했습니다');
+    const memo=$('memo').value.trim();const ph=p.draftPhotos||[];if(!memo&&!ph.length){toast('메모가 비어 있습니다');return}
+    addVisit(p,$('vdate').value||today(),memo,ph);p.draftPhotos=[];renderDraftPhotos();p.draft='';$('memo').value='';persist();render();toast('기록을 저장했습니다');
   }
-  else if(act==='clear'){p.draft='';$('memo').value='';persist();renderLive()}
+  else if(act==='clear'){(p.draftPhotos||[]).forEach(x=>dropPhoto(x.id));p.draftPhotos=[];renderDraftPhotos();p.draft='';$('memo').value='';persist();renderLive()}
   else if(act==='copy')copyWhat(b.dataset.what);
   else if(act==='delvisit'){
     const k='v'+b.dataset.id;
-    if(pendingConfirm===k){p.visits=p.visits.filter(v=>v.id!==b.dataset.id);pendingConfirm=null;persist();render();toast('기록을 삭제했습니다')}
+    if(pendingConfirm===k){(p.visits.find(v=>v.id===b.dataset.id)?.photos||[]).forEach(x=>dropPhoto(x.id));p.visits=p.visits.filter(v=>v.id!==b.dataset.id);pendingConfirm=null;persist();render();toast('기록을 삭제했습니다')}
     else{pendingConfirm=k;renderLive()}
   }
   else if(act==='delpatient'){
     const k='p'+p.id;
-    if(pendingConfirm===k){state.patients=state.patients.filter(x=>x.id!==p.id);state.cur=state.patients[0]?.id||null;pendingConfirm=null;persist();render();toast('환자를 삭제했습니다')}
+    if(pendingConfirm===k){[...(p.draftPhotos||[]),...p.visits.flatMap(v=>v.photos||[])].forEach(x=>dropPhoto(x.id));state.patients=state.patients.filter(x=>x.id!==p.id);state.cur=state.patients[0]?.id||null;pendingConfirm=null;persist();render();toast('환자를 삭제했습니다')}
     else{pendingConfirm=k;render()}
   }
   else if(act==='heal'){const s=p.sick.find(x=>x.id===b.dataset.id);if(s){s.outcome='治ゆ';s.end=b.dataset.date;persist();render()}}
@@ -887,7 +913,8 @@ $('addp').addEventListener('submit',e=>{e.preventDefault();const n=$('newp').val
 let sampleFn=null,aiCtl=null,aiPrev=null,aiResult=null;
 const AI_ERR={not_granted:'AI 사용이 허용되지 않았습니다. 규칙 기반 정리는 그대로 쓸 수 있습니다.',sampling_disabled:'이 계정에서는 AI를 쓸 수 없습니다.',rate_limited:'요청이 많습니다. 잠시 후 다시 눌러 주세요.',session_expired:'다시 로그인해 주세요.',refused:'AI가 이 메모를 처리하지 않았습니다. 내용을 바꿔 다시 시도하세요.',invalid_json:'AI 응답 형식이 맞지 않았습니다. 다시 눌러 주세요.',prompt_too_large:'메모가 너무 깁니다. 나눠서 정리하세요.',empty_completion:'AI가 답을 내지 못했습니다. 메모를 조금 더 구체적으로 적어 보세요.'};
 const HIDE_CODES=['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'];
-function aiPrompt(memo,p){
+function aiPrompt(memo,p,kinds){
+  kinds=kinds||[];
   const open=p.sick.filter(s=>!s.outcome).map(s=>{
     const t=s.teeth.length?s.teeth.map(k=>QJP[k.slice(0,2)]+k.slice(2)).join(' '):s.key;return `${t} ${s.abbr}`}).join(' / ')||'なし';
   return `あなたは日本の歯科医院のカルテ記載を手伝うアシスタントです。
@@ -908,6 +935,7 @@ function aiPrompt(memo,p){
 notes には、歯科医師が確認すべき点（推測した点、空けた項目、解釈できず省いた内容）を韓国語で短く書く。なければ空配列。
 
 参考 — この患者の継続中の傷病名: ${open}
+${kinds.length?`\n添付画像: ${kinds.length}枚（${kinds.join('、')}、画像の順）。画像は参考資料にすぎない。画像から読み取れる所見（例: 根尖部透過像の疑い、二次う蝕の疑い）は memo に書かず、notes に「사진 n: …（확인 필요）」の形で韓国語で書く。画像だけを根拠に傷病名・処置を memo に加えない。メモが空なら memo は空文字でよい。`:''}
 
 JSON だけで返答: {"memo": "正規化メモ（改行は \\n）", "notes": ["..."]}
 
@@ -927,13 +955,20 @@ function renderAi(state){
 }
 async function runAi(){
   const p=cur();const memo=$('memo').value.trim();
-  if(!memo){toast('정리할 메모를 먼저 적어 주세요');return}
+  const phs=p.draftPhotos||[];
+  if(!memo&&!phs.length){toast('정리할 메모를 먼저 적어 주세요');return}
   if(!sampleFn){toast('이 화면에서는 AI 정리를 쓸 수 없습니다. claude.ai 웹(Chrome)이나 데스크톱 앱에서 열어 주세요');return}
   aiCtl=new AbortController();$('btn-ai').disabled=true;renderAi('busy');
   try{
-    const r=await sampleFn.json(aiPrompt(memo,p),{signal:aiCtl.signal});
-    if(!r||typeof r.memo!=='string'||!r.memo.trim())throw{code:'invalid_json'};
+    let images=[],skipped=0;
+    if(phs.length){const lim=await sampleFn.limits().catch(()=>null);
+      if(lim&&lim.images){for(const x of phs.slice(0,lim.images.maxCount)){const bl=await photoGet(x.id).catch(()=>null);if(bl)images.push({b:bl,kind:x.kind})}}
+      skipped=phs.length-images.length}
+    const opts={signal:aiCtl.signal};if(images.length)opts.images=images.map(x=>x.b);
+    const r=await sampleFn.json(aiPrompt(memo,p,images.map(x=>x.kind)),opts);
+    if(!r||typeof r.memo!=='string'||(!r.memo.trim()&&!(Array.isArray(r.notes)&&r.notes.length)))throw{code:'invalid_json'};
     aiResult={memo:r.memo.replace(/\\n/g,'\n').trim(),notes:Array.isArray(r.notes)?r.notes.map(String).slice(0,12):[]};
+    if(skipped)aiResult.notes.push(`사진 ${skipped}장은 AI에 보내지 못했습니다 (이 화면에서는 사진 전송이 안 되거나 장수 제한).`);
     renderAi('done');
   }catch(e){
     if(e&&e.code==='cancelled'){$('aibox').hidden=true}
@@ -1005,6 +1040,56 @@ $('mic-lang').addEventListener('change',()=>{try{localStorage.setItem(LS+'.micla
     }
   });
 }catch(_){}})();
+
+/* ---------- photos (stored in this browser only, IndexedDB) ---------- */
+const PHOTO_KINDS=['デンタル','パノラマ','口腔内','その他'];
+let idbP=null;
+function idb(){if(!idbP)idbP=new Promise((res,rej)=>{try{const r=indexedDB.open('dentalChartJP',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return idbP}
+async function idbDo(mode,fn){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('photos',mode);const r=fn(tx.objectStore('photos'));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)})}
+const photoPut=(id,b)=>idbDo('readwrite',st=>st.put(b,id));
+const photoGet=id=>idbDo('readonly',st=>st.get(id));
+function dropPhoto(id){idbDo('readwrite',st=>st.delete(id)).catch(()=>{});if(urlCache[id]){URL.revokeObjectURL(urlCache[id]);delete urlCache[id]}}
+const urlCache={};
+async function photoUrl(id){if(urlCache[id])return urlCache[id];const b=await photoGet(id).catch(()=>null);if(!b)return null;return urlCache[id]=URL.createObjectURL(b)}
+async function shrink(file){
+  const bmp=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close&&bmp.close();
+  return await new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('encode')),'image/jpeg',0.85));
+}
+function guessKind(name){name=(name||'').toLowerCase();if(/pano|パノラマ|파노라마/.test(name))return'パノラマ';if(/dental|xray|x-ray|デンタル|치근단|(^|[^a-z])pa([^a-z]|$)/.test(name))return'デンタル';return'口腔内'}
+function thumbHTML(ph,draft){
+  return `<figure class="thumb"><button class="tb" data-act="lb" data-id="${ph.id}" data-kind="${esc(ph.kind)}" aria-label="${esc(ph.kind)} 사진 크게 보기"><img data-photo="${ph.id}" alt="${esc(ph.kind)}"></button>${draft?`<select data-act="ph-kind" data-id="${ph.id}" aria-label="사진 종류">${PHOTO_KINDS.map(k=>`<option ${k===ph.kind?'selected':''}>${k}</option>`).join('')}</select><button class="x" data-act="ph-del" data-id="${ph.id}" aria-label="사진 빼기">×</button>`:`<figcaption>${esc(ph.kind)}</figcaption>`}</figure>`;
+}
+function hydrate(root){root.querySelectorAll('img[data-photo]').forEach(async img=>{const u=await photoUrl(img.dataset.photo);if(u)img.src=u;else img.closest('.thumb')?.classList.add('missing')})}
+function renderDraftPhotos(){const p=cur();const list=(p&&p.draftPhotos)||[];$('draft-thumbs').innerHTML=list.map(x=>thumbHTML(x,true)).join('');hydrate($('draft-thumbs'))}
+async function addPhotos(files){
+  const p=cur();if(!p)return;p.draftPhotos=p.draftPhotos||[];let n=0;
+  for(const f of files){
+    if(!f||!/^image\//.test(f.type))continue;
+    try{const b=await shrink(f);const id=uid();await photoPut(id,b);p.draftPhotos.push({id,kind:guessKind(f.name)});n++}
+    catch(e){toast('사진을 저장하지 못했습니다. 브라우저 저장 공간을 확인하세요')}
+  }
+  if(n){persist();renderDraftPhotos();renderLive();toast(`사진 ${n}장을 붙였습니다`)}
+}
+$('photo-in').addEventListener('change',e=>{addPhotos([...e.target.files]);e.target.value=''});
+const memoPanel=$('memo').closest('.panel');
+memoPanel.addEventListener('dragover',e=>{if([...e.dataTransfer.items||[]].some(i=>i.kind==='file')){e.preventDefault();memoPanel.classList.add('dropping')}});
+memoPanel.addEventListener('dragleave',e=>{if(!memoPanel.contains(e.relatedTarget))memoPanel.classList.remove('dropping')});
+memoPanel.addEventListener('drop',e=>{memoPanel.classList.remove('dropping');if(e.dataTransfer.files.length){e.preventDefault();addPhotos([...e.dataTransfer.files])}});
+document.addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])].filter(f=>/^image\//.test(f.type));if(fs.length){e.preventDefault();addPhotos(fs)}});
+document.addEventListener('change',e=>{
+  if(e.target.dataset.act==='ph-kind'){const p=cur();const x=(p.draftPhotos||[]).find(y=>y.id===e.target.dataset.id);if(x){x.kind=e.target.value;persist();renderLive()}}
+});
+function closeLb(){$('lightbox').hidden=true;$('lb-img').removeAttribute('src')}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='ph-del'){const p=cur();p.draftPhotos=(p.draftPhotos||[]).filter(x=>x.id!==b.dataset.id);dropPhoto(b.dataset.id);persist();renderDraftPhotos();renderLive()}
+  else if(a==='lb'){const u=await photoUrl(b.dataset.id);if(!u){toast('이 브라우저에 사진이 없습니다');return}$('lb-img').src=u;$('lb-img').alt=b.dataset.kind||'';$('lb-cap').textContent=b.dataset.kind||'';$('lightbox').hidden=false;$('lightbox').querySelector('button').focus()}
+  else if(a==='lb-close')closeLb();
+});
+$('lightbox').addEventListener('click',e=>{if(e.target===$('lightbox'))closeLb()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lightbox').hidden)closeLb()});
 
 /* ---------- quick sets ---------- */
 let setsEditing=false;
