@@ -243,6 +243,16 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
 .lec-fix th{background:var(--sunk);font-weight:500;color:var(--muted);font-size:13.5px}
 .lec-fix td:first-child{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--stamp)}
 .lec-fix td.unsure{color:var(--warn)}
+.lfig{--bone:#f1ece1;--bone-dk:#3a3f47;--cut:#cf2e24;--nerve:#c98a00;--blue:var(--accent);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;margin:0;background:var(--surface)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .lfig{--bone:#2b3038;--bone-dk:#0b0e12;--cut:#ff7d70;--nerve:#f0bf4c}}
+:root[data-theme="dark"] .lfig{--bone:#2b3038;--bone-dk:#0b0e12;--cut:#ff7d70;--nerve:#f0bf4c}
+.lfigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:10px 0 4px}
+.lfig svg{display:block;width:100%;height:auto;max-height:280px}
+.lfig figcaption{font-size:13.5px;line-height:1.6;margin-top:4px}
+.lfig figcaption b{color:var(--accent)}
+.lfig .op-g{display:none}
+.lfig[data-op=lf1] .lf1,.lfig[data-op=lf2] .lf2,.lfig[data-op=lf3] .lf3,.lfig[data-op=mlf3] .mlf3,.lfig[data-op=bsso] .bsso,.lfig[data-op=genio] .genio{display:inline}
+.lfig-tag{font-size:12.5px;color:var(--muted);margin-left:6px;font-weight:400}
 .lec-raw{margin-top:10px}
 .lec-raw summary{cursor:pointer;color:var(--muted);font-size:14px}
 .lec-raw p{white-space:pre-wrap;font-size:14px;color:var(--muted);line-height:1.7;margin:8px 0 0}
@@ -1199,13 +1209,85 @@ function renderLec(){
   if($('lec-src').value!==(n.src||''))$('lec-src').value=n.src||'';
   $('lec-out').innerHTML=n.parts.length?n.parts.map((p,i)=>lecPartHTML(p,i)).join(''):'<div class="empty">녹음하거나 원문을 붙여 넣고 "파트로 추가하고 정리"를 누르세요.<br>긴 강의는 여러 파트로 나눠 넣어도 앞 파트에 이어서 정리됩니다.</div>';
 }
+const FIG_CAP={
+  lf1:'<b>Le Fort I</b>: 코 아래, 치아 뿌리 위를 수평으로 잘라 상악 치조부만 옮깁니다. 높이를 줄여 상악동 쪽으로 올리거나(impaction) 전진·후퇴시킵니다. 고정 1.5mm microplate.',
+  lf2:'<b>Le Fort II</b>: 코뿌리 → 안와 안쪽(누낭와 뒤) → 안와하 부위 → 상악 옆벽으로 내려오는 피라미드 골편. <b>관골은 제자리</b>(고정점)에 둡니다.',
+  lf3:'<b>Le Fort III</b>: 코뿌리 → 안와 안쪽·바닥 → 외측 안와벽 → 관골궁. 관골, 코, 상악을 포함한 <b>중안면 전체</b>를 옮깁니다.',
+  mlf3:'<b>변형 Le Fort III</b>: 관골궁 → 외측 안와벽 → 안와 바닥(안와하신경 안쪽) → Le Fort I 높이로 내려와 코 아래를 지납니다. <b>코는 제자리</b>, 관골과 상악만 전진.',
+  bsso:'<b>BSSO</b>: 하악지 안쪽을 수평으로, 앞쪽 경사선을 따라, 구치부 바깥을 수직으로 잘라 이은 뒤 시상으로 분할합니다. <b>하치조신경은 치아 쪽 골편</b>에 남기고, 1cm 넘는 이동은 어렵습니다.',
+  genio:'<b>턱끝 성형술</b>: 이공과 치근단 아래를 수평으로 잘라 턱끝 골편을 앞으로 옮기거나 높이를 줄입니다. 고정은 microplate 1~2개.'};
+const FIG_SVG={skull:`<svg viewBox="40 30 320 440" aria-hidden="true">
+          <defs>
+            <clipPath id="faceclip"><path d="M200,42 C300,44 322,120 318,190 L322,232 L312,262 Q300,292 282,300 L276,346 Q270,364 254,367 L146,367 Q130,364 124,346 L118,300 Q100,292 88,262 L78,232 L82,190 C78,120 100,44 200,42 Z"/></clipPath>
+          </defs>
+          <path d="M100,300 L108,392 Q118,432 160,446 Q200,458 240,446 Q282,432 292,392 L300,300 L290,302 L280,372 Q262,394 200,394 Q138,394 120,372 L110,302 Z" fill="var(--bone)" stroke="var(--ink)" stroke-width="2"/>
+          <path d="M200,42 C300,44 322,120 318,190 L322,232 L312,262 Q300,292 282,300 L276,346 Q270,364 254,367 L146,367 Q130,364 124,346 L118,300 Q100,292 88,262 L78,232 L82,190 C78,120 100,44 200,42 Z" fill="var(--bone)" stroke="var(--ink)" stroke-width="2"/>
+          <path d="M60,232 Q70,226 82,230 M340,232 Q330,226 318,230" fill="none" stroke="var(--ink)" stroke-width="2"/>
+          <g clip-path="url(#faceclip)" fill="var(--blue)" fill-opacity=".28">
+            <path class="op-g lf1" d="M60,318 L178,309 L222,309 L340,318 L340,400 L60,400 Z"/>
+            <path class="op-g lf2" d="M184,186 L216,186 L224,226 L246,240 L268,300 L340,318 L340,400 L60,400 L60,318 L132,300 L154,240 L176,226 Z"/>
+            <path class="op-g lf3" d="M40,236 L112,178 L186,182 L214,182 L288,178 L360,236 L360,400 L40,400 Z"/>
+            <path class="op-g mlf3" d="M40,236 L112,178 L136,226 L164,236 L178,300 L184,312 L216,312 L222,300 L236,236 L264,226 L288,178 L360,236 L360,400 L40,400 Z"/>
+          </g>
+          <g fill="var(--bone-dk)">
+            <path d="M118,205 C116,180 134,172 152,174 C172,176 184,190 182,212 C180,232 166,240 150,240 C130,240 120,226 118,205 Z"/>
+            <path d="M282,205 C284,180 266,172 248,174 C228,176 216,190 218,212 C220,232 234,240 250,240 C270,240 280,226 282,205 Z"/>
+            <path d="M200,240 C188,252 178,280 182,300 Q200,312 218,300 C222,280 212,252 200,240 Z"/>
+            <circle cx="152" cy="254" r="4"/><circle cx="248" cy="254" r="4"/><circle cx="150" cy="420" r="4"/><circle cx="250" cy="420" r="4"/>
+          </g>
+          <path d="M200,252 L200,304" stroke="var(--bone)" stroke-width="3"/>
+          <path d="M186,186 Q200,192 214,186 L208,240 Q200,236 192,240 Z" fill="var(--bone)" stroke="var(--ink)" stroke-width="1.5"/>
+          <g fill="var(--bg)" stroke="var(--ink)" stroke-width="1.2">
+            <rect x="152" y="352" width="11" height="18" rx="3"/><rect x="164" y="352" width="11" height="19" rx="3"/><rect x="176" y="352" width="11" height="20" rx="3"/><rect x="188" y="352" width="12" height="21" rx="3"/><rect x="200" y="352" width="12" height="21" rx="3"/><rect x="213" y="352" width="11" height="20" rx="3"/><rect x="225" y="352" width="11" height="19" rx="3"/><rect x="237" y="352" width="11" height="18" rx="3"/>
+            <rect x="158" y="375" width="10" height="16" rx="3"/><rect x="169" y="375" width="10" height="17" rx="3"/><rect x="180" y="375" width="10" height="17" rx="3"/><rect x="191" y="375" width="9" height="17" rx="3"/><rect x="200" y="375" width="9" height="17" rx="3"/><rect x="210" y="375" width="10" height="17" rx="3"/><rect x="221" y="375" width="10" height="17" rx="3"/><rect x="232" y="375" width="10" height="16" rx="3"/>
+          </g>
+          <g fill="none" stroke="var(--cut)" stroke-width="3.5" stroke-dasharray="9 6" stroke-linecap="round" stroke-linejoin="round">
+            <path class="op-g lf1" d="M120,320 L178,310 L222,310 L280,320"/>
+            <path class="op-g lf2" d="M120,334 L132,300 L154,240 L176,226 L184,186 L216,186 L224,226 L246,240 L268,300 L280,334"/>
+            <path class="op-g lf3" d="M66,238 L112,178 L186,182 L214,182 L288,178 L334,238"/>
+            <path class="op-g mlf3" d="M66,238 L112,178 L136,226 L164,236 L178,300 L184,312 L216,312 L222,300 L236,236 L264,226 L288,178 L334,238"/>
+          </g>
+        </svg>`,jaw:`<svg viewBox="30 10 380 270" aria-hidden="true">
+          <defs>
+            <clipPath id="jawclip"><path d="M78,26 Q98,26 100,50 L102,80 Q122,96 140,68 L152,44 L166,108 L182,140 L350,130 Q374,140 372,182 Q374,232 346,252 Q300,264 200,250 Q120,242 74,242 Q52,232 56,200 L62,66 Q62,26 78,26 Z"/></clipPath>
+          </defs>
+          <path d="M78,26 Q98,26 100,50 L102,80 Q122,96 140,68 L152,44 L166,108 L182,140 L350,130 Q374,140 372,182 Q374,232 346,252 Q300,264 200,250 Q120,242 74,242 Q52,232 56,200 L62,66 Q62,26 78,26 Z" fill="var(--bone)" stroke="var(--ink)" stroke-width="2"/>
+          <g clip-path="url(#jawclip)">
+            <path class="op-g bsso" d="M166,108 L200,150 L216,154 L216,270 L420,270 L420,0 L172,0 Z" fill="var(--blue)" fill-opacity=".28"/>
+            <path class="op-g genio" d="M262,251 L372,200 L380,200 L380,280 L262,280 Z" fill="var(--nerve)" fill-opacity=".35"/>
+          </g>
+          <g fill="var(--bg)" stroke="var(--ink)" stroke-width="1.2">
+            <rect x="188" y="110" width="26" height="30" rx="5"/><rect x="216" y="108" width="26" height="31" rx="5"/><rect x="244" y="108" width="22" height="30" rx="5"/><rect x="268" y="108" width="18" height="29" rx="5"/><rect x="288" y="106" width="17" height="29" rx="5"/><rect x="307" y="102" width="15" height="31" rx="5"/><rect x="324" y="100" width="13" height="32" rx="5"/><rect x="339" y="100" width="12" height="32" rx="5"/>
+          </g>
+          <path d="M104,120 Q120,190 200,202 Q260,208 300,196" fill="none" stroke="var(--nerve)" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="104" cy="118" r="5" fill="var(--bone-dk)"/><circle cx="302" cy="195" r="5" fill="var(--bone-dk)"/>
+          <g fill="none" stroke="var(--cut)" stroke-width="3.5" stroke-dasharray="9 6" stroke-linecap="round" stroke-linejoin="round">
+            <path class="op-g bsso" d="M70,98 L110,96 L166,112 L200,150 L216,154 L216,248"/>
+            <path class="op-g genio" d="M262,251 L372,200"/>
+          </g>
+          <g class="op-g genio" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M330,262 L382,262 M372,254 L382,262 L372,270"/>
+          </g>
+          <g class="op-g bsso" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M262,232 L314,232 M304,224 L314,232 L304,240"/>
+          </g>
+        </svg>`};
+const FIG_OP={lf1:'skull',lf2:'skull',lf3:'skull',mlf3:'skull',bsso:'jaw',genio:'jaw'};
+const FIG_NAME={lf1:'Le Fort I',lf2:'Le Fort II',lf3:'Le Fort III',mlf3:'변형 Le Fort III',bsso:'BSSO',genio:'턱끝 성형술'};
+let figN=0;
+function figHTML(op){if(!FIG_OP[op])return'';const n=++figN;return `<figure class="lfig" data-op="${op}">${FIG_SVG[FIG_OP[op]].replace(/faceclip|jawclip/g,m=>m+n)}<figcaption>${FIG_CAP[op]}</figcaption></figure>`}
+function autoFigs(h){const o=[];
+  if(/변형\s*Le\s*Fort\s*III|modified\s*Le\s*Fort\s*III/i.test(h))o.push('mlf3');else if(/Le\s*Fort\s*III/i.test(h))o.push('lf3');
+  if(/Le\s*Fort\s*II(?!I)/i.test(h))o.push('lf2');if(/Le\s*Fort\s*I(?!I)/i.test(h))o.push('lf1');
+  if(/BSSO|SSRO|시상분할|矢状分割/i.test(h))o.push('bsso');if(/턱끝|genio|オトガイ/i.test(h))o.push('genio');return o.slice(0,2)}
+const secFigs=s=>Array.isArray(s.figs)?s.figs.filter(x=>FIG_OP[x]).slice(0,2):autoFigs(s.heading);
 function lecPartHTML(p,i){
   const r=p.res;let body='';
   if(lecBusy===p.id)body='<p class="dim">정리 중… (보통 20~60초)</p><div class="row"><button class="btn small" data-act="lec-stop">중지</button></div>';
   else if(!r)body=`<p class="dim">${esc(p.err||'아직 정리하지 않았습니다.')}</p><div class="row"><button class="btn small primary" data-act="lec-redo" data-id="${p.id}">정리하기</button></div>`;
   else{
     if(r.corrections.length)body+=`<h4>용어 교정</h4><table class="lec-fix"><tr><th>받아쓴 말</th><th>실제 용어</th></tr>${r.corrections.map(c=>`<tr><td>${esc(c.heard)}</td><td class="${c.unsure?'unsure':''}">${esc(c.correct)}${c.unsure?' (추정)':''}</td></tr>`).join('')}</table>`;
-    body+=r.sections.map(s=>`<h4>${esc(s.heading)}</h4><ul>${s.points.map(x=>`<li>${md2(x)}</li>`).join('')}</ul>`).join('');
+    body+=r.sections.map(s=>{const f=secFigs(s);return `<h4>${esc(s.heading)}</h4><ul>${s.points.map(x=>`<li>${md2(x)}</li>`).join('')}</ul>${f.length?`<div class="lfigs">${f.map(figHTML).join('')}</div>`:''}`}).join('');
     if(r.uncertain.length)body+=`<h4>원본 확인 필요</h4><ul class="warns">${r.uncertain.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
   }
   const raw=p.raw?`<details class="lec-raw"><summary>원문 보기 (${p.raw.length.toLocaleString()}자)</summary><p>${esc(p.raw)}</p></details>`:'';
@@ -1227,7 +1309,9 @@ function lecPrompt(n,p){
 ${ctx}
 タイトル: ${n.title}
 
-JSON だけで返答: {"corrections":[...],"sections":[{"heading":"...","points":["..."]}],"uncertain":["..."]}
+- figs: その見出しの内容が次の術式の骨切り線そのものを説明しているときだけ、図のIDを入れる（最大2つ、該当なしなら []）: lf1=Le Fort I, lf2=Le Fort II, lf3=Le Fort III, mlf3=modified Le Fort III, bsso=BSSO/SSRO, genio=オトガイ形成術。
+
+JSON だけで返答: {"corrections":[...],"sections":[{"heading":"...","points":["..."],"figs":[]}],"uncertain":["..."]}
 
 講義テキスト:
 <<<
@@ -1245,7 +1329,7 @@ async function lecOrganize(p){
     if(!r||!Array.isArray(r.sections))throw{code:'invalid_json'};
     const S=x=>String(x??'').trim();
     p.res={corrections:(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.heard&&c.correct).map(c=>({heard:S(c.heard),correct:S(c.correct),unsure:!!c.unsure})).slice(0,40),
-      sections:r.sections.filter(s=>s&&s.heading).map(s=>({heading:S(s.heading),points:(Array.isArray(s.points)?s.points:[]).map(S).filter(Boolean)})).slice(0,30),
+      sections:r.sections.filter(s=>s&&s.heading).map(s=>({heading:S(s.heading),points:(Array.isArray(s.points)?s.points:[]).map(S).filter(Boolean),...(Array.isArray(s.figs)?{figs:s.figs.map(S).filter(x=>FIG_OP[x]).slice(0,2)}:{})})).slice(0,30),
       uncertain:(Array.isArray(r.uncertain)?r.uncertain:[]).map(S).filter(Boolean).slice(0,20)};
     if(!p.res.sections.length)throw{code:'invalid_json'};
     toast('정리했습니다');
@@ -1263,7 +1347,7 @@ function lecAppend(t){t=t.trim();if(!t)return;const el=$('lec-src');const v=el.v
 $('lec-src').addEventListener('input',()=>{const n=lecCur();if(n){n.src=$('lec-src').value;persist()}});
 function lecMd(n){
   return `# ${n.title}\n\n`+n.parts.map((p,i)=>{const r=p.res;if(!r)return `## 파트 ${i+1}\n(정리 전)\n`;
-    return `## 파트 ${i+1}\n`+(r.corrections.length?`\n### 용어 교정\n${r.corrections.map(c=>`- ${c.heard} → ${c.correct}${c.unsure?' (추정)':''}`).join('\n')}\n`:'')+r.sections.map(s=>`\n### ${s.heading}\n${s.points.map(x=>'- '+x).join('\n')}\n`).join('')+(r.uncertain.length?`\n### 원본 확인 필요\n${r.uncertain.map(x=>'- '+x).join('\n')}\n`:'')}).join('\n');
+    return `## 파트 ${i+1}\n`+(r.corrections.length?`\n### 용어 교정\n${r.corrections.map(c=>`- ${c.heard} → ${c.correct}${c.unsure?' (추정)':''}`).join('\n')}\n`:'')+r.sections.map(s=>{const f=secFigs(s);return `\n### ${s.heading}\n${s.points.map(x=>'- '+x).join('\n')}\n${f.length?`(그림: ${f.map(x=>FIG_NAME[x]).join(', ')})\n`:''}`}).join('')+(r.uncertain.length?`\n### 원본 확인 필요\n${r.uncertain.map(x=>'- '+x).join('\n')}\n`:'')}).join('\n');
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
