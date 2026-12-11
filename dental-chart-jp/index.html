@@ -2136,8 +2136,88 @@ Object.assign(FIG_CAP,{
   rpd_rpi:'<b>RPI 클래스프</b>: 유리단 지대치에 근심 레스트(R), 원심 인접면판(P), 협측 치은 쪽에서 올라오는 I-바(I)를 둡니다. 씹을 때 의치상이 내려가면 근심 레스트를 축으로 회전해 I-바와 인접면판이 치아에서 떨어지므로, 지대치를 원심으로 비트는 힘이 줄어듭니다.',
   rpd_fulcrum:'<b>회전축과 간접 유지장치</b>: 유리단 의치는 가장 뒤쪽 레스트를 잇는 선(회전축)을 중심으로 움직입니다. 끈적한 음식이 의치상을 들어 올릴 때, 회전축 앞쪽 멀리 있는 레스트(간접 유지장치)가 의치가 들리지 않게 막아 줍니다. 회전축에서 멀수록 효과가 큽니다.',
   rpd_rest:'<b>레스트와 레스트 시트</b>: 교합면 레스트는 변연융선에 숟가락 모양으로 만들며, 협설 폭의 약 1/3, 깊이 약 1.5mm가 기준입니다. 레스트 바닥과 소연결장치가 이루는 각을 90° 미만으로 해서 힘이 치아 장축으로 가게 합니다. 전치에는 기저결절에 V자 홈을 파서 기저결절 레스트를 둡니다.'});
-const FIG_OP={lf1:'skull',lf2:'skull',lf3:'skull',mlf3:'skull',bsso:'jaw',genio:'jaw',impl:'gen',sinus_lat:'gen',sinus_crest:'gen',gbr:'gen',immed:'gen',flap:'gen',crown_len:'gen',ctg:'gen',fgg:'gen',gtr:'gen',access_wl:'gen',shaping:'gen',obturation:'gen',apico:'gen',post_core:'gen',wis_flap:'gen',wis_bone:'gen',wis_section:'gen',wis_ian:'gen',coronectomy:'gen',prep_fmc:'gen',margin:'gen',retraction:'gen',bridge:'gen',clasp:'gen',angle:'gen',bracket:'gen',movement:'gen',ojob:'gen',tad:'gen',ceph_pts:'gen',ceph_sna:'gen',ceph_planes:'gen',ceph_inc:'gen',ceph_eline:'gen',ped_erupt:'gen',ped_pulpo:'gen',ped_sm:'gen',ped_sealant:'gen',ped_apex:'gen',os_ianb:'gen',os_ext:'gen',os_fx:'gen',os_space:'gen',os_oac:'gen',cons_black:'gen',cons_c:'gen',cons_cr:'gen',cons_cap:'gen',cons_inlay:'gen',rad_parallel:'gen',rad_slob:'gen',rad_pano:'gen',rad_bw:'gen',rad_dose:'gen',om_lesion:'gen',om_tmj:'gen',om_cancer:'gen',om_trig:'gen',om_gland:'gen',an_infil:'gen',an_maxblock:'gen',an_pdl:'gen',an_mech:'gen',an_dose:'gen',mat_bond:'gen',mat_comp:'gen',mat_imp:'gen',mat_ss:'gen',mat_ceramic:'gen',rpd_kennedy:'gen',rpd_major:'gen',rpd_rpi:'gen',rpd_fulcrum:'gen',rpd_rest:'gen'};
-const FIG_NAME={lf1:'Le Fort I',lf2:'Le Fort II',lf3:'Le Fort III',mlf3:'변형 Le Fort III',bsso:'BSSO',genio:'턱끝 성형술',impl:'임플란트 식립 위치',sinus_lat:'측방 상악동 거상술',sinus_crest:'치조정 상악동 거상술',gbr:'GBR',immed:'발치 즉시 식립',flap:'치은 박리 소파술',crown_len:'치관 연장술',ctg:'결합조직 이식',fgg:'유리치은 이식',gtr:'GTR',access_wl:'근관 와동·근관장',shaping:'근관 성형·세척',obturation:'근관 충전',apico:'치근단 절제술',post_core:'포스트·코어',wis_flap:'사랑니 판막 설계',wis_bone:'사랑니 골 삭제',wis_section:'사랑니 치관 분할',wis_ian:'사랑니와 하치조신경',coronectomy:'치관 절제술',prep_fmc:'지대치 형성',margin:'마진 형태',retraction:'치은 압배',bridge:'브리지',clasp:'국소의치 클래스프',angle:'Angle 분류',bracket:'브래킷·아치와이어',movement:'경사 이동·치체 이동',ojob:'오버젯·오버바이트',tad:'미니스크루 고정원',ceph_pts:'세팔로 계측점',ceph_sna:'SNA·SNB·ANB',ceph_planes:'FMA·하악 평면',ceph_inc:'절치 경사 (U1–SN·IMPA)',ceph_eline:'E-line',ped_erupt:'유치 맹출 시기',ped_pulpo:'유구치 치수 절단술',ped_sm:'공간 유지장치',ped_sealant:'실런트',ped_apex:'미성숙 영구치 치수 치료',os_ianb:'하치조신경 전달마취',os_ext:'단순 발치 원리',os_fx:'하악골 골절',os_space:'치성 감염 확산',os_oac:'상악동 교통 폐쇄',cons_black:'Black 와동 분류',cons_c:'우식 진행도 C0–C4',cons_cr:'레진 적층 충전',cons_cap:'치수복조',cons_inlay:'인레이 와동',rad_parallel:'평행·등각 촬영법',rad_slob:'SLOB 원칙',rad_pano:'파노라마 위치 오류',rad_bw:'교익 촬영',rad_dose:'피폭선량 비교',om_lesion:'점막 원발 병소',om_tmj:'턱관절 원판 변위',om_cancer:'구강암 호발 부위',om_trig:'삼차신경 분포',om_gland:'주요 타액선',an_infil:'침윤마취',an_maxblock:'상악 마취 부위',an_pdl:'보조 마취법',an_mech:'국소마취제 작용 기전',an_dose:'국소마취제 최대 용량',mat_bond:'접착 계면',mat_comp:'복합레진 구성',mat_imp:'인상재 분류',mat_ss:'응력-변형 곡선',mat_ceramic:'세라믹 강도 비교',rpd_kennedy:'Kennedy 분류',rpd_major:'대연결장치',rpd_rpi:'RPI 클래스프',rpd_fulcrum:'회전축과 간접 유지장치',rpd_rest:'레스트 시트'};
+/* complete denture schematics */
+Object.assign(FIG_GEN,{
+cd_max:n=>{let rg='';for(const s of[-1,1])for(let k=0;k<3;k++){const y=70+k*14,x0=115+s*8,x1=115+s*(30+k*4);rg+=`<path d="M${x0},${y} q${s*6},-6 ${s*12},0 t${s*12},0" transform="translate(${s*(k*2)},0)" fill="none" stroke="var(--ink)" stroke-opacity=".5" stroke-width="1.3"/>`;}
+ return `<svg viewBox="-100 0 430 262" aria-hidden="true">
+ <path d="M48,232 Q42,60 115,46 Q188,60 182,232 Z" fill="var(--muc)" fill-opacity=".75"/>
+ <path d="M34,226 Q22,40 115,26 Q208,40 196,226" fill="none" stroke="var(--gum)" stroke-width="26" stroke-linecap="round"/>
+ <path d="M34,226 Q22,40 115,26 Q208,40 196,226" fill="none" stroke="var(--ink)" stroke-opacity=".35" stroke-dasharray="3 4"/>
+ <ellipse cx="115" cy="54" rx="7" ry="9" fill="var(--ctg)" stroke="var(--ink)" stroke-width="1"/>${rg}
+ <path d="M115,66 L115,214" stroke="var(--ink)" stroke-opacity=".45" stroke-dasharray="5 4"/>
+ <circle cx="108" cy="216" r="2.6" fill="var(--ink)"/><circle cx="122" cy="216" r="2.6" fill="var(--ink)"/>
+ <path d="M38,236 Q115,214 192,236" fill="none" stroke="var(--cut)" stroke-width="2.4" stroke-dasharray="6 3"/>
+ <circle cx="36" cy="240" r="4" fill="var(--accent)"/><circle cx="194" cy="240" r="4" fill="var(--accent)"/>
+ <path d="M115,6 L115,18 M26,80 L12,72 M204,80 L218,72" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/>
+ ${rT(-96,56,'절치유두','start',13)}${sLead(-38,52,106,54)}
+ ${rT(-96,92,'구개 주름','start',13)}${sLead(-30,88,84,84)}
+ ${rT(-96,196,'상악 결절','start',13)}${sLead(-36,192,32,200)}
+ ${rT(-96,246,'익돌상악절흔','start',13)}${sLead(-10,242,32,240)}
+ ${rT(326,14,'순측 소대','end',13)}${sLead(268,10,119,10)}
+ ${rT(326,76,'협측 소대','end',13)}${sLead(268,72,220,72)}
+ ${rT(326,140,'정중 구개봉선','end',13)}${sLead(240,136,118,136)}
+ ${rT(326,196,'구개소와','end',13)}${sLead(274,192,126,214)}
+ ${rT(326,246,'진동선 (후방 경계)','end',13)}${sLead(210,242,170,228)}</svg>`},
+cd_man:n=>`<svg viewBox="-100 0 430 262" aria-hidden="true">
+ <path d="M52,222 Q50,74 115,62 Q180,74 178,222 Z" fill="var(--muc)" fill-opacity=".55"/>
+ <path d="M10,128 Q2,180 14,222 M220,128 Q228,180 216,222" fill="none" stroke="var(--accent)" stroke-opacity=".45" stroke-width="16" stroke-linecap="round"/>
+ <path d="M28,224 Q18,40 115,30 Q212,40 202,224" fill="none" stroke="var(--gum)" stroke-width="22" stroke-linecap="round"/>
+ <ellipse cx="28" cy="236" rx="13" ry="15" fill="var(--ctg)" stroke="var(--ink)" stroke-width="1"/><ellipse cx="202" cy="236" rx="13" ry="15" fill="var(--ctg)" stroke="var(--ink)" stroke-width="1"/>
+ <path d="M115,62 L115,84" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/>
+ <path d="M115,10 L115,22 M36,70 L22,60 M194,70 L208,60" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/>
+ <path d="M184,130 Q190,170 186,212" fill="none" stroke="var(--cut)" stroke-width="2" stroke-dasharray="5 3"/>
+ ${rT(-96,16,'순측 소대','start',13)}${sLead(-30,12,111,14)}
+ ${rT(-96,64,'협측 소대','start',13)}${sLead(-30,60,24,62)}
+ ${rT(-96,150,'협측 선반','start',13)}${rT(-96,166,'주 지지부','start',11)}${sLead(-38,154,4,160)}
+ ${rT(-96,246,'후구치 패드','start',13)}${sLead(-24,242,16,238)}
+ ${rT(326,76,'설소대','end',13)}${sLead(284,72,118,76)}
+ ${rT(326,118,'잔존 치조제','end',13)}${sLead(252,114,212,114)}
+ ${rT(326,176,'악설골근선','end',13)}${sLead(258,172,188,172)}</svg>`,
+cd_postdam:n=>`<svg viewBox="-100 0 430 262" aria-hidden="true">
+ <path d="M-70,150 Q-60,92 -20,72 Q60,52 174,64 L174,80 Q60,72 -10,90 Q-44,106 -50,150 Z" fill="var(--bone)" stroke="var(--ink)" stroke-width="1.2"/>
+ <path d="M-72,152 Q-62,86 -20,66 Q60,46 174,58 Q244,58 302,124 Q310,146 298,156 Q236,98 174,94 Q60,84 -6,100 Q-38,114 -44,154 Z" fill="var(--muc)" fill-opacity=".55"/>
+ <path d="M172,82 L216,96" stroke="none"/>
+ <rect x="172" y="40" width="44" height="90" fill="var(--cut)" fill-opacity=".14"/>
+ <path d="M172,36 L172,132 M216,36 L216,132" stroke="var(--cut)" stroke-width="1.6" stroke-dasharray="5 3"/>
+ <path d="M-58,158 Q-52,110 -12,104 Q60,90 172,98 Q194,100 204,100 L204,112 Q60,104 -6,116 Q-40,124 -44,160 Z" fill="var(--ctg)" stroke="var(--ink)" stroke-width="1"/>
+ <ellipse cx="196" cy="99" rx="10" ry="5" fill="var(--ctg)" stroke="var(--ink)" stroke-width="1"/>
+ ${rT(40,48,'경구개','middle',14)}${rT(262,84,'연구개','start',14)}${rT(40,134,'의치상','middle',13)}
+ ${rT(150,26,'전방 진동선','end',12)}${sLead(152,22,172,40)}${rT(238,26,'후방 진동선','start',12)}${sLead(236,22,216,40)}
+ ${rT(326,170,'포스트 댐','end',14)}${rT(326,186,'살짝 눌러 공기 차단','end',12)}${sLead(256,168,202,104)}
+ ${rT(-96,236,'앞 ←','start',12)}${rT(326,236,'→ 목 쪽','end',12)}
+ ${rT(-96,256,'"아" 발음 시 연구개 움직임 경계 사이에서 의치상을 끝냄','start',12)}</svg>`,
+cd_vdo:n=>`<svg viewBox="-100 0 430 262" aria-hidden="true"><defs>${oMK('cv'+n,'var(--ink)')}</defs>
+ <path d="M-40,8 Q-18,40 -22,72 L-2,106 Q4,114 -8,118 L-12,124 Q-2,132 -6,142 Q-12,148 -4,154 Q2,164 -8,172 Q-12,196 -24,212 Q-50,228 -76,216" fill="none" stroke="var(--ink)" stroke-width="2"/>
+ <circle cx="-8" cy="119" r="4" fill="var(--cut)"/><circle cx="-22" cy="206" r="4" fill="var(--cut)"/>
+ <path d="M24,119 L24,206" stroke="var(--cut)" stroke-width="1.6"/><path d="M18,119 L30,119 M18,206 L30,206" stroke="var(--cut)" stroke-width="1.6"/>
+ ${rT(34,166,'코밑–턱끝','start',12)}
+ <rect x="132" y="60" width="30" height="150" fill="var(--accent)" fill-opacity=".3" stroke="var(--ink)"/>
+ <rect x="222" y="60" width="30" height="128" fill="var(--accent)" fill-opacity=".6" stroke="var(--ink)"/>
+ <path d="M266,188 L266,210 M260,188 L272,188 M260,210 L272,210" stroke="var(--cut)" stroke-width="1.8"/>
+ <path d="M222,210 L162,210" stroke="var(--muted)" stroke-dasharray="4 3"/>
+ ${rT(147,48,'안정위 (VDR)','middle',13)}${rT(237,48,'교합위 (VDO)','middle',13)}
+ ${rT(147,230,'턱이 쉬는 상태','middle',11)}${rT(237,230,'위아래 맞물림','middle',11)}
+ ${rT(278,198,'안정 공극','start',12)}${rT(278,214,'2–4mm','start',12)}
+ ${rT(-96,254,'VDO = VDR − 안정 공극','start',13)}</svg>`,
+cd_pound:n=>{const A=rpdArch(115,30,96,170,[],{sc:1.25});const ridge=[];for(const s of[-1,1]){const ii=s<0?[6,5,4,3,2,1,0]:[0,1,2,3,4,5,6];for(const i of ii){const p=A.at(s,i);ridge.push(p.x.toFixed(1)+','+p.y.toFixed(1));}}
+ const c=A.at(-1,2),c2=A.at(1,2);
+ return `<svg viewBox="-100 0 430 262" aria-hidden="true">
+ <path d="M20,228 L${ridge.join(' L')} L210,228" fill="none" stroke="var(--gum)" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/>
+ <ellipse cx="20" cy="232" rx="13" ry="16" fill="var(--ctg)" stroke="var(--ink)" stroke-width="1"/><ellipse cx="210" cy="232" rx="13" ry="16" fill="var(--ctg)" stroke="var(--ink)" stroke-width="1"/>
+ ${A.svg}
+ <path d="M${(c.x+6).toFixed(1)},${(c.y-6).toFixed(1)} L31,228 M${(c2.x-6).toFixed(1)},${(c2.y-6).toFixed(1)} L199,228" stroke="var(--cut)" stroke-width="2.2" stroke-dasharray="7 4"/>
+ ${rT(-96,52,'견치 근심','start',13)}${sLead(-30,48,c.x-8,c.y)}
+ ${rT(-96,246,'후구치 패드 설측','start',13)}${sLead(4,242,26,236)}
+ ${rT(326,120,'Pound 선','end',15)}${sLead(254,116,166,140)}${rT(326,230,'구치 설측 교두가','end',12)}${rT(326,246,'이 선 안쪽으로 넘지 않게','end',12)}
+ ${rT(115,120,'혀 공간','middle',13)}</svg>`}});
+Object.assign(FIG_CAP,{
+  cd_max:'<b>상악 무치악 해부 구조</b>: 절치유두, 정중 구개봉선 같은 곳은 눌리면 아파서 의치상 안쪽을 덜어 냅니다(릴리프). 힘은 잔존 치조제와 구개 경사면이 받습니다. 의치 후방 경계는 양쪽 익돌상악절흔과 구개소와 부근의 진동선을 이은 선이고, 소대 부위는 의치상 가장자리를 파 줍니다.',
+  cd_man:'<b>하악 무치악 해부 구조</b>: 협측 선반은 피질골이 두꺼워 주 지지부가 되고, 후구치 패드는 의치상이 덮어야 하는 후방 경계입니다. 악설골근선이 날카로우면 릴리프하고, 설소대·순측 소대·협측 소대 부위는 가장자리를 파 줍니다.',
+  cd_postdam:'<b>후방 구개 봉쇄(포스트 댐)</b>: "아" 소리를 낼 때 연구개가 움직이기 시작하는 전방 진동선과 후방 진동선 사이에서 의치상을 끝내고, 그 부위를 살짝 눌러 공기가 새지 않게 합니다. 상악 총의치 유지력의 중요한 부분입니다.',
+  cd_vdo:'<b>수직고경</b>: 아래턱이 쉬고 있을 때 코밑과 턱끝 사이 거리(안정위 수직고경, VDR)에서 안정 공극 약 2–4mm를 뺀 값이 교합 수직고경(VDO)입니다. VDO가 너무 높으면 근육 피로와 인공치가 부딪히는 소리가, 너무 낮으면 입꼬리 처짐과 구각염이 생깁니다.',
+  cd_pound:'<b>인공치 배열 기준 (Pound 선)</b>: 하악 견치 근심과 후구치 패드 설측을 잇는 선 안쪽으로 구치 설측 교두가 넘어가지 않게 배열하면 혀 공간이 확보됩니다. 구치는 치조정 위에 놓고, 교합평면은 후구치 패드 높이의 1/2–2/3에 맞추는 것이 일반적입니다.'});
+const FIG_OP={lf1:'skull',lf2:'skull',lf3:'skull',mlf3:'skull',bsso:'jaw',genio:'jaw',impl:'gen',sinus_lat:'gen',sinus_crest:'gen',gbr:'gen',immed:'gen',flap:'gen',crown_len:'gen',ctg:'gen',fgg:'gen',gtr:'gen',access_wl:'gen',shaping:'gen',obturation:'gen',apico:'gen',post_core:'gen',wis_flap:'gen',wis_bone:'gen',wis_section:'gen',wis_ian:'gen',coronectomy:'gen',prep_fmc:'gen',margin:'gen',retraction:'gen',bridge:'gen',clasp:'gen',angle:'gen',bracket:'gen',movement:'gen',ojob:'gen',tad:'gen',ceph_pts:'gen',ceph_sna:'gen',ceph_planes:'gen',ceph_inc:'gen',ceph_eline:'gen',ped_erupt:'gen',ped_pulpo:'gen',ped_sm:'gen',ped_sealant:'gen',ped_apex:'gen',os_ianb:'gen',os_ext:'gen',os_fx:'gen',os_space:'gen',os_oac:'gen',cons_black:'gen',cons_c:'gen',cons_cr:'gen',cons_cap:'gen',cons_inlay:'gen',rad_parallel:'gen',rad_slob:'gen',rad_pano:'gen',rad_bw:'gen',rad_dose:'gen',om_lesion:'gen',om_tmj:'gen',om_cancer:'gen',om_trig:'gen',om_gland:'gen',an_infil:'gen',an_maxblock:'gen',an_pdl:'gen',an_mech:'gen',an_dose:'gen',mat_bond:'gen',mat_comp:'gen',mat_imp:'gen',mat_ss:'gen',mat_ceramic:'gen',rpd_kennedy:'gen',rpd_major:'gen',rpd_rpi:'gen',rpd_fulcrum:'gen',rpd_rest:'gen',cd_max:'gen',cd_man:'gen',cd_postdam:'gen',cd_vdo:'gen',cd_pound:'gen'};
+const FIG_NAME={lf1:'Le Fort I',lf2:'Le Fort II',lf3:'Le Fort III',mlf3:'변형 Le Fort III',bsso:'BSSO',genio:'턱끝 성형술',impl:'임플란트 식립 위치',sinus_lat:'측방 상악동 거상술',sinus_crest:'치조정 상악동 거상술',gbr:'GBR',immed:'발치 즉시 식립',flap:'치은 박리 소파술',crown_len:'치관 연장술',ctg:'결합조직 이식',fgg:'유리치은 이식',gtr:'GTR',access_wl:'근관 와동·근관장',shaping:'근관 성형·세척',obturation:'근관 충전',apico:'치근단 절제술',post_core:'포스트·코어',wis_flap:'사랑니 판막 설계',wis_bone:'사랑니 골 삭제',wis_section:'사랑니 치관 분할',wis_ian:'사랑니와 하치조신경',coronectomy:'치관 절제술',prep_fmc:'지대치 형성',margin:'마진 형태',retraction:'치은 압배',bridge:'브리지',clasp:'국소의치 클래스프',angle:'Angle 분류',bracket:'브래킷·아치와이어',movement:'경사 이동·치체 이동',ojob:'오버젯·오버바이트',tad:'미니스크루 고정원',ceph_pts:'세팔로 계측점',ceph_sna:'SNA·SNB·ANB',ceph_planes:'FMA·하악 평면',ceph_inc:'절치 경사 (U1–SN·IMPA)',ceph_eline:'E-line',ped_erupt:'유치 맹출 시기',ped_pulpo:'유구치 치수 절단술',ped_sm:'공간 유지장치',ped_sealant:'실런트',ped_apex:'미성숙 영구치 치수 치료',os_ianb:'하치조신경 전달마취',os_ext:'단순 발치 원리',os_fx:'하악골 골절',os_space:'치성 감염 확산',os_oac:'상악동 교통 폐쇄',cons_black:'Black 와동 분류',cons_c:'우식 진행도 C0–C4',cons_cr:'레진 적층 충전',cons_cap:'치수복조',cons_inlay:'인레이 와동',rad_parallel:'평행·등각 촬영법',rad_slob:'SLOB 원칙',rad_pano:'파노라마 위치 오류',rad_bw:'교익 촬영',rad_dose:'피폭선량 비교',om_lesion:'점막 원발 병소',om_tmj:'턱관절 원판 변위',om_cancer:'구강암 호발 부위',om_trig:'삼차신경 분포',om_gland:'주요 타액선',an_infil:'침윤마취',an_maxblock:'상악 마취 부위',an_pdl:'보조 마취법',an_mech:'국소마취제 작용 기전',an_dose:'국소마취제 최대 용량',mat_bond:'접착 계면',mat_comp:'복합레진 구성',mat_imp:'인상재 분류',mat_ss:'응력-변형 곡선',mat_ceramic:'세라믹 강도 비교',rpd_kennedy:'Kennedy 분류',rpd_major:'대연결장치',rpd_rpi:'RPI 클래스프',rpd_fulcrum:'회전축과 간접 유지장치',rpd_rest:'레스트 시트',cd_max:'상악 무치악 구조',cd_man:'하악 무치악 구조',cd_postdam:'후방 구개 봉쇄',cd_vdo:'수직고경',cd_pound:'Pound 선'};
 let figN=0;
 function figHTML(op){if(!FIG_OP[op])return'';const n=++figN;return `<figure class="lfig" data-op="${op}">${FIG_OP[op]==='gen'?FIG_GEN[op](n):FIG_SVG[FIG_OP[op]].replace(/faceclip|jawclip/g,m=>m+n)}<figcaption>${FIG_CAP[op]}</figcaption></figure>`}
 function autoFigs(h){const o=[];const isOAC=/상악동\s*(천공|교통|누공)|oroantral|OAC|OAF|上顎洞(穿孔|瘻)/i.test(h);if(isOAC)o.push('os_oac');
@@ -2220,6 +2300,12 @@ function autoFigs(h){const o=[];const isOAC=/상악동\s*(천공|교통|누공)|
   if(/회전축|fulcrum|간접\s*유지|indirect\s*retain|유리단|distal\s*extension|回転軸|間接支台|遊離端/i.test(h))o.push('rpd_fulcrum');
   if(/레스트|rest\s*seat|occlusal\s*rest|기저결절|cingulum|レスト/i.test(h))o.push('rpd_rest');
   if(!o.some(x=>x.startsWith('rpd_'))&&/국소\s*의치|RPD|partial\s*denture|部分床/i.test(h))o.push('rpd_kennedy');
+  if(/상악\s*무치악|maxillary\s*edentulous|절치유두|incisive\s*papilla|구개\s*주름|rugae|익돌상악|hamular|上顎無歯顎|切歯乳頭/i.test(h))o.push('cd_max');
+  if(/하악\s*무치악|mandibular\s*edentulous|후구치\s*패드|retromolar\s*pad|협측\s*선반|buccal\s*shelf|악설골근선|mylohyoid|下顎無歯顎|レトロモラーパッド|頬棚/i.test(h))o.push('cd_man');
+  if(/포스트\s*댐|post\s*dam|후방\s*구개\s*봉쇄|posterior\s*palatal\s*seal|진동선|vibrating\s*line|ポストダム|後堤|振動線/i.test(h))o.push('cd_postdam');
+  if(/수직\s*고경|vertical\s*dimension|VDO|VDR|안정\s*공극|freeway|咬合高径|安静空隙/i.test(h))o.push('cd_vdo');
+  if(/Pound|인공치\s*배열|tooth\s*(arrangement|setting)|배열\s*기준|人工歯排列/i.test(h))o.push('cd_pound');
+  if(!o.some(x=>x.startsWith('cd_'))&&/총\s*의치|complete\s*denture|全部床|무치악|edentulous/i.test(h))o.push('cd_max');
   if(/포스트|post\s*(and|&|·)?\s*core|지대\s*축조|支台築造|페룰|ferrule/i.test(h))o.push('post_core');
   if(!o.length&&/임플란트|implant|インプラント/i.test(h)&&/식립|위치|placement|埋入|간격|거리/i.test(h))o.push('impl');return o.slice(0,2)}
 const secFigs=s=>Array.isArray(s.figs)?s.figs.filter(x=>FIG_OP[x]).slice(0,2):autoFigs(s.heading);
@@ -2251,7 +2337,7 @@ function lecPrompt(n,p){
 ${ctx}
 タイトル: ${n.title}
 
-- figs: その見出しの内容が次の術式の骨切り線そのものを説明しているときだけ、図のIDを入れる（最大2つ、該当なしなら []）: lf1=Le Fort I, lf2=Le Fort II, lf3=Le Fort III, mlf3=modified Le Fort III, bsso=BSSO/SSRO, genio=オトガイ形成術, impl=インプラント埋入位置（隣在歯・インプラント間・下顎管との距離）, sinus_lat=ラテラルウィンドウ法サイナスリフト, sinus_crest=歯槽頂アプローチ（オステオトーム）サイナスリフト, gbr=GBR（骨補填材＋メンブレン）, immed=抜歯即時埋入, flap=フラップ手術（オープンフラップデブライドメント）, crown_len=歯冠長延長術, ctg=結合組織移植（根面被覆）, fgg=遊離歯肉移植, gtr=GTR（骨縁下欠損＋メンブレン）, access_wl=髄腔開拡・根管長測定, shaping=根管拡大・形成・洗浄, obturation=根管充填, apico=歯根端切除術, post_core=ポスト・コア（支台築造、フェルール）, wis_flap=下顎智歯抜歯の切開・弁, wis_bone=智歯の骨削除, wis_section=智歯の歯冠分割, wis_ian=智歯と下顎管（下歯槽神経）, coronectomy=歯冠切除術（コロネクトミー）, prep_fmc=全部被覆冠の支台歯形成, margin=マージン形態（シャンファー・ショルダー）, retraction=歯肉圧排・印象, bridge=ブリッジ（ポンティック・連結部）, clasp=部分床義歯のクラスプ・レスト, angle=Angleの分類（大臼歯関係）, bracket=ブラケット・アーチワイヤー, movement=傾斜移動と歯体移動（抵抗中心、M/F比）, ojob=オーバージェット・オーバーバイト, tad=矯正用アンカースクリュー（TAD）による固定源, ceph_pts=セファロ計測点, ceph_sna=SNA・SNB・ANB, ceph_planes=FH平面・下顎下縁平面（FMA, SN-MP）, ceph_inc=切歯傾斜（U1-SN, IMPA, 切歯間角）, ceph_eline=Eライン（軟組織側貌）, ped_erupt=乳歯の萌出時期, ped_pulpo=乳臼歯の断髄・乳歯冠, ped_sm=保隙装置（バンドループ）, ped_sealant=シーラント（小窩裂溝填塞）, ped_apex=根未完成永久歯の歯髄処置（アペキソゲネシス・アペキシフィケーション）, os_ianb=下歯槽神経伝達麻酔, os_ext=普通抜歯（鉗子の使い方）, os_fx=下顎骨骨折の好発部位, os_space=歯性感染の波及（顎下隙・舌下隙）, os_oac=上顎洞穿孔の閉鎖（頬側弁）, cons_black=Blackの窩洞分類, cons_c=う蝕の進行度（C0〜C4）, cons_cr=コンポジットレジンの積層充填, cons_cap=覆髄（間接・直接）, cons_inlay=インレー窩洞と保持形態, rad_parallel=平行法と二等分法, rad_slob=偏心投影（SLOBの法則）, rad_pano=パノラマの位置付けエラー, rad_bw=咬翼法, rad_dose=撮影ごとの被ばく線量, om_lesion=口腔粘膜の原発疹, om_tmj=顎関節円板の転位（復位性・非復位性）, om_cancer=口腔癌の好発部位, om_trig=三叉神経の分布, om_gland=大唾液腺と導管開口部, an_infil=浸潤麻酔（傍骨膜注射）, an_maxblock=上顎の神経と注射部位, an_pdl=歯根膜内・骨内・歯髄内麻酔, an_mech=局所麻酔薬の作用機序, an_dose=局所麻酔薬の最大使用量, mat_bond=エナメル質・象牙質の接着界面, mat_comp=コンポジットレジンの組成, mat_imp=印象材の分類, mat_ss=応力-ひずみ曲線, mat_ceramic=歯科用セラミックの強度比較, rpd_kennedy=ケネディ分類, rpd_major=大連結子の種類, rpd_rpi=RPIクラスプ, rpd_fulcrum=回転軸と間接支台装置, rpd_rest=レストとレストシート。
+- figs: その見出しの内容が次の術式の骨切り線そのものを説明しているときだけ、図のIDを入れる（最大2つ、該当なしなら []）: lf1=Le Fort I, lf2=Le Fort II, lf3=Le Fort III, mlf3=modified Le Fort III, bsso=BSSO/SSRO, genio=オトガイ形成術, impl=インプラント埋入位置（隣在歯・インプラント間・下顎管との距離）, sinus_lat=ラテラルウィンドウ法サイナスリフト, sinus_crest=歯槽頂アプローチ（オステオトーム）サイナスリフト, gbr=GBR（骨補填材＋メンブレン）, immed=抜歯即時埋入, flap=フラップ手術（オープンフラップデブライドメント）, crown_len=歯冠長延長術, ctg=結合組織移植（根面被覆）, fgg=遊離歯肉移植, gtr=GTR（骨縁下欠損＋メンブレン）, access_wl=髄腔開拡・根管長測定, shaping=根管拡大・形成・洗浄, obturation=根管充填, apico=歯根端切除術, post_core=ポスト・コア（支台築造、フェルール）, wis_flap=下顎智歯抜歯の切開・弁, wis_bone=智歯の骨削除, wis_section=智歯の歯冠分割, wis_ian=智歯と下顎管（下歯槽神経）, coronectomy=歯冠切除術（コロネクトミー）, prep_fmc=全部被覆冠の支台歯形成, margin=マージン形態（シャンファー・ショルダー）, retraction=歯肉圧排・印象, bridge=ブリッジ（ポンティック・連結部）, clasp=部分床義歯のクラスプ・レスト, angle=Angleの分類（大臼歯関係）, bracket=ブラケット・アーチワイヤー, movement=傾斜移動と歯体移動（抵抗中心、M/F比）, ojob=オーバージェット・オーバーバイト, tad=矯正用アンカースクリュー（TAD）による固定源, ceph_pts=セファロ計測点, ceph_sna=SNA・SNB・ANB, ceph_planes=FH平面・下顎下縁平面（FMA, SN-MP）, ceph_inc=切歯傾斜（U1-SN, IMPA, 切歯間角）, ceph_eline=Eライン（軟組織側貌）, ped_erupt=乳歯の萌出時期, ped_pulpo=乳臼歯の断髄・乳歯冠, ped_sm=保隙装置（バンドループ）, ped_sealant=シーラント（小窩裂溝填塞）, ped_apex=根未完成永久歯の歯髄処置（アペキソゲネシス・アペキシフィケーション）, os_ianb=下歯槽神経伝達麻酔, os_ext=普通抜歯（鉗子の使い方）, os_fx=下顎骨骨折の好発部位, os_space=歯性感染の波及（顎下隙・舌下隙）, os_oac=上顎洞穿孔の閉鎖（頬側弁）, cons_black=Blackの窩洞分類, cons_c=う蝕の進行度（C0〜C4）, cons_cr=コンポジットレジンの積層充填, cons_cap=覆髄（間接・直接）, cons_inlay=インレー窩洞と保持形態, rad_parallel=平行法と二等分法, rad_slob=偏心投影（SLOBの法則）, rad_pano=パノラマの位置付けエラー, rad_bw=咬翼法, rad_dose=撮影ごとの被ばく線量, om_lesion=口腔粘膜の原発疹, om_tmj=顎関節円板の転位（復位性・非復位性）, om_cancer=口腔癌の好発部位, om_trig=三叉神経の分布, om_gland=大唾液腺と導管開口部, an_infil=浸潤麻酔（傍骨膜注射）, an_maxblock=上顎の神経と注射部位, an_pdl=歯根膜内・骨内・歯髄内麻酔, an_mech=局所麻酔薬の作用機序, an_dose=局所麻酔薬の最大使用量, mat_bond=エナメル質・象牙質の接着界面, mat_comp=コンポジットレジンの組成, mat_imp=印象材の分類, mat_ss=応力-ひずみ曲線, mat_ceramic=歯科用セラミックの強度比較, rpd_kennedy=ケネディ分類, rpd_major=大連結子の種類, rpd_rpi=RPIクラスプ, rpd_fulcrum=回転軸と間接支台装置, rpd_rest=レストとレストシート, cd_max=上顎無歯顎の解剖, cd_man=下顎無歯顎の解剖, cd_postdam=後堤法（ポストダム）, cd_vdo=咬合高径と安静空隙, cd_pound=人工歯排列の基準（パウンドライン）。
 
 JSON だけで返答: {"corrections":[...],"sections":[{"heading":"...","points":["..."],"figs":[]}],"uncertain":["..."]}
 
