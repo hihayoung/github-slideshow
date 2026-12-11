@@ -243,10 +243,10 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
 .lec-fix th{background:var(--sunk);font-weight:500;color:var(--muted);font-size:13.5px}
 .lec-fix td:first-child{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--stamp)}
 .lec-fix td.unsure{color:var(--warn)}
-.lfig{--bone:#f1ece1;--bone-dk:#3a3f47;--cut:#cf2e24;--nerve:#c98a00;--blue:var(--accent);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;margin:0;background:var(--surface)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .lfig{--bone:#2b3038;--bone-dk:#0b0e12;--cut:#ff7d70;--nerve:#f0bf4c}}
-:root[data-theme="dark"] .lfig{--bone:#2b3038;--bone-dk:#0b0e12;--cut:#ff7d70;--nerve:#f0bf4c}
-.lfigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:10px 0 4px}
+.lfig{--bone:#f1ece1;--bone-dk:#3a3f47;--cut:#cf2e24;--nerve:#c98a00;--ti:#c3c9d1;--gum:#f2bcb8;--graft:#e8cb8c;--mem:#8a4fbf;--air:#dde7f2;--blue:var(--accent);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;margin:0;background:var(--surface)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .lfig{--bone:#2b3038;--bone-dk:#0b0e12;--cut:#ff7d70;--nerve:#f0bf4c;--ti:#6f7884;--gum:#74404a;--graft:#8d7036;--mem:#c49cec;--air:#111923}}
+:root[data-theme="dark"] .lfig{--bone:#2b3038;--bone-dk:#0b0e12;--cut:#ff7d70;--nerve:#f0bf4c;--ti:#6f7884;--gum:#74404a;--graft:#8d7036;--mem:#c49cec;--air:#111923}
+.lfigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:10px 0 4px}
 .lfig svg{display:block;width:100%;height:auto;max-height:280px}
 .lfig figcaption{font-size:13.5px;line-height:1.6;margin-top:4px}
 .lfig figcaption b{color:var(--accent)}
@@ -1272,14 +1272,76 @@ const FIG_SVG={skull:`<svg viewBox="40 30 320 440" aria-hidden="true">
             <path d="M262,232 L314,232 M304,224 L314,232 L304,240"/>
           </g>
         </svg>`};
-const FIG_OP={lf1:'skull',lf2:'skull',lf3:'skull',mlf3:'skull',bsso:'jaw',genio:'jaw'};
-const FIG_NAME={lf1:'Le Fort I',lf2:'Le Fort II',lf3:'Le Fort III',mlf3:'변형 Le Fort III',bsso:'BSSO',genio:'턱끝 성형술'};
+/* implant surgery schematics (generated SVG) */
+const sT=(x,y,t,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="17" font-weight="500" fill="var(--ink)" style="paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round">${t}</text>`;
+function sIMP(cx,top,w,h){let t=`<path d="M${cx-w/2},${top} L${cx+w/2},${top} L${cx+w/2-2},${top+h-8} Q${cx},${top+h+4} ${cx-w/2+2},${top+h-8} Z" fill="var(--ti)" stroke="var(--ink)" stroke-width="1.5"/>`;
+  for(let y=top+9;y<top+h-10;y+=8)t+=`<path d="M${cx-w/2-3},${y} L${cx+w/2+3},${y+3}" stroke="var(--ink)" stroke-width="1.2"/>`;return t}
+function sDOTS(x0,y0,x1,y1,clip,cnt){let s=7,o='';const r=()=>(s=s*16807%2147483647)/2147483647;
+  for(let i=0;i<cnt;i++)o+=`<circle cx="${(x0+r()*(x1-x0)).toFixed(1)}" cy="${(y0+r()*(y1-y0)).toFixed(1)}" r="${(2+r()*2).toFixed(1)}"/>`;
+  return `<g clip-path="url(#${clip})" fill="var(--graft)" stroke="var(--ink)" stroke-width=".6">${o}</g>`}
+function sDIM(x1,y1,x2,y2){const v=x1===x2;const k=(x,y)=>v?`M${x-5},${y} L${x+5},${y}`:`M${x},${y-5} L${x},${y+5}`;
+  return `<path d="M${x1},${y1} L${x2},${y2} ${k(x1,y1)} ${k(x2,y2)}" stroke="var(--cut)" stroke-width="2" fill="none"/>`}
+const sLead=(x1,y1,x2,y2)=>`<path d="M${x1},${y1} L${x2},${y2}" stroke="var(--muted)" stroke-width="1"/>`;
+const FIG_GEN={
+impl:n=>`<svg viewBox="0 0 340 250" aria-hidden="true">
+ <path d="M0,62 Q40,50 80,64 L260,64 Q300,50 340,62 L340,82 L0,82 Z" fill="var(--gum)"/>
+ <rect x="0" y="74" width="340" height="176" fill="var(--bone)"/><path d="M0,74 L340,74" stroke="var(--ink)" stroke-width="1.5"/>
+ <rect x="-10" y="212" width="360" height="16" rx="8" fill="none" stroke="var(--nerve)" stroke-width="3"/>
+ <g fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"><path d="M18,22 Q16,8 42,8 Q68,8 66,22 L68,64 L16,64 Z"/><path d="M20,64 L64,64 L56,170 Q42,182 28,170 Z"/><path d="M274,22 Q272,8 298,8 Q324,8 322,22 L324,64 L272,64 Z"/><path d="M276,64 L320,64 L312,170 Q298,182 284,170 Z"/></g>
+ <g fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"><rect x="101" y="18" width="34" height="46" rx="9"/><rect x="191" y="18" width="34" height="46" rx="9"/></g>
+ ${sIMP(118,72,30,118)}${sIMP(208,72,30,118)}
+ ${sDIM(61,112,103,112)}${sDIM(133,132,193,132)}${sDIM(223,112,279,112)}${sDIM(240,194,240,212)}
+ ${sT(82,104,'≥1.5')}${sT(163,124,'≥3mm')}${sT(251,104,'≥1.5')}${sT(246,206,'≥2mm','start')}${sT(170,244,'하치조신경관')}</svg>`,
+sinus_lat:n=>`<svg viewBox="-70 0 410 250" aria-hidden="true"><defs><clipPath id="sg${n}"><path d="M90,152 Q170,70 250,152 Q170,160 90,152 Z"/></clipPath></defs>
+ <rect x="-70" y="0" width="410" height="215" fill="var(--bone)"/>
+ <path d="M20,44 Q170,8 320,44 L320,150 Q170,166 20,150 Z" fill="var(--air)" stroke="var(--ink)" stroke-width="1.5"/>
+ ${sDOTS(90,100,250,160,'sg'+n,90)}
+ <path d="M90,152 Q170,70 250,152" fill="none" stroke="var(--mem)" stroke-width="3.5"/>
+ <rect x="104" y="116" width="132" height="36" rx="12" fill="none" stroke="var(--cut)" stroke-width="2.5" stroke-dasharray="8 5"/>
+ <rect x="-70" y="213" width="410" height="20" fill="var(--gum)"/><path d="M-70,213 L340,213" stroke="var(--ink)" stroke-width="1.5"/>
+ <g transform="translate(0,317) scale(1,-1)">${sIMP(170,102,28,113)}</g>
+ ${sT(170,40,'상악동')}${sLead(-4,96,140,108)}${sT(-66,92,'거상된 점막','start')}${sLead(-4,132,104,134)}${sT(-66,128,'측벽 창','start')}${sLead(-4,166,110,144)}${sT(-66,170,'골이식재','start')}${sT(-66,202,'잔존골','start')}</svg>`,
+sinus_crest:n=>`<svg viewBox="-70 0 410 250" aria-hidden="true"><defs><clipPath id="sc${n}"><path d="M136,128 Q170,74 204,128 Q170,134 136,128 Z"/></clipPath></defs>
+ <rect x="-70" y="0" width="410" height="215" fill="var(--bone)"/>
+ <path d="M20,30 Q170,0 320,30 L320,126 Q170,140 20,126 Z" fill="var(--air)" stroke="var(--ink)" stroke-width="1.5"/>
+ ${sDOTS(136,96,204,134,'sc'+n,40)}
+ <path d="M136,128 Q170,74 204,128" fill="none" stroke="var(--mem)" stroke-width="3.5"/>
+ <rect x="-70" y="213" width="410" height="20" fill="var(--gum)"/><path d="M-70,213 L340,213" stroke="var(--ink)" stroke-width="1.5"/>
+ <g transform="translate(0,327) scale(1,-1)">${sIMP(170,112,26,97)}</g>
+ <path d="M236,246 L236,180 M228,190 L236,180 L244,190" stroke="var(--accent)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+ ${sDIM(80,131,80,213)}${sT(170,34,'상악동')}${sT(-66,178,'잔존골','start')}${sT(-66,196,'5mm 안팎','start')}${sLead(-4,88,150,102)}${sT(-66,84,'텐트처럼 올린 점막','start')}${sT(250,206,'두드려 올림','start')}</svg>`,
+gbr:n=>`<svg viewBox="-100 20 380 240" aria-hidden="true"><defs><clipPath id="gb${n}"><path d="M136,64 Q100,76 84,138 Q110,132 136,138 Z"/></clipPath></defs>
+ <path d="M28,260 L44,150 Q56,34 150,36 Q222,34 230,80 L254,260 Z" fill="var(--gum)"/>
+ <path d="M40,260 L58,150 Q72,130 136,138 L150,62 Q195,50 214,78 L240,260 Z" fill="var(--bone)" stroke="var(--ink)" stroke-width="1.5"/>
+ ${sIMP(150,62,28,130)}
+ ${sDOTS(80,60,136,142,'gb'+n,55)}
+ <path d="M160,57 Q110,46 84,86 Q70,116 62,150" fill="none" stroke="var(--mem)" stroke-width="3.5" stroke-linecap="round"/>
+ <g stroke="var(--ink)" stroke-width="2"><path d="M60,138 L72,142 M62,146 L68,134"/><path d="M166,50 L166,64 M160,52 L172,52"/></g>
+ ${sLead(-6,66,96,58)}${sT(-96,70,'차폐막·핀','start')}${sLead(-6,108,98,104)}${sT(-96,112,'골이식재','start')}${sLead(-6,150,124,126)}${sT(-96,154,'노출된 나사산','start')}${sT(-96,240,'협측','start')}${sT(272,240,'설측','end')}</svg>`,
+immed:n=>`<svg viewBox="-80 20 340 240" aria-hidden="true"><defs><clipPath id="im${n}"><path d="M70,62 Q74,200 120,212 Q166,200 170,58 Z"/></clipPath></defs>
+ <path d="M30,260 L40,70 Q50,58 66,60 L176,56 Q196,58 204,72 L232,260 Z M70,62 Q74,200 120,212 Q166,200 170,58 Z" fill="var(--bone)" fill-rule="evenodd" stroke="var(--ink)" stroke-width="1.5"/>
+ <path d="M24,96 Q28,44 66,46 L66,60 Q48,60 40,76 Z M176,48 Q212,42 216,84 L206,74 Q196,58 176,56 Z" fill="var(--gum)"/>
+ ${sDOTS(70,60,126,214,'im'+n,70)}
+ ${sIMP(140,58,28,172)}
+ ${sDIM(84,112,126,112)}
+ ${sLead(-6,80,46,90)}${sT(-76,84,'얇은 협측골','start')}${sT(-76,118,'점프 갭','start')}${sT(-76,136,'≥2mm 이식','start')}${sLead(-6,124,84,112)}${sT(-76,240,'협측','start')}${sT(252,240,'구개측','end')}</svg>`};
+Object.assign(FIG_CAP,{
+  impl:'<b>임플란트 식립 위치</b>: 자연치와 <b>1.5mm 이상</b>, 임플란트끼리 <b>3mm 이상</b>, 하치조신경관과 <b>2mm 이상</b> 띄웁니다. 플랫폼은 치조정 높이에 맞춥니다.',
+  sinus_lat:'<b>측방 접근 상악동 거상술</b>: 측벽에 창을 내고 점막을 들어 올려 그 아래를 골이식재로 채웁니다. 잔존골이 적을 때(대략 4~5mm 이하) 쓰며, 동시 또는 지연 식립합니다.',
+  sinus_crest:'<b>치조정 접근 상악동 거상술</b>(오스테오톰): 식립 구멍으로 상악동 바닥을 두드려 올려 점막을 작게 텐트처럼 들어 올립니다. 잔존골이 어느 정도(대략 5mm 안팎 이상) 있을 때 씁니다.',
+  gbr:'<b>골유도재생술(GBR)</b>: 협측에 드러난 나사산을 골이식재로 덮고 차폐막과 핀으로 고정해 뼈가 자라게 합니다. 연조직은 긴장 없이 봉합합니다.',
+  immed:'<b>발치 즉시 식립</b>: 발치와의 구개(설)측 벽에 붙여 심고, 얇은 협측골과의 틈(jumping gap, 대략 2mm 이상)은 골이식재로 채웁니다.'});
+const FIG_OP={lf1:'skull',lf2:'skull',lf3:'skull',mlf3:'skull',bsso:'jaw',genio:'jaw',impl:'gen',sinus_lat:'gen',sinus_crest:'gen',gbr:'gen',immed:'gen'};
+const FIG_NAME={lf1:'Le Fort I',lf2:'Le Fort II',lf3:'Le Fort III',mlf3:'변형 Le Fort III',bsso:'BSSO',genio:'턱끝 성형술',impl:'임플란트 식립 위치',sinus_lat:'측방 상악동 거상술',sinus_crest:'치조정 상악동 거상술',gbr:'GBR',immed:'발치 즉시 식립'};
 let figN=0;
-function figHTML(op){if(!FIG_OP[op])return'';const n=++figN;return `<figure class="lfig" data-op="${op}">${FIG_SVG[FIG_OP[op]].replace(/faceclip|jawclip/g,m=>m+n)}<figcaption>${FIG_CAP[op]}</figcaption></figure>`}
+function figHTML(op){if(!FIG_OP[op])return'';const n=++figN;return `<figure class="lfig" data-op="${op}">${FIG_OP[op]==='gen'?FIG_GEN[op](n):FIG_SVG[FIG_OP[op]].replace(/faceclip|jawclip/g,m=>m+n)}<figcaption>${FIG_CAP[op]}</figcaption></figure>`}
 function autoFigs(h){const o=[];
   if(/변형\s*Le\s*Fort\s*III|modified\s*Le\s*Fort\s*III/i.test(h))o.push('mlf3');else if(/Le\s*Fort\s*III/i.test(h))o.push('lf3');
   if(/Le\s*Fort\s*II(?!I)/i.test(h))o.push('lf2');if(/Le\s*Fort\s*I(?!I)/i.test(h))o.push('lf1');
-  if(/BSSO|SSRO|시상분할|矢状分割/i.test(h))o.push('bsso');if(/턱끝|genio|オトガイ/i.test(h))o.push('genio');return o.slice(0,2)}
+  if(/BSSO|SSRO|시상분할|矢状分割/i.test(h))o.push('bsso');if(/턱끝|genio|オトガイ/i.test(h))o.push('genio');
+  if(/상악동|sinus|サイナス|上顎洞/i.test(h)){if(/치조정|crestal|osteotome|오스테오톰|ソケット|summers/i.test(h))o.push('sinus_crest');else o.push('sinus_lat')}
+  if(/GBR|골유도|骨誘導|차폐막|membrane/i.test(h))o.push('gbr');if(/즉시\s*식립|immediate|即時/i.test(h))o.push('immed');
+  if(!o.length&&/임플란트|implant|インプラント/i.test(h)&&/식립|위치|placement|埋入|간격|거리/i.test(h))o.push('impl');return o.slice(0,2)}
 const secFigs=s=>Array.isArray(s.figs)?s.figs.filter(x=>FIG_OP[x]).slice(0,2):autoFigs(s.heading);
 function lecPartHTML(p,i){
   const r=p.res;let body='';
@@ -1309,7 +1371,7 @@ function lecPrompt(n,p){
 ${ctx}
 タイトル: ${n.title}
 
-- figs: その見出しの内容が次の術式の骨切り線そのものを説明しているときだけ、図のIDを入れる（最大2つ、該当なしなら []）: lf1=Le Fort I, lf2=Le Fort II, lf3=Le Fort III, mlf3=modified Le Fort III, bsso=BSSO/SSRO, genio=オトガイ形成術。
+- figs: その見出しの内容が次の術式の骨切り線そのものを説明しているときだけ、図のIDを入れる（最大2つ、該当なしなら []）: lf1=Le Fort I, lf2=Le Fort II, lf3=Le Fort III, mlf3=modified Le Fort III, bsso=BSSO/SSRO, genio=オトガイ形成術, impl=インプラント埋入位置（隣在歯・インプラント間・下顎管との距離）, sinus_lat=ラテラルウィンドウ法サイナスリフト, sinus_crest=歯槽頂アプローチ（オステオトーム）サイナスリフト, gbr=GBR（骨補填材＋メンブレン）, immed=抜歯即時埋入。
 
 JSON だけで返答: {"corrections":[...],"sections":[{"heading":"...","points":["..."],"figs":[]}],"uncertain":["..."]}
 
