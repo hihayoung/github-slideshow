@@ -1599,8 +1599,51 @@ Object.assign(FIG_CAP,{
   movement:'<b>힘과 모멘트</b>: 브래킷에 힘만 걸면 치아는 저항중심보다 근첨 쪽을 중심으로 기울어집니다(경사 이동). 짝힘으로 모멘트를 더해 M/F 비를 약 8–10으로 맞추면 치아 전체가 평행하게 움직입니다(치체 이동).',
   ojob:'<b>오버젯·오버바이트</b>: 오버젯은 상악 절치 절단연에서 하악 절치 순면까지의 수평 거리, 오버바이트는 위아래 절치가 겹치는 수직 거리입니다. 보통 둘 다 2–3mm 정도가 정상 범위입니다.',
   tad:'<b>미니스크루(TAD) 고정원</b>: 제2소구치와 제1대구치 치근 사이에 미니스크루를 심고, 아치와이어의 후크와 파워체인으로 연결해 견치나 전치를 원심으로 당깁니다. 대구치가 앞으로 끌려오지 않아(고정원 손실 없음) 발치 공간을 최대한 쓸 수 있습니다.'});
-const FIG_OP={lf1:'skull',lf2:'skull',lf3:'skull',mlf3:'skull',bsso:'jaw',genio:'jaw',impl:'gen',sinus_lat:'gen',sinus_crest:'gen',gbr:'gen',immed:'gen',flap:'gen',crown_len:'gen',ctg:'gen',fgg:'gen',gtr:'gen',access_wl:'gen',shaping:'gen',obturation:'gen',apico:'gen',post_core:'gen',wis_flap:'gen',wis_bone:'gen',wis_section:'gen',wis_ian:'gen',coronectomy:'gen',prep_fmc:'gen',margin:'gen',retraction:'gen',bridge:'gen',clasp:'gen',angle:'gen',bracket:'gen',movement:'gen',ojob:'gen',tad:'gen'};
-const FIG_NAME={lf1:'Le Fort I',lf2:'Le Fort II',lf3:'Le Fort III',mlf3:'변형 Le Fort III',bsso:'BSSO',genio:'턱끝 성형술',impl:'임플란트 식립 위치',sinus_lat:'측방 상악동 거상술',sinus_crest:'치조정 상악동 거상술',gbr:'GBR',immed:'발치 즉시 식립',flap:'치은 박리 소파술',crown_len:'치관 연장술',ctg:'결합조직 이식',fgg:'유리치은 이식',gtr:'GTR',access_wl:'근관 와동·근관장',shaping:'근관 성형·세척',obturation:'근관 충전',apico:'치근단 절제술',post_core:'포스트·코어',wis_flap:'사랑니 판막 설계',wis_bone:'사랑니 골 삭제',wis_section:'사랑니 치관 분할',wis_ian:'사랑니와 하치조신경',coronectomy:'치관 절제술',prep_fmc:'지대치 형성',margin:'마진 형태',retraction:'치은 압배',bridge:'브리지',clasp:'국소의치 클래스프',angle:'Angle 분류',bracket:'브래킷·아치와이어',movement:'경사 이동·치체 이동',ojob:'오버젯·오버바이트',tad:'미니스크루 고정원'};
+/* cephalometric schematics: lateral tracing, face to the right */
+const cPT={S:[70,80],N:[236,66],Po:[28,118],Or:[210,110],ANS:[246,160],PNS:[126,162],A:[238,176],B:[232,244],Pog:[241,268],Me:[226,286],Go:[110,256]};
+const cBONE=`<g fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M236,66 Q238,36 214,20 Q160,-4 90,14 Q30,34 10,90 Q4,120 20,140"/><path d="M56,74 Q58,94 72,94 Q88,94 88,76"/><path d="M236,66 L258,98"/>
+ <path d="M186,84 Q200,70 222,82 Q228,100 214,112"/><circle cx="28" cy="118" r="8"/>
+ <path d="M126,162 L246,160 M246,160 Q236,166 238,176 Q240,190 244,198 M126,162 Q180,178 224,186"/>
+ <path d="M84,150 Q78,170 88,200 Q98,236 110,256 Q160,274 226,286 Q244,284 244,270 Q242,256 232,244 Q228,232 236,216"/><path d="M84,150 Q98,162 112,152 L124,142 Q124,190 150,226"/>
+ <path d="M220,166 L229,188 L248,214 Q246,219 242,215 L222,190 Z" fill="var(--surface)"/><path d="M214,258 L222,234 L238,206 Q243,204 244,210 L228,236 Z" fill="var(--surface)"/></g>`;
+const cSOFT=`<path d="M246,14 Q254,40 250,64 Q262,90 298,136 Q304,146 290,150 Q272,156 264,166 Q274,182 272,196 Q266,206 258,212 Q270,220 268,230 Q260,242 250,250 Q262,262 258,276 Q252,292 232,298" fill="none" stroke="var(--muted)" stroke-width="1.6"/>`;
+const cDOT=(k,dx=6,dy=-6,a='start')=>{const [x,y]=cPT[k];return `<circle cx="${x}" cy="${y}" r="4" fill="var(--cut)" stroke="var(--surface)" stroke-width="1.2"/>${rT(x+dx,y+dy,k,a,13)}`};
+const cLINE=(p,q,ext=0,st='var(--accent)',dash='')=>{const [x1,y1]=Array.isArray(p)?p:cPT[p],[x2,y2]=Array.isArray(q)?q:cPT[q];const dx=x2-x1,dy=y2-y1;
+  return `<path d="M${x1-dx*ext},${y1-dy*ext} L${x2+dx*ext},${y2+dy*ext}" stroke="${st}" stroke-width="1.8" ${dash?`stroke-dasharray="${dash}"`:''}/>`};
+const cARC=(cx,cy,r,a1,a2,c='var(--cut)')=>{const R=d=>d*Math.PI/180,p=a=>`${(cx+r*Math.cos(R(a))).toFixed(1)},${(cy+r*Math.sin(R(a))).toFixed(1)}`;
+  return `<path d="M${p(a1)} A${r},${r} 0 0 1 ${p(a2)}" fill="none" stroke="${c}" stroke-width="2"/>`};
+const cSVG=b=>`<svg viewBox="-100 0 430 300" aria-hidden="true">${b}</svg>`;
+Object.assign(FIG_GEN,{
+ceph_pts:n=>cSVG(`${cSOFT}${cBONE}${cDOT('S',-8,-8,'end')}${cDOT('N',6,-8)}${cDOT('Or',-8,14,'end')}${cDOT('Po',-10,-10,'end')}${cDOT('ANS',8,-4)}${cDOT('PNS',-8,-8,'end')}${cDOT('A',-10,4,'end')}${cDOT('B',-10,4,'end')}${cDOT('Pog',8,6)}${cDOT('Me',-8,14,'end')}${cDOT('Go',-10,6,'end')}
+ ${rT(306,130,'연조직','end',13)}`),
+ceph_sna:n=>cSVG(`${cBONE}${cLINE('S','N',.15)}${cLINE('N','A',.2)}${cLINE('N','B',.08,'var(--nerve)')}
+ ${cARC(236,66,46,89,175.2)}${cARC(236,66,70,91.3,175.2,'var(--nerve)')}${cDOT('S',-8,-8,'end')}${cDOT('N',6,-8)}${cDOT('A',8,4)}${cDOT('B',8,4)}
+ ${pLBL([[40,'SNA 82° ± 3',178,84],[150,'SNB 80° ± 3',176,118],[200,'ANB 2° ± 2',232,150]])}
+ ${rT(-96,256,'ANB 크면 II급 · 작거나 음수면 III급 경향','start',13)}`),
+ceph_planes:n=>cSVG(`${cBONE}${cLINE('Po','Or',.7,'var(--accent)')}${cLINE('Go','Me',1.4,'var(--nerve)')}${cLINE('S','N',.9,'var(--muted)','5 4')}
+ ${cDOT('Po',-10,-10,'end')}${cDOT('Or',8,14)}${cDOT('Go',-10,-8,'end')}${cDOT('Me',-8,16,'end')}${cDOT('S',-8,-8,'end')}${cDOT('N',6,-8)}
+ ${rT(-96,84,'SN','start',14)}${rT(-96,144,'FH 평면','start',14)}${rT(-96,244,'하악 평면','start',14)}
+ ${rT(-96,180,'FMA 25° ± 5','start')}${rT(-96,200,'SN–MP 32° ± 5','start',14)}
+ ${rT(-96,284,'크면 장안모(개방교합 경향), 작으면 단안모','start',13)}`),
+ceph_inc:n=>{const ux=168,uy=72,lx=202.6,ly=280;
+ return cSVG(`${cBONE}${cLINE('S','N',.08,'var(--muted)','5 4')}${cLINE('Go','Me',.25,'var(--nerve)')}
+ ${cLINE([ux,uy],[248,214],.04,'var(--accent)')}${cLINE([lx,ly],[242,206],.06,'var(--accent)')}
+ ${cARC(ux,uy,22,60.6,175)}${cARC(lx,ly,22,194.5,298)}${cARC(243.5,210,16,121.6,241.9)}
+ ${pLBL([[60,'U1–SN 104° ± 6',176,80],[150,'절치간 각 130° ± 6',234,206],[240,'IMPA 90° ± 5',214,268]])}`)},
+ceph_eline:n=>cSVG(`${cBONE}${cSOFT}${cLINE([300,140],[259,272],.15,'var(--cut)')}
+ <circle cx="300" cy="140" r="4" fill="var(--cut)"/><circle cx="259" cy="272" r="4" fill="var(--cut)"/>
+ <path d="M272,196 L283,196 M268,230 L272,230" stroke="var(--ink)" stroke-width="2"/>
+ ${rT(326,122,'코끝','end',13)}${rT(326,290,'연조직 턱끝','end',13)}
+ ${pLBL([[90,'Ricketts E-line',290,170],[196,'윗입술: 선 뒤 약 4mm',272,196],[236,'아랫입술: 선 뒤 약 2mm',268,230]])}`)});
+Object.assign(FIG_CAP,{
+  ceph_pts:'<b>주요 계측점</b>: S(터키안 중심), N(비전두봉합 최전방), Or(안와 최하점), Po(외이도 상연), ANS·PNS(전·후비극), A·B(상·하악 치조부 최심점), Pog(턱끝 최전방), Me(턱끝 최하점), Go(하악각).',
+  ceph_sna:'<b>SNA·SNB·ANB</b>: 두개저(SN)에 대한 상악(A점)과 하악(B점)의 앞뒤 위치입니다. ANB가 크면 골격성 II급, 작거나 음수면 III급 경향입니다. 수치는 일반 기준이며 인종·연구마다 다릅니다.',
+  ceph_planes:'<b>기준 평면과 수직 관계</b>: FH 평면(Po–Or)과 하악 평면(Go–Me)이 이루는 FMA, SN과 하악 평면이 이루는 SN–MP 각으로 얼굴의 수직 성장 경향(장안모·단안모)을 봅니다.',
+  ceph_inc:'<b>절치 경사</b>: U1–SN은 상악 절치, IMPA는 하악 절치가 하악 평면에 대해 이루는 각, 절치간 각은 위아래 절치 축 사이의 각입니다. 절치가 앞으로 기울수록 U1–SN·IMPA는 커지고 절치간 각은 작아집니다.',
+  ceph_eline:'<b>E-line (Ricketts)</b>: 코끝과 연조직 턱끝을 잇는 선입니다. 입술이 선보다 약간 뒤에 있는 것을 기준으로 하며, 동양인은 입술이 더 앞쪽에 있는 경향이 있습니다.'});
+const FIG_OP={lf1:'skull',lf2:'skull',lf3:'skull',mlf3:'skull',bsso:'jaw',genio:'jaw',impl:'gen',sinus_lat:'gen',sinus_crest:'gen',gbr:'gen',immed:'gen',flap:'gen',crown_len:'gen',ctg:'gen',fgg:'gen',gtr:'gen',access_wl:'gen',shaping:'gen',obturation:'gen',apico:'gen',post_core:'gen',wis_flap:'gen',wis_bone:'gen',wis_section:'gen',wis_ian:'gen',coronectomy:'gen',prep_fmc:'gen',margin:'gen',retraction:'gen',bridge:'gen',clasp:'gen',angle:'gen',bracket:'gen',movement:'gen',ojob:'gen',tad:'gen',ceph_pts:'gen',ceph_sna:'gen',ceph_planes:'gen',ceph_inc:'gen',ceph_eline:'gen'};
+const FIG_NAME={lf1:'Le Fort I',lf2:'Le Fort II',lf3:'Le Fort III',mlf3:'변형 Le Fort III',bsso:'BSSO',genio:'턱끝 성형술',impl:'임플란트 식립 위치',sinus_lat:'측방 상악동 거상술',sinus_crest:'치조정 상악동 거상술',gbr:'GBR',immed:'발치 즉시 식립',flap:'치은 박리 소파술',crown_len:'치관 연장술',ctg:'결합조직 이식',fgg:'유리치은 이식',gtr:'GTR',access_wl:'근관 와동·근관장',shaping:'근관 성형·세척',obturation:'근관 충전',apico:'치근단 절제술',post_core:'포스트·코어',wis_flap:'사랑니 판막 설계',wis_bone:'사랑니 골 삭제',wis_section:'사랑니 치관 분할',wis_ian:'사랑니와 하치조신경',coronectomy:'치관 절제술',prep_fmc:'지대치 형성',margin:'마진 형태',retraction:'치은 압배',bridge:'브리지',clasp:'국소의치 클래스프',angle:'Angle 분류',bracket:'브래킷·아치와이어',movement:'경사 이동·치체 이동',ojob:'오버젯·오버바이트',tad:'미니스크루 고정원',ceph_pts:'세팔로 계측점',ceph_sna:'SNA·SNB·ANB',ceph_planes:'FMA·하악 평면',ceph_inc:'절치 경사 (U1–SN·IMPA)',ceph_eline:'E-line'};
 let figN=0;
 function figHTML(op){if(!FIG_OP[op])return'';const n=++figN;return `<figure class="lfig" data-op="${op}">${FIG_OP[op]==='gen'?FIG_GEN[op](n):FIG_SVG[FIG_OP[op]].replace(/faceclip|jawclip/g,m=>m+n)}<figcaption>${FIG_CAP[op]}</figcaption></figure>`}
 function autoFigs(h){const o=[];
@@ -1634,6 +1677,12 @@ function autoFigs(h){const o=[];
   if(/경사\s*이동|치체\s*이동|tipping|bodily|저항\s*중심|center\s*of\s*resistance|M\/F|모멘트|傾斜移動|歯体移動|抵抗中心/i.test(h))o.push('movement');
   if(/오버젯|오버바이트|overjet|overbite|オーバージェット|オーバーバイト/i.test(h))o.push('ojob');
   if(/TAD|미니\s*스크루|mini\s*-?screw|고정원|anchorage|アンカー/i.test(h))o.push('tad');
+  if(/계측점|landmark|計測点/i.test(h))o.push('ceph_pts');
+  if(/SNA|SNB|ANB/i.test(h))o.push('ceph_sna');
+  if(/FMA|FH\s*평면|하악\s*평면|mandibular\s*plane|SN[-–]MP|Frankfort|下顎下縁平面/i.test(h))o.push('ceph_planes');
+  if(/IMPA|U1|L1|절치\s*(경사|각)|interincisal|切歯/i.test(h))o.push('ceph_inc');
+  if(/E[-\s]?line|E라인|Ricketts|연조직\s*(분석|측모)|soft\s*tissue\s*profile|Eライン/i.test(h))o.push('ceph_eline');
+  if(!o.length&&/세팔로|cephalo|セファロ|두부\s*방사선/i.test(h))o.push('ceph_pts');
   if(/포스트|post\s*(and|&|·)?\s*core|지대\s*축조|支台築造|페룰|ferrule/i.test(h))o.push('post_core');
   if(!o.length&&/임플란트|implant|インプラント/i.test(h)&&/식립|위치|placement|埋入|간격|거리/i.test(h))o.push('impl');return o.slice(0,2)}
 const secFigs=s=>Array.isArray(s.figs)?s.figs.filter(x=>FIG_OP[x]).slice(0,2):autoFigs(s.heading);
@@ -1665,7 +1714,7 @@ function lecPrompt(n,p){
 ${ctx}
 タイトル: ${n.title}
 
-- figs: その見出しの内容が次の術式の骨切り線そのものを説明しているときだけ、図のIDを入れる（最大2つ、該当なしなら []）: lf1=Le Fort I, lf2=Le Fort II, lf3=Le Fort III, mlf3=modified Le Fort III, bsso=BSSO/SSRO, genio=オトガイ形成術, impl=インプラント埋入位置（隣在歯・インプラント間・下顎管との距離）, sinus_lat=ラテラルウィンドウ法サイナスリフト, sinus_crest=歯槽頂アプローチ（オステオトーム）サイナスリフト, gbr=GBR（骨補填材＋メンブレン）, immed=抜歯即時埋入, flap=フラップ手術（オープンフラップデブライドメント）, crown_len=歯冠長延長術, ctg=結合組織移植（根面被覆）, fgg=遊離歯肉移植, gtr=GTR（骨縁下欠損＋メンブレン）, access_wl=髄腔開拡・根管長測定, shaping=根管拡大・形成・洗浄, obturation=根管充填, apico=歯根端切除術, post_core=ポスト・コア（支台築造、フェルール）, wis_flap=下顎智歯抜歯の切開・弁, wis_bone=智歯の骨削除, wis_section=智歯の歯冠分割, wis_ian=智歯と下顎管（下歯槽神経）, coronectomy=歯冠切除術（コロネクトミー）, prep_fmc=全部被覆冠の支台歯形成, margin=マージン形態（シャンファー・ショルダー）, retraction=歯肉圧排・印象, bridge=ブリッジ（ポンティック・連結部）, clasp=部分床義歯のクラスプ・レスト, angle=Angleの分類（大臼歯関係）, bracket=ブラケット・アーチワイヤー, movement=傾斜移動と歯体移動（抵抗中心、M/F比）, ojob=オーバージェット・オーバーバイト, tad=矯正用アンカースクリュー（TAD）による固定源。
+- figs: その見出しの内容が次の術式の骨切り線そのものを説明しているときだけ、図のIDを入れる（最大2つ、該当なしなら []）: lf1=Le Fort I, lf2=Le Fort II, lf3=Le Fort III, mlf3=modified Le Fort III, bsso=BSSO/SSRO, genio=オトガイ形成術, impl=インプラント埋入位置（隣在歯・インプラント間・下顎管との距離）, sinus_lat=ラテラルウィンドウ法サイナスリフト, sinus_crest=歯槽頂アプローチ（オステオトーム）サイナスリフト, gbr=GBR（骨補填材＋メンブレン）, immed=抜歯即時埋入, flap=フラップ手術（オープンフラップデブライドメント）, crown_len=歯冠長延長術, ctg=結合組織移植（根面被覆）, fgg=遊離歯肉移植, gtr=GTR（骨縁下欠損＋メンブレン）, access_wl=髄腔開拡・根管長測定, shaping=根管拡大・形成・洗浄, obturation=根管充填, apico=歯根端切除術, post_core=ポスト・コア（支台築造、フェルール）, wis_flap=下顎智歯抜歯の切開・弁, wis_bone=智歯の骨削除, wis_section=智歯の歯冠分割, wis_ian=智歯と下顎管（下歯槽神経）, coronectomy=歯冠切除術（コロネクトミー）, prep_fmc=全部被覆冠の支台歯形成, margin=マージン形態（シャンファー・ショルダー）, retraction=歯肉圧排・印象, bridge=ブリッジ（ポンティック・連結部）, clasp=部分床義歯のクラスプ・レスト, angle=Angleの分類（大臼歯関係）, bracket=ブラケット・アーチワイヤー, movement=傾斜移動と歯体移動（抵抗中心、M/F比）, ojob=オーバージェット・オーバーバイト, tad=矯正用アンカースクリュー（TAD）による固定源, ceph_pts=セファロ計測点, ceph_sna=SNA・SNB・ANB, ceph_planes=FH平面・下顎下縁平面（FMA, SN-MP）, ceph_inc=切歯傾斜（U1-SN, IMPA, 切歯間角）, ceph_eline=Eライン（軟組織側貌）。
 
 JSON だけで返答: {"corrections":[...],"sections":[{"heading":"...","points":["..."],"figs":[]}],"uncertain":["..."]}
 
