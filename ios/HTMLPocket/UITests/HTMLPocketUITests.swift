@@ -50,8 +50,14 @@ final class HTMLPocketUITests: XCTestCase {
         XCTAssertTrue(waitWebText("JavaScript가 실행 중이에요"), "page script ran on load")
         let countButton = app.webViews.buttons["완료 개수 세기"]
         XCTAssertTrue(countButton.waitForExistence(timeout: 10))
-        countButton.tap()
-        XCTAssertTrue(waitWebText("1개 완료", timeout: 10), "button click handled by page script")
+        // A tap that lands while the web view is still settling can be lost on the slow CI
+        // simulator, so tap once more if needed (the button only writes the count).
+        var counted = false
+        for _ in 0..<2 where !counted {
+            countButton.tap()
+            counted = waitWebText("1개 완료", timeout: 10)
+        }
+        XCTAssertTrue(counted, "button click handled by page script")
 
         app.buttons["JavaScript 켜짐"].tap()
         XCTAssertTrue(app.buttons["JavaScript 꺼짐"].waitForExistence(timeout: 5))
