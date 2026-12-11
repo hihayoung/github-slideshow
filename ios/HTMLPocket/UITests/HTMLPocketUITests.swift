@@ -80,12 +80,12 @@ final class HTMLPocketUITests: XCTestCase {
         let field = app.textFields["소스에서 찾기"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
-        field.typeText("<li")
+        field.typeText("getElementById")  // on three separate script lines
         let count = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '/ ' AND label CONTAINS '줄'")).firstMatch
         XCTAssertTrue(count.waitForExistence(timeout: 5), "match counter shown")
-        XCTAssertTrue(count.label.hasPrefix("1 / "), "got \(count.label)")
+        XCTAssertEqual(count.label, "1 / 3줄")
         app.buttons["다음"].tap()
-        XCTAssertTrue(count.label.hasPrefix("2 / "), "next match, got \(count.label)")
+        XCTAssertEqual(count.label, "2 / 3줄", "next match")
     }
 
     func testZoom() {
