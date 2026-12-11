@@ -20,13 +20,20 @@ final class HTMLPocketUITests: XCTestCase {
         super.record(issue)
     }
 
+    /// Taps a library row and waits for the viewer. The CI simulator is slow right after
+    /// launch, so a tap that lands while the list is still settling is tried once more.
     private func open(_ name: String) {
         let row = app.staticTexts[name]
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "library row \(name)")
-        row.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "library row \(name)")
+        let back = app.navigationBars.buttons["라이브러리"]
+        for _ in 0..<2 {
+            row.tap()
+            if back.waitForExistence(timeout: 10) { return }
+        }
+        XCTFail("viewer did not open for \(name)")
     }
 
-    private func waitWebText(_ text: String, timeout: TimeInterval = 10) -> Bool {
+    private func waitWebText(_ text: String, timeout: TimeInterval = 25) -> Bool {
         app.webViews.staticTexts[text].waitForExistence(timeout: timeout)
     }
 
@@ -39,21 +46,20 @@ final class HTMLPocketUITests: XCTestCase {
 
     func testJavaScriptRunsAndCanBeTurnedOff() {
         open(todo)
+        XCTAssertTrue(waitWebText("JavaScript가 실행 중이에요"), "page script ran on load")
         let countButton = app.webViews.buttons["완료 개수 세기"]
         XCTAssertTrue(countButton.waitForExistence(timeout: 10))
         countButton.tap()
-        XCTAssertTrue(waitWebText("1개 완료"), "page script ran")
+        XCTAssertTrue(waitWebText("1개 완료", timeout: 10), "button click handled by page script")
 
         app.buttons["JavaScript 켜짐"].tap()
         XCTAssertTrue(app.buttons["JavaScript 꺼짐"].waitForExistence(timeout: 5))
-        XCTAssertTrue(countButton.waitForExistence(timeout: 10))
-        countButton.tap()
-        XCTAssertFalse(waitWebText("1개 완료", timeout: 3), "script must not run with JavaScript off")
+        XCTAssertTrue(waitWebText("JavaScript가 꺼져 있어요"), "page reloaded without running its script")
     }
 
     func testFolderLinksAndPageMenu() {
         open(portfolio)
-        XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 20))
         // Styles and images from the folder loaded: the nav links come from the shared CSS page.
         let aboutLink = app.webViews.links["소개"]
         XCTAssertTrue(aboutLink.waitForExistence(timeout: 10))
@@ -67,8 +73,9 @@ final class HTMLPocketUITests: XCTestCase {
 
     func testSourceViewAndFind() {
         open(todo)
-        XCTAssertTrue(waitWebText("오늘 할 일"))
-        app.segmentedControls.buttons["소스"].tap()
+        let source = app.segmentedControls.buttons["소스"]
+        XCTAssertTrue(source.waitForExistence(timeout: 10))
+        source.tap()
         app.buttons["찾기"].tap()
         let field = app.textFields["소스에서 찾기"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
@@ -109,8 +116,7 @@ final class HTMLPocketUITests: XCTestCase {
 
     func testFavouriteFilterAndDelete() {
         open(portfolio)
-        XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 10))
-        app.buttons["즐겨찾기"].firstMatch.tap()
+        app.navigationBars.buttons["즐겨찾기"].tap()
         app.navigationBars.buttons["라이브러리"].tap()
 
         app.segmentedControls.buttons["즐겨찾기"].tap()

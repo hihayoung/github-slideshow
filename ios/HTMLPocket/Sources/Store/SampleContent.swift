@@ -11,12 +11,15 @@ enum SampleContent {
     h1{margin:0 0 6px;font-size:28px}p{color:#8a6a45;margin:0 0 16px}
     ul{padding:0;margin:0 0 16px}li{padding:12px 0;border-bottom:1px dashed #f0d9bb;list-style:none}
     li.done{text-decoration:line-through;color:#b9a184}
+    .js{margin:16px 0 0;font-size:14px;color:#8a6a45}
     button{background:#e8590c;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px}
     </style></head>
     <body><div class="card"><h1>오늘 할 일</h1><p>항목을 누르면 완료로 표시돼요. JavaScript를 끄면 동작하지 않아요.</p>
     <ul id="list"><li>장보기 목록 정리</li><li>디자인 시안 확인</li><li class="done">운동 30분</li></ul>
-    <button id="count">완료 개수 세기</button> <span id="out"></span></div>
+    <button id="count">완료 개수 세기</button> <span id="out"></span>
+    <p id="js" class="js">JavaScript가 꺼져 있어요</p></div>
     <script>
+    document.getElementById('js').textContent='JavaScript가 실행 중이에요';
     document.getElementById('list').onclick=e=>{if(e.target.tagName==='LI')e.target.classList.toggle('done')};
     document.getElementById('count').onclick=()=>{document.getElementById('out').textContent=document.querySelectorAll('.done').length+'개 완료'};
     </script>
