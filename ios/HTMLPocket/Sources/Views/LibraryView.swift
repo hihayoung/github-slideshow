@@ -117,6 +117,10 @@ struct LibraryView: View {
             if ProcessInfo.processInfo.arguments.contains("-openFirst") {
                 selection = filtered.first?.id
             }
+            // `-openItem <part of name>` opens a given item, for App Store screenshots.
+            if let name = UserDefaults.standard.string(forKey: "openItem") {
+                selection = store.items.first { $0.name.contains(name) }?.id
+            }
         }
         #endif
         .sheet(isPresented: $showPaste, onDismiss: {

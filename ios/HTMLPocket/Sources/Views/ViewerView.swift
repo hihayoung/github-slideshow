@@ -112,6 +112,12 @@ struct ViewerView: View {
                 }
             }
         }
+        #if DEBUG
+        .onAppear {
+            // `-showSource YES` opens straight into the source view, for screenshots.
+            if UserDefaults.standard.bool(forKey: "showSource") { showSource = true }
+        }
+        #endif
         .alert("이름 바꾸기", isPresented: $renaming) {
             TextField("이름", text: $newName)
             Button("취소", role: .cancel) {}
