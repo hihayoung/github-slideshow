@@ -7,6 +7,11 @@ on:
       - ".github/workflows/ios-build.yml"
   workflow_dispatch:
 
+# A newer push replaces a run still in progress, so runs never queue for the macOS runner.
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: macos-15
