@@ -1480,8 +1480,68 @@ Object.assign(FIG_CAP,{
   wis_section:'<b>치관 분할</b>: 근심경사 매복치는 CEJ 부근에서 치관을 잘라 먼저 꺼내고, 남은 치근을 빈 공간 쪽으로 움직여 뽑습니다. 치근이 벌어져 있으면 치근도 나눕니다.',
   wis_ian:'<b>하치조신경과의 관계</b>: 파노라마에서 치근 끝 흑화, 하악관 백선 단절, 하악관 굴곡·협착이 보이면 신경과 가까울 가능성이 높아 <b>CBCT</b>로 확인합니다.',
   coronectomy:'<b>치관 절제술(coronectomy)</b>: 신경 손상 위험이 높을 때 치관만 제거하고 치근은 치조정 2–3mm 아래에서 잘라 남깁니다. 생활 치수를 그대로 둔 채 봉합합니다.'});
-const FIG_OP={lf1:'skull',lf2:'skull',lf3:'skull',mlf3:'skull',bsso:'jaw',genio:'jaw',impl:'gen',sinus_lat:'gen',sinus_crest:'gen',gbr:'gen',immed:'gen',flap:'gen',crown_len:'gen',ctg:'gen',fgg:'gen',gtr:'gen',access_wl:'gen',shaping:'gen',obturation:'gen',apico:'gen',post_core:'gen',wis_flap:'gen',wis_bone:'gen',wis_section:'gen',wis_ian:'gen',coronectomy:'gen'};
-const FIG_NAME={lf1:'Le Fort I',lf2:'Le Fort II',lf3:'Le Fort III',mlf3:'변형 Le Fort III',bsso:'BSSO',genio:'턱끝 성형술',impl:'임플란트 식립 위치',sinus_lat:'측방 상악동 거상술',sinus_crest:'치조정 상악동 거상술',gbr:'GBR',immed:'발치 즉시 식립',flap:'치은 박리 소파술',crown_len:'치관 연장술',ctg:'결합조직 이식',fgg:'유리치은 이식',gtr:'GTR',access_wl:'근관 와동·근관장',shaping:'근관 성형·세척',obturation:'근관 충전',apico:'치근단 절제술',post_core:'포스트·코어',wis_flap:'사랑니 판막 설계',wis_bone:'사랑니 골 삭제',wis_section:'사랑니 치관 분할',wis_ian:'사랑니와 하치조신경',coronectomy:'치관 절제술'};
+/* prosthodontic schematics */
+const rT=(x,y,t,a='start',sz)=>{const o=sT(x,y,t,a);return sz?o.replace('font-size="17"',`font-size="${sz}"`):o};
+const rSEC=`<path d="M18,262 L28,140 Q38,106 100,104 L200,104 Q262,106 272,140 L282,262 Z" fill="var(--gum)"/><path d="M30,262 L40,150 Q70,134 106,132 L194,132 Q230,134 260,150 L270,262 Z" fill="var(--bone)" stroke="var(--ink)" stroke-width="1.5"/>`;
+const rPREP=`<path d="M100,116 Q100,108 106,106 L112,66 Q113,60 120,60 L150,64 L180,60 Q187,60 188,66 L194,106 Q200,108 200,116 L196,150 Q184,220 160,236 Q150,242 140,236 Q116,220 104,150 Z" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>`;
+const rGHOST=`<path d="M100,116 L92,64 Q94,34 122,32 L150,42 L178,32 Q206,34 208,64 L200,116" fill="none" stroke="var(--cut)" stroke-width="2" stroke-dasharray="6 4"/>`;
+Object.assign(FIG_GEN,{
+prep_fmc:n=>`<svg viewBox="-100 0 430 262" aria-hidden="true">${rSEC}${rGHOST}${rPREP}
+ <path d="M112,66 L100,10 M188,66 L200,10" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"/>
+ ${sDIM(150,42,150,64)}${sDIM(93,88,109,88)}
+ ${pLBL([[30,'원래 치관 윤곽',98,48],[92,'축면 1–1.5mm',93,88],[160,'챔퍼 마진',101,112]])}
+ ${rT(214,66,'교합면 1.5–2mm','start',15)}${sLead(212,62,152,52)}${rT(214,150,'치은연 하')}${rT(214,170,'약 0.5mm','start',14)}${sLead(212,146,200,112)}
+ ${rT(220,30,'총 수렴각 10–20°','start',14)}${sLead(218,26,198,20)}</svg>`,
+margin:n=>{const P=(ox,d)=>`<path d="M${ox-44},30 L${ox},30 ${d} L${ox+24},236 L${ox-44},236 Z" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/><path d="M${ox+24},30 L${ox+24},172" stroke="var(--cut)" stroke-width="1.8" stroke-dasharray="5 4"/><path d="M${ox+24},176 L${ox+60},176" stroke="var(--gum)" stroke-width="10"/>`;
+ return `<svg viewBox="-100 0 430 262" aria-hidden="true">
+ ${P(-36,'L-14,168 L-12,172 L-12,176')}
+ ${P(108,'L110,150 Q112,172 132,174')}
+ ${P(252,'L253,168 Q253,173 258,173 L276,173')}
+ ${rT(-48,20,'나이프엣지','middle')}${rT(96,20,'챔퍼','middle')}${rT(240,20,'숄더','middle')}
+ ${rT(-48,256,'금속 (예전 방식)','middle',14)}${rT(96,256,'금속·지르코니아','middle',14)}${rT(240,256,'세라믹 (1–1.2mm)','middle',14)}</svg>`},
+retraction:n=>`<svg viewBox="-100 0 430 262" aria-hidden="true">
+ <path d="M147,204 L330,204 L330,262 L142,262 Z" fill="var(--bone)" stroke="var(--ink)" stroke-width="1.5"/>
+ <path d="M148,206 L330,206 L330,108 Q236,106 190,116 Q160,124 156,142 L150,176 Z" fill="var(--gum)" stroke="var(--ink)" stroke-width="1.2"/>
+ <path d="M-100,0 L100,0 L108,148 Q110,156 132,158 L140,262 L-100,262 Z" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>
+ <circle cx="143" cy="162" r="8" fill="var(--accent)" fill-opacity=".85" stroke="var(--ink)" stroke-width="1.2"/>
+ <path d="M141,156 L147,168 M138,161 L148,163" stroke="var(--surface)" stroke-width="1.2"/>
+ <path d="M262,10 L156,150" stroke="var(--ink)" stroke-width="7" stroke-linecap="round"/><path d="M262,10 L156,150" stroke="var(--ti)" stroke-width="4.5" stroke-linecap="round"/>
+ ${rT(-90,80,'지대치 (형성면)')}${rT(-6,200,'마진',  'end')}${sLead(-2,196,128,158)}
+ ${rT(240,240,'압배사 (치은열구 안)','middle')}${sLead(200,226,150,168)}
+ ${rT(266,62,'패킹 기구')}${rT(326,150,'치은','end')}</svg>`,
+bridge:n=>{const R='M38,122 L44,226 Q52,240 60,226 L64,130 L70,130 L74,226 Q82,240 90,226 L94,122 Z';
+ return `<svg viewBox="-100 0 430 262" aria-hidden="true">
+ <path d="M0,262 L0,140 Q40,134 100,138 Q150,150 200,138 Q260,134 330,140 L330,262 Z" fill="var(--bone)" stroke="var(--ink)" stroke-width="1.5"/>
+ <path d="M0,140 L0,118 Q40,114 96,118 Q150,128 204,118 Q260,114 330,118 L330,140 Q260,134 200,138 Q150,150 100,138 Q40,134 0,140 Z" fill="var(--gum)"/>
+ <g fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"><path d="${R}"/><path d="${R}" transform="translate(156,0)"/></g>
+ <path d="M30,122 L26,66 Q28,44 52,42 L84,42 L96,46 Q110,50 120,46 L180,46 Q190,50 204,46 L216,42 L248,42 Q272,44 274,66 L270,122 L212,122 Q206,104 200,100 Q192,104 186,110 Q150,134 114,110 Q108,104 100,100 Q94,104 88,122 Z" fill="var(--ti)" fill-opacity=".55" stroke="var(--ink)" stroke-width="1.6"/>
+ <g fill="none" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="4 3"><path d="M38,122 L44,72 Q46,64 54,64 L74,64 Q82,64 84,72 L90,122"/><path d="M194,122 L200,72 Q202,64 210,64 L230,64 Q238,64 240,72 L246,122" transform="translate(16,0)"/></g>
+ ${sDIM(104,48,104,99)}
+ ${pLBL([[40,'연결부 3–4mm',104,70],[190,'지대치',52,186]])}
+ ${rT(150,20,'폰틱 (가공치)','middle')}${sLead(150,26,150,60)}
+ ${rT(150,256,'변형 리지랩: 볼록하게, 점막 접촉은 최소','middle',14)}${sLead(150,242,150,124)}</svg>`},
+clasp:n=>`<svg viewBox="-100 0 430 262" aria-hidden="true">
+ <path d="M0,262 L0,150 Q60,140 150,146 Q240,150 330,160 L330,262 Z" fill="var(--bone)" stroke="var(--ink)" stroke-width="1.5"/>
+ <path d="M0,150 L0,126 Q60,118 140,120 Q240,124 330,134 L330,160 Q240,150 150,146 Q60,140 0,150 Z" fill="var(--gum)"/>
+ <path d="M150,120 Q230,112 330,120 L330,144 Q240,136 152,132 Z" fill="var(--ctg)" stroke="var(--ink)" stroke-width="1.3"/>
+ <path d="M86,122 L94,226 Q104,242 114,226 L130,122 Z" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>
+ <path d="M80,122 L72,70 Q74,40 110,36 Q146,40 148,70 L142,122 Z" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>
+ <path d="M74,90 Q110,66 146,80" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 4"/>
+ <g stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M128,40 L150,40 L150,120 L154,128" stroke="var(--ink)" stroke-width="8"/><path d="M128,40 L150,40 L150,120 L154,128" stroke="var(--ti)" stroke-width="5"/>
+ <path d="M148,56 Q140,74 118,84 Q98,94 82,104" stroke="var(--ink)" stroke-width="7.5"/><path d="M148,56 Q140,74 118,84 Q98,94 82,104" stroke="var(--ti)" stroke-width="4.5"/></g>
+ <path d="M76,104 L82,104" stroke="var(--cut)" stroke-width="2.5"/>
+ ${pLBL([[40,'서베이 라인',76,88],[120,'클래스프 끝',80,104]])}${rT(-96,140,'언더컷 0.25mm','start',14)}
+ ${rT(160,24,'레스트 (레스트 시트)')}${sLead(160,22,140,40)}
+ ${rT(158,96,'가이드 플레인·인접면판','start',14)}${sLead(156,92,151,96)}
+ ${rT(240,186,'의치상','middle')}${sLead(240,172,240,132)}</svg>`});
+Object.assign(FIG_CAP,{
+  prep_fmc:'<b>전부 피복관 지대치 형성</b>: 교합면은 약 1.5–2mm, 축면은 1–1.5mm 삭제하고, 축벽은 약간 모이게(총 수렴각 10–20°) 해서 유지력을 지킵니다. 마진은 보통 챔퍼이고, 심미가 필요하면 치은연 하 약 0.5mm에 둡니다.',
+  margin:'<b>마진 형태</b>: 나이프엣지는 삭제가 적지만 경계가 불분명해 요즘은 드물고, 챔퍼는 금속·지르코니아에, 라운드 숄더(1–1.2mm)는 세라믹처럼 두께가 필요한 재료에 씁니다.',
+  retraction:'<b>치은 압배</b>: 인상 전에 압배사를 치은열구에 넣어 잇몸을 옆으로 밀고 출혈을 막아, 마진과 그 아래 치면까지 인상재가 들어가게 합니다.',
+  bridge:'<b>3본 브리지</b>: 지대치 두 개의 크라운과 폰틱을 연결부로 잇습니다. 연결부는 높이 3–4mm 정도가 필요하고, 폰틱 아랫면은 볼록하게 만들어 점막과는 조금만 닿게(변형 리지랩) 해서 청소가 쉽게 합니다.',
+  clasp:'<b>국소의치 클래스프</b>: 레스트가 교합력을 치아 축으로 전달하고, 클래스프 팔의 끝만 서베이 라인(최대 풍융부) 아래 약 0.25mm 언더컷에 들어가 유지력을 냅니다. 의치상 쪽 인접면에는 가이드 플레인을 형성합니다.'});
+const FIG_OP={lf1:'skull',lf2:'skull',lf3:'skull',mlf3:'skull',bsso:'jaw',genio:'jaw',impl:'gen',sinus_lat:'gen',sinus_crest:'gen',gbr:'gen',immed:'gen',flap:'gen',crown_len:'gen',ctg:'gen',fgg:'gen',gtr:'gen',access_wl:'gen',shaping:'gen',obturation:'gen',apico:'gen',post_core:'gen',wis_flap:'gen',wis_bone:'gen',wis_section:'gen',wis_ian:'gen',coronectomy:'gen',prep_fmc:'gen',margin:'gen',retraction:'gen',bridge:'gen',clasp:'gen'};
+const FIG_NAME={lf1:'Le Fort I',lf2:'Le Fort II',lf3:'Le Fort III',mlf3:'변형 Le Fort III',bsso:'BSSO',genio:'턱끝 성형술',impl:'임플란트 식립 위치',sinus_lat:'측방 상악동 거상술',sinus_crest:'치조정 상악동 거상술',gbr:'GBR',immed:'발치 즉시 식립',flap:'치은 박리 소파술',crown_len:'치관 연장술',ctg:'결합조직 이식',fgg:'유리치은 이식',gtr:'GTR',access_wl:'근관 와동·근관장',shaping:'근관 성형·세척',obturation:'근관 충전',apico:'치근단 절제술',post_core:'포스트·코어',wis_flap:'사랑니 판막 설계',wis_bone:'사랑니 골 삭제',wis_section:'사랑니 치관 분할',wis_ian:'사랑니와 하치조신경',coronectomy:'치관 절제술',prep_fmc:'지대치 형성',margin:'마진 형태',retraction:'치은 압배',bridge:'브리지',clasp:'국소의치 클래스프'};
 let figN=0;
 function figHTML(op){if(!FIG_OP[op])return'';const n=++figN;return `<figure class="lfig" data-op="${op}">${FIG_OP[op]==='gen'?FIG_GEN[op](n):FIG_SVG[FIG_OP[op]].replace(/faceclip|jawclip/g,m=>m+n)}<figcaption>${FIG_CAP[op]}</figcaption></figure>`}
 function autoFigs(h){const o=[];
@@ -1505,6 +1565,11 @@ function autoFigs(h){const o=[];
     if(/골\s*삭제|bone\s*removal|osteotomy|骨削/i.test(h))o.push('wis_bone');
     if(/분할|section|split|分割/i.test(h))o.push('wis_section');
     if(/신경|하악관|IAN|nerve|canal|下顎管|神経|CBCT/i.test(h))o.push('wis_ian')}
+  if(/지대치\s*형성|preparation|支台歯形成|삭제량/i.test(h))o.push('prep_fmc');
+  if(/마진|margin|챔퍼|chamfer|숄더|shoulder|フィニッシュライン/i.test(h))o.push('margin');
+  if(/압배|retraction|圧排|인상|impression|印象/i.test(h))o.push('retraction');
+  if(/브리지|bridge|ブリッジ|폰틱|pontic|ポンティック/i.test(h))o.push('bridge');
+  if(/클래스프|clasp|クラスプ|국소의치|부분\s*틀니|RPD|partial\s*denture|部分床|レスト|서베이/i.test(h))o.push('clasp');
   if(/포스트|post\s*(and|&|·)?\s*core|지대\s*축조|支台築造|페룰|ferrule/i.test(h))o.push('post_core');
   if(!o.length&&/임플란트|implant|インプラント/i.test(h)&&/식립|위치|placement|埋入|간격|거리/i.test(h))o.push('impl');return o.slice(0,2)}
 const secFigs=s=>Array.isArray(s.figs)?s.figs.filter(x=>FIG_OP[x]).slice(0,2):autoFigs(s.heading);
@@ -1536,7 +1601,7 @@ function lecPrompt(n,p){
 ${ctx}
 タイトル: ${n.title}
 
-- figs: その見出しの内容が次の術式の骨切り線そのものを説明しているときだけ、図のIDを入れる（最大2つ、該当なしなら []）: lf1=Le Fort I, lf2=Le Fort II, lf3=Le Fort III, mlf3=modified Le Fort III, bsso=BSSO/SSRO, genio=オトガイ形成術, impl=インプラント埋入位置（隣在歯・インプラント間・下顎管との距離）, sinus_lat=ラテラルウィンドウ法サイナスリフト, sinus_crest=歯槽頂アプローチ（オステオトーム）サイナスリフト, gbr=GBR（骨補填材＋メンブレン）, immed=抜歯即時埋入, flap=フラップ手術（オープンフラップデブライドメント）, crown_len=歯冠長延長術, ctg=結合組織移植（根面被覆）, fgg=遊離歯肉移植, gtr=GTR（骨縁下欠損＋メンブレン）, access_wl=髄腔開拡・根管長測定, shaping=根管拡大・形成・洗浄, obturation=根管充填, apico=歯根端切除術, post_core=ポスト・コア（支台築造、フェルール）, wis_flap=下顎智歯抜歯の切開・弁, wis_bone=智歯の骨削除, wis_section=智歯の歯冠分割, wis_ian=智歯と下顎管（下歯槽神経）, coronectomy=歯冠切除術（コロネクトミー）。
+- figs: その見出しの内容が次の術式の骨切り線そのものを説明しているときだけ、図のIDを入れる（最大2つ、該当なしなら []）: lf1=Le Fort I, lf2=Le Fort II, lf3=Le Fort III, mlf3=modified Le Fort III, bsso=BSSO/SSRO, genio=オトガイ形成術, impl=インプラント埋入位置（隣在歯・インプラント間・下顎管との距離）, sinus_lat=ラテラルウィンドウ法サイナスリフト, sinus_crest=歯槽頂アプローチ（オステオトーム）サイナスリフト, gbr=GBR（骨補填材＋メンブレン）, immed=抜歯即時埋入, flap=フラップ手術（オープンフラップデブライドメント）, crown_len=歯冠長延長術, ctg=結合組織移植（根面被覆）, fgg=遊離歯肉移植, gtr=GTR（骨縁下欠損＋メンブレン）, access_wl=髄腔開拡・根管長測定, shaping=根管拡大・形成・洗浄, obturation=根管充填, apico=歯根端切除術, post_core=ポスト・コア（支台築造、フェルール）, wis_flap=下顎智歯抜歯の切開・弁, wis_bone=智歯の骨削除, wis_section=智歯の歯冠分割, wis_ian=智歯と下顎管（下歯槽神経）, coronectomy=歯冠切除術（コロネクトミー）, prep_fmc=全部被覆冠の支台歯形成, margin=マージン形態（シャンファー・ショルダー）, retraction=歯肉圧排・印象, bridge=ブリッジ（ポンティック・連結部）, clasp=部分床義歯のクラスプ・レスト。
 
 JSON だけで返答: {"corrections":[...],"sections":[{"heading":"...","points":["..."],"figs":[]}],"uncertain":["..."]}
 
