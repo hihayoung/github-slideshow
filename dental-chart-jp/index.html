@@ -243,9 +243,9 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
 .lec-fix th{background:var(--sunk);font-weight:500;color:var(--muted);font-size:13.5px}
 .lec-fix td:first-child{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--stamp)}
 .lec-fix td.unsure{color:var(--warn)}
-.lfig{--bone:#f1ece1;--bone-dk:#3a3f47;--cut:#cf2e24;--nerve:#c98a00;--ti:#c3c9d1;--gum:#f2bcb8;--graft:#e8cb8c;--mem:#8a4fbf;--air:#dde7f2;--blue:var(--accent);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;margin:0;background:var(--surface)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .lfig{--bone:#2b3038;--bone-dk:#0b0e12;--cut:#ff7d70;--nerve:#f0bf4c;--ti:#6f7884;--gum:#74404a;--graft:#8d7036;--mem:#c49cec;--air:#111923}}
-:root[data-theme="dark"] .lfig{--bone:#2b3038;--bone-dk:#0b0e12;--cut:#ff7d70;--nerve:#f0bf4c;--ti:#6f7884;--gum:#74404a;--graft:#8d7036;--mem:#c49cec;--air:#111923}
+.lfig{--bone:#f1ece1;--bone-dk:#3a3f47;--cut:#cf2e24;--nerve:#c98a00;--ti:#c3c9d1;--gum:#f2bcb8;--graft:#e8cb8c;--mem:#8a4fbf;--air:#dde7f2;--calc:#9a7f2e;--ctg:#e39a8b;--muc:#f7d6d3;--blue:var(--accent);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;margin:0;background:var(--surface)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .lfig{--bone:#2b3038;--bone-dk:#0b0e12;--cut:#ff7d70;--nerve:#f0bf4c;--ti:#6f7884;--gum:#74404a;--graft:#8d7036;--mem:#c49cec;--air:#111923;--calc:#d2b45e;--ctg:#a8645a;--muc:#4f2f35}}
+:root[data-theme="dark"] .lfig{--bone:#2b3038;--bone-dk:#0b0e12;--cut:#ff7d70;--nerve:#f0bf4c;--ti:#6f7884;--gum:#74404a;--graft:#8d7036;--mem:#c49cec;--air:#111923;--calc:#d2b45e;--ctg:#a8645a;--muc:#4f2f35}
 .lfigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:10px 0 4px}
 .lfig svg{display:block;width:100%;height:auto;max-height:280px}
 .lfig figcaption{font-size:13.5px;line-height:1.6;margin-top:4px}
@@ -1331,8 +1331,59 @@ Object.assign(FIG_CAP,{
   sinus_crest:'<b>치조정 접근 상악동 거상술</b>(오스테오톰): 식립 구멍으로 상악동 바닥을 두드려 올려 점막을 작게 텐트처럼 들어 올립니다. 잔존골이 어느 정도(대략 5mm 안팎 이상) 있을 때 씁니다.',
   gbr:'<b>골유도재생술(GBR)</b>: 협측에 드러난 나사산을 골이식재로 덮고 차폐막과 핀으로 고정해 뼈가 자라게 합니다. 연조직은 긴장 없이 봉합합니다.',
   immed:'<b>발치 즉시 식립</b>: 발치와의 구개(설)측 벽에 붙여 심고, 얇은 협측골과의 틈(jumping gap, 대략 2mm 이상)은 골이식재로 채웁니다.'});
-const FIG_OP={lf1:'skull',lf2:'skull',lf3:'skull',mlf3:'skull',bsso:'jaw',genio:'jaw',impl:'gen',sinus_lat:'gen',sinus_crest:'gen',gbr:'gen',immed:'gen'};
-const FIG_NAME={lf1:'Le Fort I',lf2:'Le Fort II',lf3:'Le Fort III',mlf3:'변형 Le Fort III',bsso:'BSSO',genio:'턱끝 성형술',impl:'임플란트 식립 위치',sinus_lat:'측방 상악동 거상술',sinus_crest:'치조정 상악동 거상술',gbr:'GBR',immed:'발치 즉시 식립'};
+/* periodontal surgery schematics: bucco-lingual section, buccal on the left */
+const pTOOTH=`<g fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"><path d="M118,30 Q118,14 150,14 Q182,14 182,30 L176,92 L124,92 Z"/><path d="M124,92 L176,92 L162,225 Q150,240 138,225 Z"/></g><path d="M124,92 L176,92" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"/>`;
+const pGUMR=`<path d="M150,80 L179,80 Q262,82 272,116 L282,260 L150,260 Z" fill="var(--gum)"/>`;
+const pGUM=`<path d="M18,260 L28,116 Q38,82 121,80 L179,80 Q262,82 272,116 L282,260 Z" fill="var(--gum)"/>`;
+const pBONE_R=`Q230,110 258,122 L270,260 Z`;
+const pLBL=(items)=>items.map(([y,t,x2,y2])=>`${x2!=null?sLead(-4,y-5,x2,y2):''}${sT(-96,y,t,'start')}`).join('');
+const pSIDE=`${sT(-96,252,'협측','start')}${sT(296,252,'설측','end')}`;
+Object.assign(FIG_GEN,{
+flap:n=>`<svg viewBox="-100 0 400 262" aria-hidden="true">${pGUMR}
+ <path d="M30,260 L40,170 Q80,152 130,150 L176,112 ${pBONE_R}" fill="var(--bone)" stroke="var(--ink)" stroke-width="1.5"/>
+ ${pTOOTH}
+ <g fill="var(--calc)" stroke="var(--ink)" stroke-width=".8"><ellipse cx="126" cy="108" rx="4" ry="6"/><ellipse cx="128" cy="123" rx="4" ry="5"/><ellipse cx="130" cy="137" rx="3.5" ry="5"/></g>
+ <path d="M36,250 L26,200 Q10,150 -36,112 Q-48,104 -40,96 Q-24,94 -10,118 Q22,160 46,206 Z" fill="var(--gum)" stroke="var(--ink)" stroke-width="1.2"/>
+ <path d="M64,36 L118,112 Q124,120 118,126" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+ ${pLBL([[40,'큐렛으로 치석 제거',64,36],[150,'젖힌 전층 판막',-30,118],[200,'골 소실',60,158]])}${pSIDE}</svg>`,
+crown_len:n=>`<svg viewBox="-100 0 400 262" aria-hidden="true">
+ <path d="M18,260 L28,140 Q38,100 122,98 L178,98 Q262,100 272,140 L282,260 Z" fill="var(--gum)"/>
+ <path d="M30,260 L42,146 Q70,134 126,134 L174,134 Q230,134 258,146 L270,260 Z" fill="var(--bone)" stroke="var(--ink)" stroke-width="1.5"/>
+ <g fill="var(--cut)" fill-opacity=".14" stroke="var(--cut)" stroke-width="2" stroke-dasharray="6 4"><path d="M42,146 Q60,116 124,112 L126,134 Q70,134 42,146 Z"/><path d="M258,146 Q240,116 176,112 L174,134 Q230,134 258,146 Z"/></g>
+ ${pTOOTH}
+ <path d="M121,104 L179,104" stroke="var(--mem)" stroke-width="3.5" stroke-linecap="round"/>
+ ${sDIM(196,104,196,134)}${sT(204,124,'≈3mm','start')}
+ ${pLBL([[60,'수복물 경계·파절선',121,104],[120,'깎아 낸 뼈',70,128],[180,'새 치조정',90,136]])}${pSIDE}</svg>`,
+ctg:n=>`<svg viewBox="-100 0 400 262" aria-hidden="true">${pGUMR}
+ <path d="M30,260 L42,150 Q70,136 128,136 L176,112 ${pBONE_R}" fill="var(--bone)" stroke="var(--ink)" stroke-width="1.5"/>
+ ${pTOOTH}
+ <path d="M123,92 Q106,96 102,124 Q98,154 106,182 L118,180 Q114,146 127,118 Z" fill="var(--ctg)" stroke="var(--ink)" stroke-width="1.2"/>
+ <path d="M18,260 L28,150 Q40,100 96,90 Q114,86 124,88 L123,92 Q100,98 96,124 Q92,156 102,186 L60,260 Z" fill="var(--gum)" stroke="var(--ink)" stroke-width="1.2"/>
+ <path d="M86,120 L126,120" stroke="var(--cut)" stroke-width="2.5" stroke-dasharray="6 4"/>
+ <path d="M62,150 L62,104 M54,114 L62,104 L70,114" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+ ${pLBL([[60,'치관측으로 당긴 판막',62,104],[122,'원래 퇴축 위치',86,120],[184,'결합조직 이식편',108,160]])}${pSIDE}</svg>`,
+fgg:n=>`<svg viewBox="-100 0 400 262" aria-hidden="true">${pGUMR}
+ <path d="M30,260 L42,122 Q70,110 124,112 L176,112 ${pBONE_R}" fill="var(--bone)" stroke="var(--ink)" stroke-width="1.5"/>
+ ${pTOOTH}
+ <path d="M121,80 Q64,86 44,116 L40,140 L26,140 L30,112 Q44,78 121,78 Z" fill="var(--gum)" stroke="var(--ink)" stroke-width="1.2"/>
+ <path d="M40,140 L36,190 L22,190 L26,140 Z" fill="var(--ctg)" stroke="var(--ink)" stroke-width="1.2"/>
+ <path d="M36,190 L30,260 L16,260 L22,190 Z" fill="var(--muc)" stroke="var(--ink)" stroke-width="1.2"/>
+ <g stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"><path d="M20,140 L46,140"/><path d="M16,190 L42,190"/></g>
+ ${pLBL([[70,'좁았던 각화치은',40,112],[160,'유리치은 이식편',24,165],[196,'봉합',16,190],[222,'치조점막',20,222]])}${pSIDE}</svg>`,
+gtr:n=>`<svg viewBox="-100 0 400 262" aria-hidden="true"><defs><clipPath id="gt${n}"><path d="M96,110 L104,168 Q116,182 134,172 L124,96 Z"/></clipPath></defs>${pGUM}
+ <path d="M30,260 L40,122 Q60,108 96,110 L104,168 Q116,182 134,172 L176,112 ${pBONE_R}" fill="var(--bone)" stroke="var(--ink)" stroke-width="1.5"/>
+ ${sDOTS(94,96,136,184,'gt'+n,40)}
+ ${pTOOTH}
+ <path d="M124,94 Q92,96 72,116 Q56,132 52,152" fill="none" stroke="var(--mem)" stroke-width="3.5" stroke-linecap="round"/>
+ ${pLBL([[70,'차폐막',80,110],[150,'골내 결손 + 골이식재',108,150]])}${pSIDE}</svg>`});
+Object.assign(FIG_CAP,{
+  flap:'<b>치은 박리 소파술</b>(open flap debridement): 전층 판막을 젖혀 시야를 확보하고 치근면의 치석과 육아조직을 직접 제거한 뒤 판막을 다시 덮어 봉합합니다.',
+  crown_len:'<b>치관 연장술</b>: 수복물 경계(또는 파절선)에서 치조정까지 <b>약 3mm</b>가 되도록 뼈를 깎고, 잇몸을 근단측으로 옮깁니다. 생물학적 폭을 지키기 위함입니다.',
+  ctg:'<b>결합조직 이식(CTG)</b>: 치은 퇴축으로 드러난 치근 위에 구개에서 채취한 결합조직을 놓고, 판막을 치관측으로 당겨 덮습니다. 근면 피개와 잇몸 두께 증가가 목적입니다.',
+  fgg:'<b>유리치은 이식(FGG)</b>: 각화치은이 좁은 부위에 골막만 남긴 수용부를 만들고, 구개에서 상피째 떼어 낸 이식편을 얹어 봉합합니다. 각화치은 폭을 넓힙니다.',
+  gtr:'<b>조직유도재생술(GTR)</b>: 골내 결손을 골이식재로 채우고 차폐막으로 덮어 상피가 결손으로 내려오는 것을 막아, 치주인대와 뼈가 다시 자라게 합니다.'});
+const FIG_OP={lf1:'skull',lf2:'skull',lf3:'skull',mlf3:'skull',bsso:'jaw',genio:'jaw',impl:'gen',sinus_lat:'gen',sinus_crest:'gen',gbr:'gen',immed:'gen',flap:'gen',crown_len:'gen',ctg:'gen',fgg:'gen',gtr:'gen'};
+const FIG_NAME={lf1:'Le Fort I',lf2:'Le Fort II',lf3:'Le Fort III',mlf3:'변형 Le Fort III',bsso:'BSSO',genio:'턱끝 성형술',impl:'임플란트 식립 위치',sinus_lat:'측방 상악동 거상술',sinus_crest:'치조정 상악동 거상술',gbr:'GBR',immed:'발치 즉시 식립',flap:'치은 박리 소파술',crown_len:'치관 연장술',ctg:'결합조직 이식',fgg:'유리치은 이식',gtr:'GTR'};
 let figN=0;
 function figHTML(op){if(!FIG_OP[op])return'';const n=++figN;return `<figure class="lfig" data-op="${op}">${FIG_OP[op]==='gen'?FIG_GEN[op](n):FIG_SVG[FIG_OP[op]].replace(/faceclip|jawclip/g,m=>m+n)}<figcaption>${FIG_CAP[op]}</figcaption></figure>`}
 function autoFigs(h){const o=[];
@@ -1340,7 +1391,12 @@ function autoFigs(h){const o=[];
   if(/Le\s*Fort\s*II(?!I)/i.test(h))o.push('lf2');if(/Le\s*Fort\s*I(?!I)/i.test(h))o.push('lf1');
   if(/BSSO|SSRO|시상분할|矢状分割/i.test(h))o.push('bsso');if(/턱끝|genio|オトガイ/i.test(h))o.push('genio');
   if(/상악동|sinus|サイナス|上顎洞/i.test(h)){if(/치조정|crestal|osteotome|오스테오톰|ソケット|summers/i.test(h))o.push('sinus_crest');else o.push('sinus_lat')}
-  if(/GBR|골유도|骨誘導|차폐막|membrane/i.test(h))o.push('gbr');if(/즉시\s*식립|immediate|即時/i.test(h))o.push('immed');
+  const isGTR=/GTR|조직유도|組織再生|intrabony|골내\s*결손|骨縁下/i.test(h);
+  if(isGTR)o.push('gtr');else if(/GBR|골유도|骨誘導|차폐막|membrane/i.test(h))o.push('gbr');
+  if(/치관\s*연장|crown\s*lengthening|歯冠長延長/i.test(h))o.push('crown_len');
+  if(/결합조직\s*이식|CTG|connective\s*tissue|結合組織/i.test(h))o.push('ctg');
+  if(/유리치은|FGG|free\s*gingival|遊離歯肉/i.test(h))o.push('fgg');
+  if(/치은\s*박리|소파술|open\s*flap|flap\s*(surgery|debridement)|フラップ手術|OFD/i.test(h))o.push('flap');if(/즉시\s*식립|immediate|即時/i.test(h))o.push('immed');
   if(!o.length&&/임플란트|implant|インプラント/i.test(h)&&/식립|위치|placement|埋入|간격|거리/i.test(h))o.push('impl');return o.slice(0,2)}
 const secFigs=s=>Array.isArray(s.figs)?s.figs.filter(x=>FIG_OP[x]).slice(0,2):autoFigs(s.heading);
 function lecPartHTML(p,i){
@@ -1371,7 +1427,7 @@ function lecPrompt(n,p){
 ${ctx}
 タイトル: ${n.title}
 
-- figs: その見出しの内容が次の術式の骨切り線そのものを説明しているときだけ、図のIDを入れる（最大2つ、該当なしなら []）: lf1=Le Fort I, lf2=Le Fort II, lf3=Le Fort III, mlf3=modified Le Fort III, bsso=BSSO/SSRO, genio=オトガイ形成術, impl=インプラント埋入位置（隣在歯・インプラント間・下顎管との距離）, sinus_lat=ラテラルウィンドウ法サイナスリフト, sinus_crest=歯槽頂アプローチ（オステオトーム）サイナスリフト, gbr=GBR（骨補填材＋メンブレン）, immed=抜歯即時埋入。
+- figs: その見出しの内容が次の術式の骨切り線そのものを説明しているときだけ、図のIDを入れる（最大2つ、該当なしなら []）: lf1=Le Fort I, lf2=Le Fort II, lf3=Le Fort III, mlf3=modified Le Fort III, bsso=BSSO/SSRO, genio=オトガイ形成術, impl=インプラント埋入位置（隣在歯・インプラント間・下顎管との距離）, sinus_lat=ラテラルウィンドウ法サイナスリフト, sinus_crest=歯槽頂アプローチ（オステオトーム）サイナスリフト, gbr=GBR（骨補填材＋メンブレン）, immed=抜歯即時埋入, flap=フラップ手術（オープンフラップデブライドメント）, crown_len=歯冠長延長術, ctg=結合組織移植（根面被覆）, fgg=遊離歯肉移植, gtr=GTR（骨縁下欠損＋メンブレン）。
 
 JSON だけで返答: {"corrections":[...],"sections":[{"heading":"...","points":["..."],"figs":[]}],"uncertain":["..."]}
 
