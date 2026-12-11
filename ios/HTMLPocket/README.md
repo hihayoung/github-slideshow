@@ -25,6 +25,29 @@
 
 XcodeGen 없이 하려면 Xcode에서 iOS App(SwiftUI) 프로젝트를 새로 만든 뒤 `Sources`와 `Resources` 폴더를 끌어다 넣으세요. 그다음 `project.yml`의 `info` 항목을 Info 탭에 옮겨 적으면 됩니다.
 
+## TestFlight에 올리기 (자동)
+
+`.github/workflows/testflight.yml`은 서명, 빌드, App Store Connect 업로드를 한 번에 합니다. GitHub에서 직접 실행할 때만 돌아가고, 평소 push로는 Apple에 아무것도 보내지 않습니다. 아래 준비는 처음 한 번만 하면 됩니다.
+
+1. **Apple Developer Program 가입** (연 $99): https://developer.apple.com/programs/
+2. **번들 ID 만들기**: developer.apple.com → Certificates, IDs & Profiles → Identifiers → + → App IDs. 예: `com.내이름.htmlpocket`
+3. **앱 만들기**: App Store Connect → 앱 → + → 신규 앱. 플랫폼은 iOS, 이름은 `HTML 포켓`, 기본 언어는 한국어, 번들 ID는 2번에서 만든 것을 고릅니다. SKU는 아무 값이나 넣으면 됩니다(예: `htmlpocket`).
+4. **API 키 만들기**: App Store Connect → 사용자 및 액세스 → 통합 → App Store Connect API → 팀 키 → +. 역할은 **관리자(Admin)**로 합니다. 클라우드 서명에 필요합니다.
+   - `.p8` 파일은 **한 번만** 내려받을 수 있으니 잘 보관하세요.
+   - 같은 화면의 **키 ID**와 **발급자 ID(Issuer ID)**를 적어 둡니다.
+5. **GitHub에 넣기**: 저장소 Settings → Secrets and variables → Actions
+   - Secrets 탭 → New repository secret
+     - `ASC_KEY_ID`: 키 ID
+     - `ASC_ISSUER_ID`: 발급자 ID
+     - `ASC_KEY_P8`: `.p8` 파일을 텍스트 편집기로 열어 `-----BEGIN PRIVATE KEY-----`부터 끝까지 전부 붙여 넣기
+   - Variables 탭 → New repository variable
+     - `APPLE_TEAM_ID`: developer.apple.com → Account → Membership details의 Team ID (10자리)
+     - `APP_BUNDLE_ID`: 2번의 번들 ID
+6. **실행**: 이 워크플로가 `main` 브랜치에 합쳐진 뒤에 Actions 탭 → Upload to TestFlight → Run workflow. 빌드 번호는 실행 번호로 자동으로 올라갑니다.
+7. 10~30분쯤 지나면 App Store Connect의 TestFlight 탭에 빌드가 보입니다. 내 아이폰의 TestFlight 앱으로 설치해 확인한 뒤, 앱스토어 탭에서 `AppStore/listing.md`의 문구와 `screenshots/appstore/`의 스크린샷을 넣고 심사를 제출하세요.
+
+키 파일(.p8)과 각 ID는 GitHub Secrets에만 넣고, 채팅이나 코드에는 붙여 넣지 마세요.
+
 ## 구조
 
 ```
