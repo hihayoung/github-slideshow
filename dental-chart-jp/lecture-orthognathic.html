@@ -1,0 +1,283 @@
+<title>악교정수술 강의 노트</title>
+<meta name="claude:search" content="악교정수술 강의를 받아쓴 글을 정리한 한국어 강의 노트. Le Fort I, II, III, 변형 Le Fort III, BSSO, 턱끝 성형술의 적응증과 술식 요점, 증례, PSI와 의료 윤리를 섹션별로 읽는 문서. 맨 위에 얼굴 유형별 술식 선택표가 있고, 끝에 음성 인식 용어 교정표와 원본 확인이 필요한 항목이 있다. Orthognathic surgery lecture notes, study notes.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a study document to read and keep
+   IDEA a surgeon's lecture handout: decision table first, then notes by topic
+   PICTURE the indication matrix: which part of the face is under/overgrown -> which osteotomy, drawn as a face-region strip per row
+   COLOUR white ground, near-black ink, one sober clinical blue, amber for "check the source"
+   TYPE IBM Plex Sans KR throughout, weights for contrast
+   LAYOUT laptop: title + summary, full-width matrix, then a narrow contents column beside the notes; phone: single column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#11151b);--ink:light-dark(#161b22,#e6e9ee);--muted:light-dark(#56606e,#a3adba);--line:light-dark(#dde2e8,#2a313b);--soft:light-dark(#f3f6fa,#181e26);--blue:light-dark(#1f4fa8,#8bb0f0);--blue-soft:light-dark(#e6eefb,#1b2840);--amber:light-dark(#8a5a00,#e8b357);--amber-soft:light-dark(#fbf1dc,#2e2412)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.1;letter-spacing:-.02em;margin:0 0 14px;font-weight:700}
+.lede{font-size:18px;max-width:62ch;margin:0}
+.meta{color:var(--muted);font-size:14px;margin-top:10px}
+.note{display:inline-block;margin-top:14px;font-size:14px;color:var(--amber);background:var(--amber-soft);padding:4px 10px;border-radius:6px}
+h2{font-size:26px;line-height:1.25;letter-spacing:-.01em;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 18px;font-size:15px}
+.matrix{border-top:2px solid var(--ink)}
+.mrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,190px) minmax(0,1fr);gap:18px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.mhead{font-size:13.5px;color:var(--muted);padding:8px 0}
+.cond b{display:block;font-size:16.5px}
+.cond span{font-size:14.5px;color:var(--muted)}
+.regions{display:flex;gap:4px}
+.rg{flex:1;text-align:center;font-size:13px;padding:5px 0;border-radius:4px;background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+.rg.on{background:var(--blue);color:var(--bg);border-color:var(--blue);font-weight:600}
+.rg.keep{background:var(--blue-soft);color:var(--blue);border-color:transparent}
+.op{font-size:18px;font-weight:700;color:var(--blue)}
+.op small{display:block;font-size:14px;font-weight:400;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:var(--muted);margin-top:12px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.body{display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px;align-items:start}
+.toc{position:sticky;top:calc(16px + env(safe-area-inset-top,0px));font-size:14.5px;border-left:2px solid var(--line);padding-left:14px}
+.toc b{display:block;margin-bottom:8px;font-size:14px}
+.toc a{display:block;color:var(--muted);text-decoration:none;padding:3px 0}
+.toc a:hover{color:var(--blue)}
+section{max-width:72ch;padding-bottom:36px;margin-bottom:36px;border-bottom:1px solid var(--line)}
+section:last-child{border-bottom:0}
+h3{font-size:18px;margin:22px 0 6px;color:var(--blue)}
+ul{margin:0;padding-left:22px}
+li{margin:4px 0}
+li ul{margin-top:4px}
+.chk{color:var(--amber);font-weight:500}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-weight:500;color:var(--muted);font-size:14px;border-bottom:2px solid var(--ink)}
+td.heard{color:var(--muted)}
+td.guess{color:var(--amber)}
+.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px;margin-top:10px}
+.case{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:14px 16px;font-size:15px}
+.case b{display:block;margin-bottom:4px}
+.pct{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:15px;margin:6px 0}
+.pct .bar{height:14px;background:var(--soft);border-radius:3px;overflow:hidden}
+.pct .bar span{display:block;height:100%;background:var(--blue)}
+.pct .bar.range span{background:linear-gradient(90deg,var(--blue) 0 40%,color-mix(in srgb,var(--blue) 40%,transparent) 40% 60%,transparent 60%)}
+@media(max-width:860px){.body{grid-template-columns:minmax(0,1fr);gap:20px}.toc{position:static;border-left:0;padding-left:0;display:flex;flex-wrap:wrap;gap:4px 14px}.toc b{width:100%;margin:0}}
+@media(max-width:640px){.mrow{grid-template-columns:minmax(0,1fr);gap:8px}.mhead{display:none}.op small{display:inline;margin-left:6px}}
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <h1>악교정수술 강의 노트</h1>
+    <p class="lede">얼굴 어느 부위가 덜 자랐거나 더 자랐는지에 따라 술식을 고릅니다. 침습도가 큰 술식일수록 적응증을 신중히 정하고, 환자와 충분히 상의해 <b>평생 한 번으로 끝나는 수술</b>을 목표로 합니다.</p>
+    <p class="meta">Le Fort I · II · III, 변형 Le Fort III, BSSO, 턱끝 성형술 · 영어 강의 받아쓰기 5개 파트를 한국어로 정리</p>
+    <span class="note">음성 인식 오류가 많은 원문이라 일부 수치와 이름은 원본 확인이 필요합니다 (맨 아래 목록)</span>
+  </div>
+</header>
+
+<div class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>유형별 술식 선택</h2>
+    <p class="sub">강의 결론. 파란 칸은 이동하는 부위, 옅은 칸은 제자리에 두는 부위입니다.</p>
+    <div class="matrix" id="matrix"></div>
+    <div class="legend"><span><i style="background:var(--blue)"></i>골절단해 이동</span><span><i style="background:var(--blue-soft)"></i>보존(고정점)</span><span><i style="background:var(--soft);border:1px solid var(--line)"></i>해당 없음</span></div>
+  </div>
+</div>
+
+<div class="band" style="padding-top:0">
+  <div class="wrap body">
+    <nav class="toc" aria-label="목차"><b>목차</b>
+      <a href="#plan">진단과 계획</a><a href="#lf1">Le Fort I</a><a href="#bsso">BSSO · 턱끝 성형</a><a href="#lf3">Le Fort III</a><a href="#mlf3">변형 Le Fort III</a><a href="#cases">증례와 비교</a><a href="#talk">환자 상담</a><a href="#lf2">Le Fort II</a><a href="#psi">PSI와 의료 윤리</a><a href="#end">결론: 계획할 때 볼 것</a><a href="#terms">용어 교정표</a><a href="#check">원본 확인 필요</a>
+    </nav>
+    <main>
+      <section id="plan">
+        <h2>진단과 계획</h2>
+        <ul>
+          <li>연자는 세팔로 계측을 자세히 하지 않습니다. <b>임상 진찰, X-ray, 석고 모형</b>만으로 계획합니다.</li>
+          <li>첫 증례(젊은 여성)
+            <ul>
+              <li>상악: 중안면 수직 과성장, 치조돌기 전후방 과성장 → 전돌</li>
+              <li>하악: 열성장, 정중선 좌측 편위, 턱끝뼈 열성장</li>
+              <li>턱끝 정중선을 우측으로 4mm, 전진량 약 13mm·7mm <span class="chk">(3mm·7mm일 수 있음)</span></li>
+            </ul></li>
+          <li>1차 수술: <b>Le Fort I</b>(높이 단축·상악동으로 impaction, 전돌 감소) + <b>BSSO</b>(하악 전진, 우측 회전)</li>
+          <li>2차 수술(하악 판 제거 때): <b>턱끝 성형술</b>(높이 감소, 전진)</li>
+        </ul>
+      </section>
+
+      <section id="lf1">
+        <h2>Le Fort I</h2>
+        <ul>
+          <li>연필로 절개선과 <b>회전 확인용 기준선</b>을 표시합니다.</li>
+          <li>걸리는 뼈만 제거하고 상악동 앞벽을 겹치게 두어 골치유를 돕습니다.</li>
+          <li>과두 positioning plate는 한 번 써 본 뒤 중단했습니다. 시간이 오래 걸리고 효과가 확실하지 않았기 때문입니다.</li>
+          <li>Obwegeser 오스테오톰으로 하는 후방 분리는 거의 생략합니다. 바로 뒤에 <b>상악동맥</b>이 있어 위험합니다.</li>
+          <li>down-fracture 후 위치를 잡을 때 교합평면을 <b>동공간선과 평행</b>하게 하고 정중선을 확인합니다.</li>
+          <li><b>1.5mm microplate</b>로 고정하고 제거하지 않습니다. 판을 뺐다가 골유합이 덜 된 것을 본 경험 때문입니다.</li>
+          <li>down-fracture 뒤 분절 골절단을 더할 수 있지만 요즘은 거의 필요 없습니다.</li>
+        </ul>
+      </section>
+
+      <section id="bsso">
+        <h2>BSSO · 턱끝 성형</h2>
+        <h3>BSSO</h3>
+        <ul>
+          <li>내측 피질골 절단과 외측 절단선을 연결합니다. <b>하치조신경은 치아가 있는 골편에</b> 남깁니다.</li>
+          <li>양쪽을 자르면 골편 3개(과두 쪽 2개, 치아 쪽 1개) → 전진, 후퇴, 회전 모두 가능합니다.</li>
+          <li><b>1cm 넘게 옮기면</b> 근육이 당겨 어려워집니다.</li>
+          <li><b>2.0mm plate</b>로 고정하고 보통 제거합니다.</li>
+          <li>악간고정은 예전의 arch bar 대신 교정 장치나 IMF 스크루를 씁니다.</li>
+          <li><b>음압 배액관</b>으로 고인 피를 빼면 붓기가 줄어듭니다.</li>
+        </ul>
+        <h3>턱끝 성형술</h3>
+        <ul>
+          <li>뼈 일부를 제거해 높이를 줄이고 전진시킵니다.</li>
+          <li>예전엔 miniplate 1개, 지금은 <b>microplate 1~2개</b>를 쓰고 그대로 둡니다.</li>
+        </ul>
+      </section>
+
+      <section id="lf3">
+        <h2>Le Fort III</h2>
+        <ul>
+          <li><b>턱밑 삽관(submental intubation)</b>을 씁니다.
+            <ul><li>비강 삽관은 코 부위를 자르므로 안 되고, 구강 삽관은 교합을 봐야 하므로 안 됩니다.</li>
+            <li>구강 삽관 후 턱밑을 조금 절개해 관을 피부 밑으로 빼면 얼굴 전체를 보며 수술할 수 있습니다.</li></ul></li>
+          <li>bicoronal 접근, 하악 후퇴 BSSO를 함께 하는 경우가 많습니다.</li>
+          <li>뼈를 다 잘라도 연조직이 강해 <b>골편 이동에 큰 힘</b>이 필요합니다.</li>
+          <li>안와상신경은 foramen을 지나면 끌로 빼내고, notch면 들어 올립니다.</li>
+          <li>양측 관골궁, 상악 후방, 비중격을 잘라 중안면 전체를 움직입니다. <b>안와 아래 골절단은 시야 없이 촉감으로</b> 합니다.</li>
+          <li>약 5mm 전진, 틈은 <b>두개골 이식골</b>로 채우고 1.5mm 판으로 고정합니다. 빼기 어려운 부위라 작은 판이 유리합니다.</li>
+          <li>남성 증례: <b>가성 안구돌출이 해소</b>되고 관골이 안구를 받쳐 주게 됐습니다.</li>
+        </ul>
+      </section>
+
+      <section id="mlf3">
+        <h2>변형 Le Fort III</h2>
+        <ul>
+          <li>Le Fort I보다 훨씬 침습적이라 <b>적응증을 신중히</b> 정합니다.</li>
+          <li><b>적응증</b>: 관골 복합체와 상악 치조돌기 열성장
+            <ul><li><b>가성 큰 코</b>: 코는 정상인데 주변 뼈가 작아 커 보임</li><li><b>가성 안구돌출</b>: 관골이 안구를 받쳐 주지 못함</li></ul></li>
+          <li><b>목표</b>: 코는 제자리, 관골 복합체와 치조돌기만 전진</li>
+          <li>Tessier(1960년대 프랑스 외과의)가 확립했습니다. PRS 저널은 그를 첫 심장이식을 한 Barnard에 견줬습니다.</li>
+          <li><b>골절단선</b>: 코 기저부 → 누낭와 뒤쪽 안와 → 안와 바닥(<b>안와하신경 안쪽</b>) → Le Fort I 높이 → 비중격. 관골궁과 외측 안와벽도 자릅니다.</li>
+          <li>접근: midfacial degloving(구치부에서 반대쪽 구치부까지 구강 내 절개 + 비강 내 절개) 또는 bicoronal, 턱밑 삽관.</li>
+          <li><b>bicoronal을 할 때는 반드시 머리를 깎습니다.</b> 시야 때문이기도 하고, 머리 깎기를 거부할 정도면 이만큼 침습적인 수술을 할 만큼 고통이 크지 않다고 보기 때문입니다.</li>
+          <li>힘을 많이 주면 얇은 뼈가 금이 갈 수 있어 완전히 부러지기 전에 처리합니다.</li>
+          <li>1.5mm microplate를 구부려 고정하고, 틈은 두개골 이식골로 채운 뒤 다듬습니다. 안와 지방이 드러나면 인공 재료로 덮고, 두피는 스테이플로 닫습니다.</li>
+          <li>비교: 밀라노 의사의 butterfly osteotomy(안와까지 전진)는 쓰지 않습니다.</li>
+        </ul>
+      </section>
+
+      <section id="cases">
+        <h2>증례와 비교</h2>
+        <div class="cases">
+          <div class="case"><b>증례 1</b>변형 Le Fort III + 하악 채취골로 코 확대 + BSSO. 하악 miniplate, 상악 microplate. 측모와 미소 개선.</div>
+          <div class="case"><b>증례 2</b>코 확대 없는 전형적 적응증. 관골 전체 전진으로 가성 안구돌출 완전 해소.</div>
+          <div class="case"><b>증례 3</b>변형 Le Fort III로 8~9mm 전진 후 Le Fort I 추가, 하악 후퇴는 최소. 턱끝 교정은 환자가 거부.</div>
+          <div class="case"><b>증례 4</b>술후 18일 중안면 전진, 술후 교정 필요. <b>18개월 뒤 안정</b>, 교합 양호.</div>
+        </div>
+        <h3>하악 후퇴를 최소로 하는 이유</h3>
+        <ul><li>구강 용적이 줄면 <b>코골이·수면무호흡</b>이 생기거나, 혀가 하악을 밀어 <b>재발</b>할 수 있습니다.</li></ul>
+        <h3>다른 술식과 비교</h3>
+        <ul>
+          <li>Le Fort I 단독(독일 외과의 증례): 하안검과 중안면 경계에 고랑이 생기고 관골 부위가 더 꺼져 보입니다.</li>
+          <li>high Le Fort I: 관골 부위가 그대로라 <b>ogee curve</b>가 회복되지 않습니다.</li>
+          <li>결과는 변형 Le Fort III가 낫지만 <b>침습도가 훨씬 큽니다.</b></li>
+        </ul>
+      </section>
+
+      <section id="talk">
+        <h2>환자 상담</h2>
+        <ul>
+          <li>적응증이 있으면 반드시 제안하고, 결정은 환자가 합니다.</li>
+          <li>장단점을 설명하며 여러 번 만납니다. 결정까지 <b>반년 이상</b> 걸리기도 합니다.</li>
+          <li>수술은 평생 한 번으로 끝나야 하므로 의사와 환자 사이의 신뢰가 중요합니다.</li>
+          <li>대부분은 더 침습적인 술식을 고르고, 일부는 거절합니다.</li>
+        </ul>
+      </section>
+
+      <section id="lf2">
+        <h2>Le Fort II</h2>
+        <ul>
+          <li>연자도 거의 하지 않는 술식입니다.</li>
+          <li>적응증: 관골은 정상(또는 약간 큼), 코와 상악 치조돌기가 덜 자란 경우. 관골을 고정점으로 보존합니다.</li>
+        </ul>
+      </section>
+
+      <section id="psi">
+        <h2>PSI와 의료 윤리</h2>
+        <ul>
+          <li>PSI(patient-specific implants): 화면에서 가상으로 수술을 계획하고 <b>절단 가이드와 맞춤 플레이트</b>를 미리 만들어 씁니다.</li>
+          <li>연자는 악교정수술에는 쓰지 않고, <b>턱관절 전체 재건</b> 때 씁니다.</li>
+          <li>비용은 크고, 정확도 향상은 약 10%(1cm 이동이면 약 1mm)입니다. 그 정도는 <b>술후 교정으로 보정</b>됩니다.</li>
+        </ul>
+        <h3>뼈를 옮긴 만큼 연조직이 따라오는 비율</h3>
+        <div class="pct"><span>하악</span><span class="bar"><span style="width:90%"></span></span><span>약 90%</span></div>
+        <div class="pct"><span>중안면</span><span class="bar range"><span style="width:100%"></span></span><span>40~60%</span></div>
+        <p style="font-size:15px;color:var(--muted);margin:6px 0 0">뼈를 정밀하게 옮겨도 얼굴 결과가 그만큼 정밀해지지는 않는다는 근거로 들었습니다.</p>
+        <h3>윤리 원칙으로 본 PSI</h3>
+        <ul>
+          <li><b>정의</b>: 효과가 작은 데 큰돈을 쓰면 다른 환자에게 갈 몫이 줄어듭니다.</li>
+          <li><b>해악 금지</b>: 가이드에 의존하면 외과의의 술기가 퇴화해 장차 환자에게 위험할 수 있습니다.</li>
+          <li><b>선행</b>: 환자에게 실제로 이득인지 문헌에서도 결론이 나지 않았습니다.</li>
+          <li><b>자율성</b>: 지금은 환자의 의사가 가장 중요합니다. 추가 비용을 환자가 낸다면 반드시 설명하고 동의를 받아야 합니다.</li>
+          <li>PSI 없이 하는 수술을 표준이 아니라고 보는 가이드라인이 생길 수 있다는 점도 우려했습니다.</li>
+          <li><b>연자의 결론</b>: 발전시킬 가치는 있지만 악교정수술에 일상적으로 쓰는 것은 반대, 아주 선택된 환자에게만.</li>
+        </ul>
+      </section>
+
+      <section id="end">
+        <h2>결론: 계획할 때 볼 것</h2>
+        <ul>
+          <li>치열궁, 두개저에 대한 상악과 하악의 3차원 위치</li>
+          <li><b>코 전체</b>. 예전엔 코끝, 윗입술, 상악 앞니의 관계만 봤지만 이제는 얼굴 전체를 평가합니다.</li>
+          <li><b>관골과 안구 위치</b>. 연자는 안구돌출을 놓치고 하안검 교정을 했다가 외반(ectropion)이 생겨 고생했다고 합니다.</li>
+          <li>이마, 중안면, 하악의 관계</li>
+          <li>코만 문제면 코 확대·축소 성형, 하악만이면 BSSO, 턱끝만이면 턱끝 확대·축소 성형 (위 선택표 참고)</li>
+        </ul>
+      </section>
+
+      <section id="terms">
+        <h2>용어 교정표</h2>
+        <p class="sub">음성 인식이 잘못 받아쓴 말과 실제 용어. 주황색은 문맥으로 추정한 것입니다.</p>
+        <div class="scroll"><table id="terms-t"><thead><tr><th>받아쓴 말</th><th>실제 용어</th></tr></thead><tbody></tbody></table></div>
+      </section>
+
+      <section id="check">
+        <h2>원본 확인 필요</h2>
+        <ul>
+          <li>첫 증례 전진량: 13mm·7mm인지 3mm·7mm인지</li>
+          <li>증례 3의 턱 차이와 이동량: 13, 16, 60, 8mm가 섞여 받아써짐 (약 16mm로 추정)</li>
+          <li>"Usagi", "Morsage"로 받아쓴 이름</li>
+          <li>턱끝 성형 결론의 "advancing of the back of the chin"의 뜻</li>
+          <li>Le Fort III 첫 문장의 접근법("Icon … intolerant approach"): bicoronal ± intraoral로 추정</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+{
+const M=[
+  ['중안면 전체','관골 + 코 + 상악 치열궁',['on','on','on','',''],'Le Fort III',''],
+  ['관골 + 치조돌기','가성 큰 코, 가성 안구돌출 (코는 정상)',['on','keep','on','',''],'변형 Le Fort III','코는 제자리'],
+  ['중앙 중안면 + 치조돌기','관골은 정상이거나 약간 큼',['keep','on','on','',''],'Le Fort II','관골이 고정점'],
+  ['상악 치조돌기만','',['','','on','',''],'Le Fort I',''],
+  ['코만','',['','on','','',''],'코 성형','확대 또는 축소'],
+  ['하악만','',['','','','on',''],'BSSO','전진·후퇴·회전'],
+  ['턱끝만','',['','','','','on'],'턱끝 성형술','확대 또는 축소']];
+const R=['관골','코','상악','하악','턱끝'];
+document.getElementById('matrix').innerHTML='<div class="mrow mhead"><span>덜 자랐거나 더 자란 부위</span><span>관골 · 코 · 상악 · 하악 · 턱끝</span><span>술식</span></div>'+
+  M.map(([a,b,r,op,n])=>`<div class="mrow"><div class="cond"><b>${a}</b>${b?`<span>${b}</span>`:''}</div><div class="regions">${r.map((c,i)=>`<span class="rg ${c}" title="${R[i]}">${R[i]}</span>`).join('')}</div><div class="op">${op}${n?`<small>${n}</small>`:''}</div></div>`).join('');
+const T=[
+  ['LIV-4-1, LIFT-4-1, L4-1, level 1','Le Fort I',0],['LIFT-4-2, L4-2','Le Fort II',0],['LIFT-4-3, L4-3, level 3','Le Fort III',0],
+  ['ISSO, ESSO','BSSO (양측 하악지 시상분할골절단술)',0],['Opweg-Eser, Oppig-Eser','Obwegeser',0],['art bars','arch bars',0],
+  ['mini blade, microblades','miniplate, microplate',0],['depupillar line','interpupillary line (동공간선)',0],['mandibular nerve','inferior alveolar nerve (하치조신경)',1],
+  ['segmental intubation','submental intubation (턱밑 삽관)',0],['mid-facially clubbing, mid-phase declubbing','midfacial degloving',0],['zygomatic arc','zygomatic arch (관골궁)',0],
+  ['biconal incision','bicoronal incision',0],['pan tomography','파노라마 / 단층촬영',0],['bala area','molar area (구치부)',1],
+  ['intramascular, endomaxillary, axillary osteotomy','pterygomaxillary / maxillary osteotomy',1],['lacrimal position, groove','lacrimal fossa (누낭와)',0],
+  ['level of view','lateral view (측면)',0],['arc of beauty','ogee curve',0],['flick from above','view from above',0],
+  ['vertical hardware','virtual (software) planning',0],['personal surgical implants, PSR','patient-specific implants (PSI)',0],
+  ['maleficence','non-maleficence (해악 금지)',0],['big nose profile','pseudo-big nose profile',0],['mandle','mandible',0]];
+document.querySelector('#terms-t tbody').innerHTML=T.map(([h,c,g])=>`<tr><td class="heard">${h}</td><td class="${g?'guess':''}">${c}${g?' (추정)':''}</td></tr>`).join('');
+}
+</script>
