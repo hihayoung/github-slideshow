@@ -80,8 +80,18 @@ jobs:
           shoot() {  # device-udid file-name launch-args...
             local udid=$1 name=$2; shift 2
             xcrun simctl launch --terminate-running-process "$udid" com.example.htmlpocket "$@"
-            sleep 9
-            xcrun simctl io "$udid" screenshot "shots/$name.png"
+            # Wait until the screen stops changing (launch animation and page
+            # load finished): two identical shots 4 s apart, at least 12 s in.
+            sleep 12
+            xcrun simctl io "$udid" screenshot /tmp/prev.png >/dev/null
+            for i in $(seq 1 20); do
+              sleep 4
+              xcrun simctl io "$udid" screenshot /tmp/cur.png >/dev/null
+              if cmp -s /tmp/prev.png /tmp/cur.png; then echo "$name steady after $((12 + 4*i)) s"; break; fi
+              mv /tmp/cur.png /tmp/prev.png
+            done
+            [ -f /tmp/cur.png ] || mv /tmp/prev.png /tmp/cur.png   # never steadied: keep the last one
+            mv /tmp/cur.png "shots/$name.png"
           }
           for kind in iphone ipad; do
             if [ $kind = iphone ]; then UDID=$(pick "Pro Max" iPhone); else UDID=$(pick "iPad Pro 13" iPad); fi
