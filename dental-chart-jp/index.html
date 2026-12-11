@@ -226,13 +226,33 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
 }
 @media (max-width:820px){ .layout{grid-template-columns:minmax(0,1fr)} }
 @media (prefers-reduced-motion:reduce){ .toast{transition:none} }
+.modes{display:inline-flex;border:1px solid var(--rule);border-radius:var(--r);overflow:hidden}
+.modes button{border:0;background:var(--surface);padding:8px 14px;font-size:14.5px;color:var(--muted)}
+.modes button+button{border-left:1px solid var(--rule)}
+.modes button[aria-pressed="true"]{background:var(--accent);color:var(--surface);font-weight:600}
+.lec-src{width:100%;min-height:260px;resize:vertical;border:1px solid var(--rule);border-radius:var(--r);padding:10px 12px;font-size:15.5px;line-height:1.75;background:var(--surface)}
+.lec-part{border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:16px}
+.lec-part-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.lec-part-h b{font-size:16.5px}
+.lec-part h4{margin:16px 0 6px;font-size:16px;color:var(--accent)}
+.lec-part ul{margin:0;padding-left:20px;line-height:1.75;font-size:15.5px}
+.lec-part li{margin:2px 0}
+.lec-part li ul{margin-top:2px}
+.lec-fix{width:100%;border-collapse:collapse;font-size:14.5px;margin:4px 0 4px}
+.lec-fix th,.lec-fix td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+.lec-fix th{background:var(--sunk);font-weight:500;color:var(--muted);font-size:13.5px}
+.lec-fix td:first-child{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--stamp)}
+.lec-fix td.unsure{color:var(--warn)}
+.lec-raw{margin-top:10px}
+.lec-raw summary{cursor:pointer;color:var(--muted);font-size:14px}
+.lec-raw p{white-space:pre-wrap;font-size:14px;color:var(--muted);line-height:1.7;margin:8px 0 0}
 </style>
 
 <header class="top"><div class="in">
-  <div class="brand"><h1>歯科カルテ整理帳</h1><p>메모를 적으면 2号紙 · 1号紙 · 処方箋 · 患者説明으로 정리합니다</p></div>
-  <div class="top-actions"><button class="btn" data-act="toggle-data" id="btn-data">데이터 내보내기 / 불러오기</button></div>
+  <div class="brand"><h1>歯科カルテ整理帳</h1><p id="brand-sub">메모를 적으면 2号紙 · 1号紙 · 処方箋 · 患者説明으로 정리합니다</p></div>
+  <div class="top-actions"><span class="modes" role="group" aria-label="모드"><button data-act="mode" data-m="clinic" aria-pressed="true">진료 기록</button><button data-act="mode" data-m="lecture" aria-pressed="false">강의 노트</button></span><button class="btn" data-act="toggle-data" id="btn-data">데이터 내보내기 / 불러오기</button></div>
 </div></header>
-<div class="notice"><div>프로토타입입니다. 정리는 이 브라우저 안에서 이루어지고, AI로 정리할 때(녹음을 멈출 때 포함)만 메모·녹음 내용이 Claude로 보내집니다. 실제 환자 정보는 넣지 말고 가상 증례로 써 보세요. 정리 결과, 특히 처방 내용은 반드시 직접 확인하세요.</div></div>
+<div class="notice"><div>프로토타입입니다. 정리는 이 브라우저 안에서 이루어지고, AI로 정리할 때(녹음을 멈출 때 포함)만 메모·녹음·강의 원문이 Claude로 보내집니다. 실제 환자 정보는 넣지 말고 가상 증례로 써 보세요. 정리 결과, 특히 처방 내용은 반드시 직접 확인하세요.</div></div>
 
 <section class="datapanel" id="datapanel" hidden>
   <div class="panel">
@@ -248,7 +268,7 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
   </div>
 </section>
 
-<main class="layout">
+<main class="layout" id="clinic">
   <aside class="panel patients">
     <div class="panel-h"><h2>환자</h2></div>
     <div class="plist" id="plist"></div>
@@ -335,6 +355,40 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
     <div class="panel-b" id="out"></div>
   </section>
 </main>
+<main class="layout lec" id="lecture" hidden>
+  <aside class="panel patients">
+    <div class="panel-h"><h2>강의 노트</h2></div>
+    <div class="plist" id="lec-list"></div>
+    <div class="addp"><input id="lec-new" placeholder="새 강의 제목" aria-label="새 강의 제목"><button class="btn small" data-act="lec-add">추가</button></div>
+  </aside>
+
+  <section class="panel">
+    <div class="panel-h"><h2>녹음 · 원문</h2><span class="dim" style="font-size:13.5px">영어 · 일본어 · 한국어 · 독일어 강의</span></div>
+    <div class="panel-b">
+      <div class="memo-head"><div class="who" id="lec-who"></div></div>
+      <div class="rec">
+        <button class="btn rec-btn" id="lec-mic" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span id="lec-mic-label">녹음 시작</span></button>
+        <select id="lec-lang" aria-label="강의 언어"><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="de">Deutsch</option></select>
+        <span class="dim">강의를 들으며 받아쓰고, 멈추면 AI가 용어를 바로잡아 노트로 정리합니다.</span>
+      </div>
+      <textarea class="lec-src" id="lec-src" spellcheck="false" aria-label="강의 원문" placeholder="녹음하면 여기에 받아쓴 글이 쌓입니다. 다른 곳에서 받아쓴 글을 붙여 넣어도 됩니다."></textarea>
+      <p class="partial" id="lec-partial" hidden></p>
+      <div class="memo-actions">
+        <button class="btn primary" data-act="lec-run" id="lec-run">파트로 추가하고 정리</button>
+        <button class="btn" data-act="lec-src-clear">원문 지우기</button>
+        <span class="hint">파트별로 이어서 정리됩니다</span>
+      </div>
+      <p class="ai-note" id="lec-ai-note">정리할 때 원문이 Claude로 보내집니다. 환자 이름이 나오는 강의라면 지우고 넣어 주세요.</p>
+      <div class="osvoice" id="lec-status" hidden></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-h"><h2>정리된 노트</h2><span class="row" style="margin:0"><button class="btn small" data-act="lec-copy">전체 복사</button></span></div>
+    <div class="panel-b" id="lec-out"></div>
+  </section>
+</main>
+
 <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="사진 보기"><div class="lb-bar"><span id="lb-cap"></span><button class="btn small" data-act="lb-close">닫기</button></div><img id="lb-img" alt=""></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -1047,8 +1101,10 @@ function setMic(s){
   else $('michelp').hidden=true;
   $('btn-mic').setAttribute('aria-pressed',on);
   $('mic-label').textContent=s==='starting'?'준비 중…':s==='listening'?'녹음 중 · 누르면 멈춤':s==='finishing'?'마무리 중…':'녹음 시작';
-  if(on)$('recbox').hidden=false;
-  $('mic-lang').disabled=on;
+  if(on&&mode==='clinic')$('recbox').hidden=false;
+  $('mic-lang').disabled=on;$('lec-lang').disabled=on;
+  $('lec-mic').setAttribute('aria-pressed',on);$('lec-mic-label').textContent=$('mic-label').textContent;
+  if(!on)$('lec-partial').hidden=true;
   if(!on)$('partial').hidden=true;
 }
 function showOsVoice(){$('osvoice').hidden=false;$('memo').focus()}
@@ -1063,7 +1119,7 @@ function micClick(){
   if(micState==='listening'||micState==='starting'){micCancel();return}
   if(micState!=='idle')return;
   setMic('starting');
-  dict.start({language:$('mic-lang').value}).catch(e=>{
+  dict.start({language:mode==='lecture'?$('lec-lang').value:$('mic-lang').value}).catch(e=>{
     const c=e&&e.code;
     if(c==='not_granted'||c==='unavailable'){showOsVoice()}
     else if(c&&c!=='stopped'&&c!=='dismissed')toast(MIC_ERR[c]||MIC_ERR.upstream_error);
@@ -1075,20 +1131,162 @@ try{const l=localStorage.getItem(LS+'.miclang');if(l)$('mic-lang').value=l}catch
 $('mic-lang').addEventListener('change',()=>{try{localStorage.setItem(LS+'.miclang',$('mic-lang').value)}catch(_){}});
 (async()=>{try{
   const d=await window.claude?.use?.('dictation');if(!d)return;dict=d;
-  d.onPartial(({text})=>{const el=$('partial');el.textContent=text;el.hidden=!text});
-  d.onFinal(({text})=>{$('partial').hidden=true;appendRec(text)});
+  d.onPartial(({text})=>{const el=$(mode==='lecture'?'lec-partial':'partial');el.textContent=text;el.hidden=!text});
+  d.onFinal(({text})=>{$('partial').hidden=true;$('lec-partial').hidden=true;if(mode==='lecture')lecAppend(text);else appendRec(text)});
   d.onState(({state,reason})=>{
     setMic(state);
     if(state==='idle'&&reason){
       if(reason==='not_granted'||reason==='unavailable')showOsVoice();
       else if(MIC_ERR[reason])toast(MIC_ERR[reason]);
       if(['stopped','viewer_stopped','time_limit'].includes(reason))setTimeout(()=>{
+        if(mode==='lecture'){if($('lec-src').value.trim())lecAddPart();return}
         if(!$('rec-text').value.trim()){$('recbox').hidden=true;return}
         if(sampleFn)runAi();else toast('이 화면에서는 AI 정리를 쓸 수 없어요. 녹음 내용을 메모에 그대로 넣을 수 있습니다');
       },400);
     }
   });
 }catch(_){}})();
+
+/* ---------- lecture notes mode ---------- */
+let mode='clinic';
+try{if(localStorage.getItem(LS+'.mode')==='lecture')mode='lecture'}catch(_){}
+function lecSample(){
+  const fix=(h,c,u)=>({heard:h,correct:c,unsure:!!u});
+  return {id:uid(),title:'악교정수술 강의 (Le Fort I · III · BSSO)',created:today(),src:'',parts:[
+  {id:uid(),at:today(),raw:'',res:{
+    corrections:[fix('LIV-4-1 osteotomy','Le Fort I osteotomy'),fix('ISSO','BSSO (양측 하악지 시상분할골절단술)'),fix('Opweg-Eser','Obwegeser'),fix('art bars','arch bars'),fix('mini blade / microblades','miniplate / microplates'),fix('depupillar line','interpupillary line (동공간선)'),fix('mandibular nerve','inferior alveolar nerve (하치조신경)',1)],
+    sections:[
+      {heading:'증례: 진단 (젊은 여성)',points:['상악: 중안면 수직 과성장, 치조돌기 전후방 과성장 → 전돌','하악: 열성장, 정중선 좌측 편위, 턱끝뼈 열성장','턱끝 정중선 우측으로 4mm, 전진량 약 13mm·7mm (**3mm·7mm일 수 있음, 원본 확인**)','진단은 세팔로 계측 없이 X-ray, 석고 모형, 임상 진찰로 계획']},
+      {heading:'수술 계획',points:['1차: **Le Fort I** (수직 단축·상악동으로 impaction, 전돌 감소) + **BSSO** (하악 전진, 우측 회전)','2차 (하악 판 제거 시): **genioplasty** — 높이 감소·전진, 현재는 microplate 1~2개 남겨 둠']},
+      {heading:'Le Fort I 술식 요점',points:['연필로 절개선·회전 확인용 기준선 표시','걸리는 뼈만 제거, 상악동 전벽을 겹쳐 골치유 유도','과두 positioning plate는 1회 사용 후 중단 (시간 대비 효과 불확실)','Obwegeser 오스테오톰 후방 분리는 거의 생략 — **상악동맥 손상 위험**','down-fracture 후 교합평면을 **동공간선과 평행**하게, 정중선 확인','**1.5mm microplate** 고정, 제거하지 않음','분절 골절단은 요즘 거의 불필요']},
+      {heading:'BSSO 술식 요점',points:['내측 피질골과 외측 골절단선 연결, **하치조신경은 치아 쪽 골편에** 남김','골편 3개 → 전진·후퇴·회전 가능','**1cm 넘게 이동하면 근육 긴장으로 어려움**','**2.0mm plate** 고정, 보통 제거','악간고정: arch bar → 교정 장치 또는 IMF 스크루','음압 배액관으로 혈종·부종 감소']}],
+    uncertain:['전진량 숫자(13mm/3mm)']}},
+  {id:uid(),at:today(),raw:'',res:{
+    corrections:[fix('level 1 / level 3 osteotomy','Le Fort I / Le Fort III'),fix('segmental intubation','submental intubation'),fix('mid-facially clubbing / declubbing','midfacial degloving'),fix('zygomatic arc','zygomatic arch'),fix('pan tomography','파노라마 / 단층촬영'),fix('bala area','molar area',1),fix('intramascular / endomaxillary osteotomy','pterygomaxillary separation',1),fix('Usagi, Morsage','알아듣기 어려움',1)],
+    sections:[
+      {heading:'Le Fort III: 마취·접근',points:['**턱밑 삽관**: 코 부위를 자르므로 비강 삽관 불가, 교합 확인이 필요해 구강 삽관 불가','구강 삽관 후 턱밑 절개로 관을 피부 밑으로 빼냄 → 얼굴 전체 시야 확보','bicoronal 접근, 하악 후퇴 BSSO 병행 많음','연조직이 강해 골편 이동에 큰 힘 필요']},
+      {heading:'증례 1 (여성, 술후 2~3주까지만 추적)',points:['안와상신경: foramen이면 끌로 빼내고 notch면 들어 올림','양측 관골궁·상악 후방·비중격 절단 → 중안면 전체 이동','**안와 아래 골절단은 시야 없이 촉감으로**','약 5mm 전진, 틈은 **두개골 이식골**로 채움','1.5mm 판 고정 (제거 어려운 부위라 작은 판이 유리)']},
+      {heading:'증례 2 (남성)',points:['가성 안구돌출 해소, 관골 위치 개선 → 안구를 뼈가 지지']},
+      {heading:'변형 Le Fort III',points:['Le Fort I보다 훨씬 침습적 → 적응증 신중히','적응증: 관골 복합체 + 상악 치조돌기 열성장 → **가성 큰 코**, **가성 안구돌출**','목표: 코 위치는 보존, 관골 복합체와 치조돌기만 전진','접근: midfacial degloving, 턱밑 삽관, BSSO 후퇴 병행 많음','골절단선: 관골궁 → 외측 안와벽 → 안와 바닥(안와하신경 내측) → Le Fort I 높이 → 비중격','비교: 밀라노 의사의 butterfly osteotomy (안와까지 전진, 연자는 사용 안 함)']}],
+    uncertain:['"Usagi" 술식의 실제 이름','녹음이 degloving 절개 설명 중에 끊김']}},
+  {id:uid(),at:today(),raw:'',res:{
+    corrections:[fix('LIFT-4-1 / 4-2 / 4-3','Le Fort I / II / III'),fix('ESSO','BSSO'),fix('level of view','lateral view'),fix('arc of beauty','ogee curve'),fix('13mm, 60mm, 16mm, 8mm','차이 약 16mm로 추정',1)],
+    sections:[
+      {heading:'변형 Le Fort III 증례',points:['증례 1: + 코 확대(**하악 채취골**) + BSSO, 하악 miniplate·상악 microplate','증례 2: 코 확대 없음(전형적 적응증), 관골 전진으로 가성 안구돌출 완전 해소','증례 3: + Le Fort I 추가, 턱끝 교정은 환자 거부. 18~19년간 고개 숙여 변형을 가리던 환자','증례 3 단계: 변형 Le Fort III로 8~9mm 전진 → Le Fort I로 나머지 → 하악 후퇴는 최소','하악 후퇴 최소화 이유: 구강 용적 감소 → **코골이·수면무호흡**, 혀 압력으로 **재발**','하악 판만 제거, 중안면 판은 유지']},
+      {heading:'다른 술식과 비교',points:['Le Fort I 단독(독일 외과의 증례): 하안검-중안면 경계에 고랑, 관골 부위가 더 꺼져 보임','high Le Fort I 논문: 관골 부위 그대로라 ogee curve 회복 안 됨','결과는 변형 Le Fort III가 낫지만 **침습도가 훨씬 큼**']},
+      {heading:'환자 상담 원칙',points:['적응증이 있으면 반드시 제안, 결정은 환자가','장단점 설명하며 여러 번 면담, **반년 이상** 걸리기도','수술은 평생 한 번으로 끝나야 하므로 신뢰가 중요']},
+      {heading:'Le Fort II (시작 부분)',points:['거의 하지 않는 술식','적응증: 관골 위치 정상, 코와 상악 치조돌기 열성장','관골을 고정점으로 보존 — 녹음 끊김']}],
+    uncertain:['증례 3의 이동량 숫자']}}
+  ]};
+}
+if(!Array.isArray(state.notes)){state.notes=[lecSample()];state.lecCur=state.notes[0].id;persist()}
+const lecCur=()=>(state.notes||(state.notes=[])).find(n=>n.id===state.lecCur)||state.notes[0]||null;
+let lecPending=null,lecBusy=null;
+const md2=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+function setMode(m){
+  mode=m;try{localStorage.setItem(LS+'.mode',m)}catch(_){}
+  $('clinic').hidden=m!=='clinic';$('lecture').hidden=m!=='lecture';
+  document.querySelectorAll('[data-act="mode"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  $('brand-sub').textContent=m==='clinic'?'메모를 적으면 2号紙 · 1号紙 · 処方箋 · 患者説明으로 정리합니다':'강의를 녹음하면 용어를 바로잡아 노트로 정리합니다';
+  if(m==='lecture')renderLec();
+}
+function renderLec(){
+  if(!Array.isArray(state.notes))state.notes=[];
+  const n=lecCur();
+  $('lec-list').innerHTML=state.notes.map(x=>`<button class="pbtn" data-act="lec-pick" data-id="${x.id}" aria-current="${n&&x.id===n.id}"><span class="nm" style="font-family:var(--f-ui)">${esc(x.title)}</span><span class="meta">${esc(x.created)} · 파트 ${x.parts.length}</span></button>`).join('')||'<p class="dim" style="padding:8px">강의 노트를 추가하세요</p>';
+  if(!n){$('lec-who').textContent='';$('lec-out').innerHTML='<div class="empty">왼쪽에서 강의 노트를 추가하세요.</div>';return}
+  $('lec-who').innerHTML=`<span style="font-family:var(--f-ui)">${esc(n.title)}</span> <button class="btn small ghost" data-act="lec-del">${lecPending==='n'+n.id?'정말 삭제':'노트 삭제'}</button>`;
+  if($('lec-src').value!==(n.src||''))$('lec-src').value=n.src||'';
+  $('lec-out').innerHTML=n.parts.length?n.parts.map((p,i)=>lecPartHTML(p,i)).join(''):'<div class="empty">녹음하거나 원문을 붙여 넣고 "파트로 추가하고 정리"를 누르세요.<br>긴 강의는 여러 파트로 나눠 넣어도 앞 파트에 이어서 정리됩니다.</div>';
+}
+function lecPartHTML(p,i){
+  const r=p.res;let body='';
+  if(lecBusy===p.id)body='<p class="dim">정리 중… (보통 20~60초)</p><div class="row"><button class="btn small" data-act="lec-stop">중지</button></div>';
+  else if(!r)body=`<p class="dim">${esc(p.err||'아직 정리하지 않았습니다.')}</p><div class="row"><button class="btn small primary" data-act="lec-redo" data-id="${p.id}">정리하기</button></div>`;
+  else{
+    if(r.corrections.length)body+=`<h4>용어 교정</h4><table class="lec-fix"><tr><th>받아쓴 말</th><th>실제 용어</th></tr>${r.corrections.map(c=>`<tr><td>${esc(c.heard)}</td><td class="${c.unsure?'unsure':''}">${esc(c.correct)}${c.unsure?' (추정)':''}</td></tr>`).join('')}</table>`;
+    body+=r.sections.map(s=>`<h4>${esc(s.heading)}</h4><ul>${s.points.map(x=>`<li>${md2(x)}</li>`).join('')}</ul>`).join('');
+    if(r.uncertain.length)body+=`<h4>원본 확인 필요</h4><ul class="warns">${r.uncertain.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  }
+  const raw=p.raw?`<details class="lec-raw"><summary>원문 보기 (${p.raw.length.toLocaleString()}자)</summary><p>${esc(p.raw)}</p></details>`:'';
+  const acts=lecBusy===p.id?'':`${r&&p.raw?`<button class="btn small ghost" data-act="lec-redo" data-id="${p.id}">다시 정리</button>`:''}<button class="btn small ghost" data-act="lec-pdel" data-id="${p.id}">${lecPending==='p'+p.id?'정말 삭제':'삭제'}</button>`;
+  return `<article class="lec-part"><div class="lec-part-h"><b>파트 ${i+1}</b><span class="row" style="margin:0">${acts}</span></div>${body}${raw}</article>`;
+}
+function lecPrompt(n,p){
+  const prev=n.parts.filter(x=>x.res&&x!==p);
+  const ctx=prev.length?`\n参考 — これまでのパートの見出しと用語:\n${prev.map(x=>x.res.sections.map(s=>s.heading).join(' / ')).join('\n')}\n${[...new Set(prev.flatMap(x=>x.res.corrections.map(c=>c.heard+' → '+c.correct)))].slice(0,40).join('; ')}\n`:'';
+  return `あなたは歯科・口腔外科の講義ノートを作るアシスタントです。
+次は講義の音声認識テキスト（一部）です。誤変換が多く含まれます。韓国語で、歯科医師が後で読み返す講義ノートにまとめてください。
+
+ルール:
+- 誤変換された専門用語（術式名、人名、解剖名、器具名）を文脈から正しい用語に直し、corrections に {"heard":"認識された語","correct":"正しい用語（必要なら韓国語の説明を括弧で）","unsure":確信がなければ true} として並べる。
+- sections は内容の流れに沿った見出しと要点。要点は短い韓国語の文で、専門用語は英語のまま残してよい。重要な数値・注意点・講師の推奨は **太字** にする。
+- 講義にない内容を補わない。数値が聞き取れず矛盾するときは推測せず uncertain に書く。
+- 途中で切れている場合は最後の要点にそう書く。
+- 患者の氏名など個人を特定する情報は書かない。
+${ctx}
+タイトル: ${n.title}
+
+JSON だけで返答: {"corrections":[...],"sections":[{"heading":"...","points":["..."]}],"uncertain":["..."]}
+
+講義テキスト:
+<<<
+${p.raw.slice(0,60000)}
+>>>`;
+}
+let lecCtl=null;
+async function lecOrganize(p){
+  const n=lecCur();if(!n||!p)return;
+  if(!sampleFn){p.err='이 화면에서는 AI 정리를 쓸 수 없습니다. claude.ai 웹(Chrome)이나 데스크톱 앱에서 열면 정리됩니다. 원문은 저장해 두었습니다.';persist();renderLec();return}
+  if(lecBusy)return;
+  lecBusy=p.id;lecCtl=new AbortController();p.err='';renderLec();
+  try{
+    const r=await sampleFn.json(lecPrompt(n,p),{signal:lecCtl.signal});
+    if(!r||!Array.isArray(r.sections))throw{code:'invalid_json'};
+    const S=x=>String(x??'').trim();
+    p.res={corrections:(Array.isArray(r.corrections)?r.corrections:[]).filter(c=>c&&c.heard&&c.correct).map(c=>({heard:S(c.heard),correct:S(c.correct),unsure:!!c.unsure})).slice(0,40),
+      sections:r.sections.filter(s=>s&&s.heading).map(s=>({heading:S(s.heading),points:(Array.isArray(s.points)?s.points:[]).map(S).filter(Boolean)})).slice(0,30),
+      uncertain:(Array.isArray(r.uncertain)?r.uncertain:[]).map(S).filter(Boolean).slice(0,20)};
+    if(!p.res.sections.length)throw{code:'invalid_json'};
+    toast('정리했습니다');
+  }catch(e){
+    p.err=e&&e.code==='cancelled'?'정리를 중지했습니다.':(AI_ERR[e&&e.code]||'연결 문제로 정리하지 못했습니다. 다시 눌러 주세요.');
+  }finally{lecBusy=null;lecCtl=null;persist();renderLec()}
+}
+function lecAddPart(){
+  const n=lecCur();const t=$('lec-src').value.trim();
+  if(!n){toast('먼저 강의 노트를 추가하세요');return}
+  if(!t){toast('녹음하거나 원문을 붙여 넣으세요');return}
+  const p={id:uid(),at:today(),raw:t,res:null};n.parts.push(p);n.src='';$('lec-src').value='';persist();renderLec();lecOrganize(p);
+}
+function lecAppend(t){t=t.trim();if(!t)return;const el=$('lec-src');const v=el.value;el.value=v+(v&&!/\s$/.test(v)?' ':'')+t;const n=lecCur();if(n){n.src=el.value;persist()}el.scrollTop=el.scrollHeight}
+$('lec-src').addEventListener('input',()=>{const n=lecCur();if(n){n.src=$('lec-src').value;persist()}});
+function lecMd(n){
+  return `# ${n.title}\n\n`+n.parts.map((p,i)=>{const r=p.res;if(!r)return `## 파트 ${i+1}\n(정리 전)\n`;
+    return `## 파트 ${i+1}\n`+(r.corrections.length?`\n### 용어 교정\n${r.corrections.map(c=>`- ${c.heard} → ${c.correct}${c.unsure?' (추정)':''}`).join('\n')}\n`:'')+r.sections.map(s=>`\n### ${s.heading}\n${s.points.map(x=>'- '+x).join('\n')}\n`).join('')+(r.uncertain.length?`\n### 원본 확인 필요\n${r.uncertain.map(x=>'- '+x).join('\n')}\n`:'')}).join('\n');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='mode'){setMode(b.dataset.m);return}
+  if(!a.startsWith('lec-'))return;
+  if(!['lec-del','lec-pdel'].includes(a))lecPending=null;
+  const n=lecCur();
+  if(a==='lec-pick'){state.lecCur=b.dataset.id;persist();renderLec()}
+  else if(a==='lec-add'){const t=$('lec-new').value.trim()||`강의 ${today()}`;const x={id:uid(),title:t,created:today(),src:'',parts:[]};state.notes.unshift(x);state.lecCur=x.id;$('lec-new').value='';persist();renderLec();$('lec-src').focus()}
+  else if(a==='lec-del'&&n){if(lecPending==='n'+n.id){state.notes=state.notes.filter(x=>x!==n);state.lecCur=state.notes[0]?.id||null;lecPending=null;persist();toast('노트를 삭제했습니다')}else lecPending='n'+n.id;renderLec()}
+  else if(a==='lec-pdel'&&n){const id=b.dataset.id;if(lecPending==='p'+id){n.parts=n.parts.filter(x=>x.id!==id);lecPending=null;persist()}else lecPending='p'+id;renderLec()}
+  else if(a==='lec-run')lecAddPart();
+  else if(a==='lec-redo'&&n)lecOrganize(n.parts.find(x=>x.id===b.dataset.id));
+  else if(a==='lec-stop')lecCtl?.abort();
+  else if(a==='lec-src-clear'){$('lec-src').value='';if(n){n.src='';persist()}}
+  else if(a==='lec-copy'&&n)copyText(lecMd(n));
+  else renderLec();
+});
+$('lec-new').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.querySelector('[data-act="lec-add"]').click()}});
+$('lec-mic').addEventListener('click',micClick);
+try{const l=localStorage.getItem(LS+'.leclang');if(l)$('lec-lang').value=l}catch(_){}
+$('lec-lang').addEventListener('change',()=>{try{localStorage.setItem(LS+'.leclang',$('lec-lang').value)}catch(_){}});
+setMode(mode);
 
 /* ---------- photos (stored in this browser only, IndexedDB) ---------- */
 const PHOTO_KINDS=['デンタル','パノラマ','口腔内','その他'];
