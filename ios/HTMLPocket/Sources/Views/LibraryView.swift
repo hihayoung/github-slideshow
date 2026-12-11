@@ -11,6 +11,8 @@ struct LibraryView: View {
     @State private var showPaste = false
     @State private var renaming: LibraryItem?
     @State private var newName = ""
+    /// Item made in the paste sheet, opened once the sheet has finished closing.
+    @State private var pastedID: UUID?
 
     private var filtered: [LibraryItem] {
         store.items
@@ -117,9 +119,11 @@ struct LibraryView: View {
             }
         }
         #endif
-        .sheet(isPresented: $showPaste) {
+        .sheet(isPresented: $showPaste, onDismiss: {
+            if let id = pastedID { selection = id; pastedID = nil }
+        }) {
             PasteSheet { name, code in
-                if let item = store.addPasted(name: name, code: code) { selection = item.id }
+                pastedID = store.addPasted(name: name, code: code)?.id
             }
         }
         .alert("이름 바꾸기", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {

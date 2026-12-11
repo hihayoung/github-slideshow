@@ -41,6 +41,10 @@ jobs:
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case|error:|failed|passed|Executed" || true
           grep -q "\*\* TEST SUCCEEDED \*\*" test.log
 
+      - name: Show screen at each failed test
+        if: failure()
+        run: awk '/UI HIERARCHY ON FAILURE/{c=220} c&&c--' test.log | head -900
+
       - name: Show errors and warnings
         if: always()
         run: |

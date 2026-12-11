@@ -14,6 +14,12 @@ final class HTMLPocketUITests: XCTestCase {
         app.launch()
     }
 
+    /// Prints the screen's element tree with each failure, so CI logs show what was on screen.
+    override func record(_ issue: XCTIssue) {
+        print("UI HIERARCHY ON FAILURE (\(issue.compactDescription)):\n\(app.debugDescription)")
+        super.record(issue)
+    }
+
     private func open(_ name: String) {
         let row = app.staticTexts[name]
         XCTAssertTrue(row.waitForExistence(timeout: 10), "library row \(name)")
