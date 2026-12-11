@@ -47,7 +47,7 @@ struct LibraryView: View {
                         }
                         .contextMenu {
                             Button { store.toggleFavorite(item) } label: {
-                                Label(item.isFavorite ? "즐겨찾기 해제" : "즐겨찾기", systemImage: "star")
+                                Label(item.isFavorite ? LocalizedStringKey("즐겨찾기 해제") : LocalizedStringKey("즐겨찾기"), systemImage: "star")
                             }
                             Button { newName = item.name; renaming = item } label: {
                                 Label("이름 바꾸기", systemImage: "pencil")
@@ -81,7 +81,7 @@ struct LibraryView: View {
                         ContentUnavailableView.search(text: query)
                     } else {
                         ContentUnavailableView {
-                            Label(favoritesOnly ? "즐겨찾기가 없어요" : "아직 파일이 없어요", systemImage: "doc.richtext")
+                            Label(favoritesOnly ? LocalizedStringKey("즐겨찾기가 없어요") : LocalizedStringKey("아직 파일이 없어요"), systemImage: "doc.richtext")
                         } description: {
                             Text("+ 버튼으로 HTML 파일이나 폴더를 열어 보세요.")
                         }
@@ -190,7 +190,7 @@ struct ItemRow: View {
             item.addedAt.formatted(.relative(presentation: .named)),
             ByteCountFormatter.string(fromByteCount: item.byteSize, countStyle: .file),
         ]
-        if item.kind == .folder { parts.append("페이지 \(item.pagePaths.count)개") }
+        if item.kind == .folder { parts.append(String(localized: "페이지 \(item.pagePaths.count)개")) }
         return parts.joined(separator: " · ")
     }
 }

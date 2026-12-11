@@ -10,7 +10,8 @@ final class HTMLPocketUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-resetLibrary"]
+        // The tests read Korean labels, so run the app in Korean whatever the simulator language.
+        app.launchArguments = ["-resetLibrary", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
         app.launch()
     }
 

@@ -89,26 +89,32 @@ jobs:
             xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 \
               --wifiBars 3 --cellularMode active --cellularBars 4 || true
             xcrun simctl install "$UDID" "$APP"
-            if [ $kind = iphone ]; then
-              shoot "$UDID" iphone-1-library
-              shoot "$UDID" iphone-2-viewer -openItem 오늘
-              shoot "$UDID" iphone-3-folder -openItem portfolio
-              shoot "$UDID" iphone-4-source -openItem 오늘 -showSource YES
-            else
-              shoot "$UDID" ipad-1-viewer -openItem 오늘
-              shoot "$UDID" ipad-2-folder -openItem portfolio
-              shoot "$UDID" ipad-3-source -openItem 오늘 -showSource YES
-            fi
+            for lang in ko en; do
+              if [ $lang = ko ]; then TODO=오늘; else TODO=Today; fi
+              L="-AppleLanguages ($lang) -AppleLocale ${lang}_$( [ $lang = ko ] && echo KR || echo US )"
+              mkdir -p shots/$lang
+              # -resetLibrary on the first shot puts in that language's samples.
+              if [ $kind = iphone ]; then
+                shoot "$UDID" $lang/iphone-1-library $L -resetLibrary
+                shoot "$UDID" $lang/iphone-2-viewer $L -openItem $TODO
+                shoot "$UDID" $lang/iphone-3-folder $L -openItem portfolio
+                shoot "$UDID" $lang/iphone-4-source $L -openItem $TODO -showSource YES
+              else
+                shoot "$UDID" $lang/ipad-1-viewer $L -resetLibrary -openItem $TODO
+                shoot "$UDID" $lang/ipad-2-folder $L -openItem portfolio
+                shoot "$UDID" $lang/ipad-3-source $L -openItem $TODO -showSource YES
+              fi
+            done
             xcrun simctl shutdown "$UDID"
           done
-          for f in shots/*.png; do echo "$f $(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixel/{printf "%s ", $2}')"; done
+          for f in shots/*/*.png; do echo "$f $(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixel/{printf "%s ", $2}')"; done
 
       - name: Print screenshots as base64
         if: success()
         run: |
-          for f in shots/*.png; do
+          for f in shots/*/*.png; do
             sips -s format jpeg -s formatOptions 88 "$f" --out "${f%.png}.jpg" >/dev/null
-            echo "SHOT-BEGIN $(basename "${f%.png}")"
+            echo "SHOT-BEGIN $(basename "$(dirname "$f")")/$(basename "${f%.png}")"
             base64 -i "${f%.png}.jpg" | fold -w 1000
             echo "SHOT-END"
           done

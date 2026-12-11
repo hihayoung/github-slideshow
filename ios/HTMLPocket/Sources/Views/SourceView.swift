@@ -75,7 +75,7 @@ struct SourceView: View {
 
     private var countText: String {
         if query.isEmpty { return "" }
-        return matchLines.isEmpty ? "없음" : "\(current + 1) / \(matchLines.count)줄"
+        return matchLines.isEmpty ? String(localized: "없음") : String(localized: "\(current + 1) / \(matchLines.count)줄")
     }
 
     private func rebuild() {

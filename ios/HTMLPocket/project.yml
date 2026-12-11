@@ -26,6 +26,9 @@ targets:
       properties:
         CFBundleDisplayName: HTML 포켓
         CFBundleDevelopmentRegion: ko
+        CFBundleLocalizations:
+          - ko
+          - en
         ITSAppUsesNonExemptEncryption: false
         LSSupportsOpeningDocumentsInPlace: false
         UILaunchScreen: {}

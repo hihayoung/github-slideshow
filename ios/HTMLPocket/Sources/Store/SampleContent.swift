@@ -2,6 +2,21 @@ import Foundation
 
 /// Example files put in the library on first launch, so the app opens with something to look at.
 enum SampleContent {
+    struct Samples {
+        let todoName: String
+        let todo: String
+        let portfolioName: String
+        let portfolio: [String: String]
+    }
+
+    /// Korean samples when the app runs in Korean, English ones otherwise.
+    static var forCurrentLanguage: Samples {
+        if Bundle.main.preferredLocalizations.first == "ko" {
+            return Samples(todoName: "예시 · 오늘 할 일.html", todo: todo, portfolioName: "예시 · portfolio", portfolio: portfolio)
+        }
+        return Samples(todoName: "Sample · Today's tasks.html", todo: todoEnglish, portfolioName: "Sample · portfolio", portfolio: portfolioEnglish)
+    }
+
     static let todo = """
     <!DOCTYPE html>
     <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>오늘 할 일</title>
@@ -52,5 +67,46 @@ enum SampleContent {
         "img/dots.svg": """
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="4" cy="4" r="1.6" fill="rgba(255,255,255,.35)"/></svg>
         """,
+    ]
+
+    static let todoEnglish = """
+    <!DOCTYPE html>
+    <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Today's tasks</title>
+    <style>
+    body{font-family:-apple-system,system-ui,sans-serif;background:#fff4e6;margin:0;padding:32px 20px;color:#2b1d0e}
+    .card{max-width:420px;margin:auto;background:#fff;border-radius:18px;padding:24px;box-shadow:0 10px 0 #f2c48d}
+    h1{margin:0 0 6px;font-size:28px}p{color:#8a6a45;margin:0 0 16px}
+    ul{padding:0;margin:0 0 16px}li{padding:12px 0;border-bottom:1px dashed #f0d9bb;list-style:none}
+    li.done{text-decoration:line-through;color:#b9a184}
+    .js{margin:16px 0 0;font-size:14px;color:#8a6a45}
+    button{background:#e8590c;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px}
+    </style></head>
+    <body><div class="card"><h1>Today's tasks</h1><p>Tap an item to mark it done. This needs JavaScript.</p>
+    <ul id="list"><li>Sort the shopping list</li><li>Review the design drafts</li><li class="done">30 minutes of exercise</li></ul>
+    <button id="count">Count done</button> <span id="out"></span>
+    <p id="js" class="js">JavaScript is off</p></div>
+    <script>
+    document.getElementById('js').textContent='JavaScript is running';
+    document.getElementById('list').onclick=e=>{if(e.target.tagName==='LI')e.target.classList.toggle('done')};
+    document.getElementById('count').onclick=()=>{document.getElementById('out').textContent=document.querySelectorAll('.done').length+' done'};
+    </script>
+    </body></html>
+    """
+
+    static let portfolioEnglish: [String: String] = [
+        "index.html": """
+        <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portfolio</title><link rel="stylesheet" href="css/style.css"></head>
+        <body><header><img src="img/logo.svg" alt="" width="48"><nav><a href="index.html">Home</a> <a href="about.html">About</a></nav></header>
+        <main><h1>Hi, I'm Sky Kim</h1><p>I design brands and websites. Tap <b>About</b> above to go to another page in the same folder.</p>
+        <div class="grid"><div>Branding</div><div>Web</div><div>Posters</div></div></main></body></html>
+        """,
+        "about.html": """
+        <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>About</title><link rel="stylesheet" href="css/style.css"></head>
+        <body><header><img src="img/logo.svg" alt="" width="48"><nav><a href="index.html">Home</a> <a href="about.html">About</a></nav></header>
+        <main><h1>About</h1><p>A designer in Seoul, six years in. Say hello at hello@example.com</p><p><a href="index.html">← Home</a></p></main></body></html>
+        """,
+        "css/style.css": portfolio["css/style.css"]!,
+        "img/logo.svg": portfolio["img/logo.svg"]!,
+        "img/dots.svg": portfolio["img/dots.svg"]!,
     ]
 }

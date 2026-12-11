@@ -107,7 +107,7 @@ struct ViewerView: View {
                     Label("찾기", systemImage: "magnifyingglass")
                 }
                 Button { jsEnabled.toggle() } label: {
-                    Label(jsEnabled ? "JavaScript 켜짐" : "JavaScript 꺼짐",
+                    Label(jsEnabled ? LocalizedStringKey("JavaScript 켜짐") : LocalizedStringKey("JavaScript 꺼짐"),
                           systemImage: jsEnabled ? "bolt.fill" : "bolt.slash")
                 }
             }

@@ -8,9 +8,9 @@ enum PocketError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .missing: "파일을 찾을 수 없어요."
-        case .noHTML: "HTML 파일이 들어 있지 않아요."
-        case .noSource: "원본 위치를 찾을 수 없어요. 파일을 다시 열어 주세요."
+        case .missing: String(localized: "파일을 찾을 수 없어요.")
+        case .noHTML: String(localized: "HTML 파일이 들어 있지 않아요.")
+        case .noSource: String(localized: "원본 위치를 찾을 수 없어요. 파일을 다시 열어 주세요.")
         }
     }
 }
@@ -93,7 +93,7 @@ final class LibraryStore: ObservableObject {
             do {
                 added.append(try importOne(url))
             } catch {
-                errorMessage = "“\(url.lastPathComponent)” 열기 실패: \(error.localizedDescription)"
+                errorMessage = String(localized: "“\(url.lastPathComponent)” 열기 실패: \(error.localizedDescription)")
             }
         }
         return added
@@ -184,7 +184,7 @@ final class LibraryStore: ObservableObject {
             update(current)
         } catch {
             try? fm.removeItem(at: temp)
-            errorMessage = "원본에서 다시 불러오지 못했어요: \(error.localizedDescription)"
+            errorMessage = String(localized: "원본에서 다시 불러오지 못했어요: \(error.localizedDescription)")
         }
     }
 
@@ -192,12 +192,12 @@ final class LibraryStore: ObservableObject {
     func addPasted(name: String, code: String) -> LibraryItem? {
         var file = name.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "/", with: "-")
-        if file.isEmpty { file = "붙여넣은 코드" }
+        if file.isEmpty { file = String(localized: "붙여넣은 코드") }
         if !Self.isHTML(file) { file += ".html" }
         do {
             return try addItem(name: file, kind: .file, files: [file: code])
         } catch {
-            errorMessage = "저장하지 못했어요: \(error.localizedDescription)"
+            errorMessage = String(localized: "저장하지 못했어요: \(error.localizedDescription)")
             return nil
         }
     }
@@ -242,9 +242,10 @@ final class LibraryStore: ObservableObject {
     // MARK: - Samples and helpers
 
     private func installSamples() {
-        _ = try? addItem(name: "예시 · portfolio", kind: .folder, files: SampleContent.portfolio,
+        let samples = SampleContent.forCurrentLanguage
+        _ = try? addItem(name: samples.portfolioName, kind: .folder, files: samples.portfolio,
                          addedAt: .now.addingTimeInterval(-86_400))
-        _ = try? addItem(name: "예시 · 오늘 할 일.html", kind: .file, files: ["todo.html": SampleContent.todo],
+        _ = try? addItem(name: samples.todoName, kind: .file, files: ["todo.html": samples.todo],
                          favorite: true)
     }
 

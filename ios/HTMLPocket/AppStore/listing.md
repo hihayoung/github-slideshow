@@ -130,10 +130,14 @@ html,viewer,webpage,source,code,offline,website,preview,htm,css,javascript,devel
 
 ## 스크린샷
 
-`screenshots/appstore/` 폴더에 앱스토어 규격 크기로 들어 있습니다. CI가 실제 시뮬레이터에서 찍습니다.
+`screenshots/appstore/ko/`(한국어)와 `screenshots/appstore/en/`(영어)에 앱스토어 규격 크기로 들어 있습니다. CI가 실제 시뮬레이터에서 각 언어로 앱을 실행해 찍습니다.
 
 - iPhone 6.9형 (1320 × 2868): `iphone-1-library`, `iphone-2-viewer`, `iphone-3-folder`, `iphone-4-source`
 - iPad 13형 (2064 × 2752): `ipad-1-viewer`, `ipad-2-folder`, `ipad-3-source`
+
+## 앱 언어
+
+앱 화면은 한국어와 영어를 지원합니다(`Resources/Localizable.xcstrings`). 기기 언어를 따르고, 아이폰 설정 → HTML 포켓 → 언어에서 따로 고를 수도 있습니다. 처음 실행할 때 넣는 예시 파일도 그 언어로 들어갑니다.
 
 ## 개인정보처리방침 주소 만들기
 
