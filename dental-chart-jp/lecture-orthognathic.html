@@ -47,6 +47,8 @@ ul{margin:0;padding-left:22px}
 li{margin:4px 0}
 li ul{margin-top:4px}
 .chk{color:var(--amber);font-weight:500}
+li.gap,.gapp{list-style:none;margin:10px 0 10px -22px;padding:6px 12px;border-left:3px dashed var(--amber);background:var(--amber-soft);color:var(--amber);font-size:14.5px}
+.gapp{margin:14px 0 0}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
@@ -69,7 +71,7 @@ td.guess{color:var(--amber)}
     <h1>악교정수술 강의 노트</h1>
     <p class="lede">얼굴 어느 부위가 덜 자랐거나 더 자랐는지에 따라 술식을 고릅니다. 침습도가 큰 술식일수록 적응증을 신중히 정하고, 환자와 충분히 상의해 <b>평생 한 번으로 끝나는 수술</b>을 목표로 합니다.</p>
     <p class="meta">Le Fort I · II · III, 변형 Le Fort III, BSSO, 턱끝 성형술 · 영어 강의 받아쓰기 5개 파트를 한국어로 정리</p>
-    <span class="note">음성 인식 오류가 많은 원문이라 일부 수치와 이름은 원본 확인이 필요합니다 (맨 아래 목록)</span>
+    <span class="note">녹음 사이에 빠진 구간이 5곳 있고(주황 점선 표시), 음성 인식 오류로 일부 수치와 이름은 원본 확인이 필요합니다</span>
   </div>
 </header>
 
@@ -85,7 +87,7 @@ td.guess{color:var(--amber)}
 <div class="band" style="padding-top:0">
   <div class="wrap body">
     <nav class="toc" aria-label="목차"><b>목차</b>
-      <a href="#plan">진단과 계획</a><a href="#lf1">Le Fort I</a><a href="#bsso">BSSO · 턱끝 성형</a><a href="#lf3">Le Fort III</a><a href="#mlf3">변형 Le Fort III</a><a href="#cases">증례와 비교</a><a href="#talk">환자 상담</a><a href="#lf2">Le Fort II</a><a href="#psi">PSI와 의료 윤리</a><a href="#end">결론: 계획할 때 볼 것</a><a href="#terms">용어 교정표</a><a href="#check">원본 확인 필요</a>
+      <a href="#plan">진단과 계획</a><a href="#lf1">Le Fort I</a><a href="#bsso">BSSO · 턱끝 성형</a><a href="#lf3">Le Fort III</a><a href="#mlf3">변형 Le Fort III</a><a href="#cases">증례와 비교</a><a href="#talk">환자 상담</a><a href="#lf2">Le Fort II</a><a href="#psi">PSI와 의료 윤리</a><a href="#end">결론: 계획할 때 볼 것</a><a href="#gaps">녹음이 빠진 구간</a><a href="#terms">용어 교정표</a><a href="#check">원본 확인 필요</a>
     </nav>
     <main>
       <section id="plan">
@@ -137,6 +139,7 @@ td.guess{color:var(--amber)}
       <section id="lf3">
         <h2>Le Fort III</h2>
         <ul>
+          <li class="gap">녹음 빠짐: 앞 증례(BSSO + Le Fort I) 이야기의 나머지와 Le Fort III의 도입·적응증</li>
           <li><b>턱밑 삽관(submental intubation)</b>을 씁니다.
             <ul><li>비강 삽관은 코 부위를 자르므로 안 되고, 구강 삽관은 교합을 봐야 하므로 안 됩니다.</li>
             <li>구강 삽관 후 턱밑을 조금 절개해 관을 피부 밑으로 빼면 얼굴 전체를 보며 수술할 수 있습니다.</li></ul></li>
@@ -156,13 +159,11 @@ td.guess{color:var(--amber)}
           <li><b>적응증</b>: 관골 복합체와 상악 치조돌기 열성장
             <ul><li><b>가성 큰 코</b>: 코는 정상인데 주변 뼈가 작아 커 보임</li><li><b>가성 안구돌출</b>: 관골이 안구를 받쳐 주지 못함</li></ul></li>
           <li><b>목표</b>: 코는 제자리, 관골 복합체와 치조돌기만 전진</li>
-          <li>Tessier(1960년대 프랑스 외과의)가 확립했습니다. PRS 저널은 그를 첫 심장이식을 한 Barnard에 견줬습니다.</li>
-          <li><b>골절단선</b>: 코 기저부 → 누낭와 뒤쪽 안와 → 안와 바닥(<b>안와하신경 안쪽</b>) → Le Fort I 높이 → 비중격. 관골궁과 외측 안와벽도 자릅니다.</li>
-          <li>접근: midfacial degloving(구치부에서 반대쪽 구치부까지 구강 내 절개 + 비강 내 절개) 또는 bicoronal, 턱밑 삽관.</li>
-          <li><b>bicoronal을 할 때는 반드시 머리를 깎습니다.</b> 시야 때문이기도 하고, 머리 깎기를 거부할 정도면 이만큼 침습적인 수술을 할 만큼 고통이 크지 않다고 보기 때문입니다.</li>
+          <li><b>골절단선</b>: 관골궁 → 외측 안와벽 → 안와 바닥(<b>안와하신경 안쪽</b>) → Le Fort I 높이 → 비중격. 반대쪽도 같게 하고, 상악 후방 분리는 항상 합니다.</li>
+          <li>접근: midfacial degloving(구치부에서 반대쪽 구치부까지 구강 내 절개 + 비강 내 절개), 턱밑 삽관.</li>
           <li>힘을 많이 주면 얇은 뼈가 금이 갈 수 있어 완전히 부러지기 전에 처리합니다.</li>
-          <li>1.5mm microplate를 구부려 고정하고, 틈은 두개골 이식골로 채운 뒤 다듬습니다. 안와 지방이 드러나면 인공 재료로 덮고, 두피는 스테이플로 닫습니다.</li>
           <li>비교: 밀라노 의사의 butterfly osteotomy(안와까지 전진)는 쓰지 않습니다.</li>
+          <li class="gap">녹음 빠짐: degloving 절개를 이어 붙이는 설명부터 수술 사진 설명 앞부분까지</li>
         </ul>
       </section>
 
@@ -172,7 +173,6 @@ td.guess{color:var(--amber)}
           <div class="case"><b>증례 1</b>변형 Le Fort III + 하악 채취골로 코 확대 + BSSO. 하악 miniplate, 상악 microplate. 측모와 미소 개선.</div>
           <div class="case"><b>증례 2</b>코 확대 없는 전형적 적응증. 관골 전체 전진으로 가성 안구돌출 완전 해소.</div>
           <div class="case"><b>증례 3</b>변형 Le Fort III로 8~9mm 전진 후 Le Fort I 추가, 하악 후퇴는 최소. 턱끝 교정은 환자가 거부.</div>
-          <div class="case"><b>증례 4</b>술후 18일 중안면 전진, 술후 교정 필요. <b>18개월 뒤 안정</b>, 교합 양호.</div>
         </div>
         <h3>하악 후퇴를 최소로 하는 이유</h3>
         <ul><li>구강 용적이 줄면 <b>코골이·수면무호흡</b>이 생기거나, 혀가 하악을 밀어 <b>재발</b>할 수 있습니다.</li></ul>
@@ -199,6 +199,15 @@ td.guess{color:var(--amber)}
         <ul>
           <li>연자도 거의 하지 않는 술식입니다.</li>
           <li>적응증: 관골은 정상(또는 약간 큼), 코와 상악 치조돌기가 덜 자란 경우. 관골을 고정점으로 보존합니다.</li>
+          <li class="gap">녹음 빠짐: Le Fort II 설명 중간 (아래는 다음 녹음에서 이어진 내용)</li>
+          <li>하악 후퇴를 함께 하는 경우가 많습니다.</li>
+          <li>Tessier(1960년대 프랑스 외과의)가 소개했습니다. PRS 저널은 그를 첫 심장이식을 한 Barnard에 견줬습니다. 연자는 1990년대 인스브루크에서 그의 강의를 들었습니다.</li>
+          <li><b>골절단선</b>: 코 기저부 → 안와 안쪽(<b>누낭와 뒤쪽</b>) → 안와하 부위(안와하신경 근처, <span class="chk">원문상 안쪽·바깥쪽 불명확</span>) → 아래로. 상악 골절단도 함께 합니다.</li>
+          <li><b>bicoronal을 할 때는 반드시 머리를 깎습니다.</b> 시야 때문이기도 하고, 머리 깎기를 거부할 정도면 이만큼 침습적인 수술을 할 만큼 고통이 크지 않다고 보기 때문입니다.</li>
+          <li>골편 이동에 큰 힘이 필요합니다.</li>
+          <li><b>1.5mm microplate</b>를 구부려 고정부(관골 복합체)와 이동부를 연결합니다.</li>
+          <li>틈은 두개골 이식골로 채우고 고정 후 다듬습니다. 골막이 찢어져 안와 지방이 드러나면 인공 재료로 덮습니다. 두피는 스테이플로 닫습니다.</li>
+          <li>증례: 술후 18일 중안면 전진, 술후 교정 필요. <b>18개월 뒤 안정</b>, 교합 양호.</li>
         </ul>
       </section>
 
@@ -213,6 +222,7 @@ td.guess{color:var(--amber)}
         <div class="pct"><span>하악</span><span class="bar"><span style="width:90%"></span></span><span>약 90%</span></div>
         <div class="pct"><span>중안면</span><span class="bar range"><span style="width:100%"></span></span><span>40~60%</span></div>
         <p style="font-size:15px;color:var(--muted);margin:6px 0 0">뼈를 정밀하게 옮겨도 얼굴 결과가 그만큼 정밀해지지는 않는다는 근거로 들었습니다.</p>
+        <p class="gapp">녹음 빠짐: 연조직 이야기의 결론과 "해악 금지" 설명의 앞부분</p>
         <h3>윤리 원칙으로 본 PSI</h3>
         <ul>
           <li><b>정의</b>: 효과가 작은 데 큰돈을 쓰면 다른 환자에게 갈 몫이 줄어듭니다.</li>
@@ -241,6 +251,20 @@ td.guess{color:var(--amber)}
         <div class="scroll"><table id="terms-t"><thead><tr><th>받아쓴 말</th><th>실제 용어</th></tr></thead><tbody></tbody></table></div>
       </section>
 
+      <section id="gaps">
+        <h2>녹음이 빠진 구간</h2>
+        <p class="sub">받은 다섯 부분은 모두 문장 중간에서 시작하거나 끝났습니다. 빠진 내용은 추측해서 채우지 않았습니다.</p>
+        <div class="scroll"><table>
+          <thead><tr><th>위치</th><th>앞 녹음의 끝</th><th>다음 녹음의 시작</th><th>빠졌을 내용</th></tr></thead>
+          <tbody>
+            <tr><td>강의 시작</td><td>—</td><td>"…plan means wrong in the clinical evaluation"</td><td>도입부, 첫 증례 소개</td></tr>
+            <tr><td>1 → 2</td><td>"…therefore I know some more details"</td><td>"Icon and if necessary…"</td><td>BSSO + Le Fort I 예시 환자 이야기, Le Fort III 도입과 적응증</td></tr>
+            <tr><td>2 → 3</td><td>"…we combine these incisions, and then"</td><td>"The fixed part, the mobilized part"</td><td>변형 Le Fort III 절개와 수술 사진 설명</td></tr>
+            <tr><td>3 → 4</td><td>"…preserve the position of the zygoma for fixing point,"</td><td>"Often it's combined with the setback…"</td><td>Le Fort II 설명 중간</td></tr>
+            <tr><td>4 → 5</td><td>"…cutting guides, and the soft tissue"</td><td>"maleficence. This means this loss of skills…"</td><td>연조직 논점의 결론, 해악 금지 설명 앞부분</td></tr>
+          </tbody></table></div>
+      </section>
+
       <section id="check">
         <h2>원본 확인 필요</h2>
         <ul>
@@ -249,6 +273,7 @@ td.guess{color:var(--amber)}
           <li>"Usagi", "Morsage"로 받아쓴 이름</li>
           <li>턱끝 성형 결론의 "advancing of the back of the chin"의 뜻</li>
           <li>Le Fort III 첫 문장의 접근법("Icon … intolerant approach"): bicoronal ± intraoral로 추정</li>
+          <li>Le Fort II 골절단선이 안와하신경의 안쪽인지 바깥쪽인지</li>
         </ul>
       </section>
     </main>
