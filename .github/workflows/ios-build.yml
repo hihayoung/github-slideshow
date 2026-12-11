@@ -28,6 +28,19 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log
 
+      - name: Run UI tests on iPhone simulator
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          ios=sorted([k for k in d if 'iOS' in k])
+          print(next(x['udid'] for k in reversed(ios) for x in d[k] if x['name'].startswith('iPhone')))")
+          xcodebuild test -project HTMLPocket.xcodeproj -scheme HTMLPocket \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case|error:|failed|passed|Executed" || true
+          grep -q "\*\* TEST SUCCEEDED \*\*" test.log
+
       - name: Show errors and warnings
         if: always()
         run: |

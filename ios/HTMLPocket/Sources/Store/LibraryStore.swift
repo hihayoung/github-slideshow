@@ -29,6 +29,13 @@ final class LibraryStore: ObservableObject {
     init() {
         let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         root = support.appendingPathComponent("Library", isDirectory: true)
+        #if DEBUG
+        // UI tests start from a fresh library with the samples and default settings.
+        if ProcessInfo.processInfo.arguments.contains("-resetLibrary") {
+            try? fm.removeItem(at: root)
+            for key in ["samplesInstalled", "jsEnabled", "zoom"] { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        #endif
         try? fm.createDirectory(at: root, withIntermediateDirectories: true)
         load()
         if items.isEmpty && !UserDefaults.standard.bool(forKey: "samplesInstalled") {

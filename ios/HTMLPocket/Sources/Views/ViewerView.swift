@@ -96,6 +96,7 @@ struct ViewerView: View {
                     Text("\(Int((zoom * 100).rounded()))%").monospacedDigit()
                 }
                 .accessibilityLabel("100%로")
+                .accessibilityValue("\(Int((zoom * 100).rounded()))%")
                 Button { setZoom(zoom + 0.1) } label: {
                     Label("확대", systemImage: "plus.magnifyingglass")
                 }
