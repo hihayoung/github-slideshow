@@ -157,22 +157,28 @@ struct LibraryView: View {
 
 struct ItemRow: View {
     let item: LibraryItem
+    @Environment(\.dynamicTypeSize) private var typeSize
+    // The icon tile grows with the text so the glyph never spills out of it.
+    @ScaledMetric(relativeTo: .title3) private var tile: CGFloat = 40
+
+    /// At accessibility text sizes one line shows almost nothing, so let names wrap.
+    private var lines: Int { typeSize.isAccessibilitySize ? 3 : 1 }
 
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: item.kind == .folder ? "folder.fill" : "doc.richtext.fill")
                 .font(.title3)
                 .foregroundStyle(.tint)
-                .frame(width: 40, height: 40)
+                .frame(width: tile, height: tile)
                 .background(.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name)
                     .font(.body.weight(.semibold))
-                    .lineLimit(1)
+                    .lineLimit(lines)
                 Text(meta)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(lines)
             }
             Spacer(minLength: 0)
             if item.isFavorite {
