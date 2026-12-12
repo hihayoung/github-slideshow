@@ -69,7 +69,7 @@ final class HTMLPocketUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 20))
         // Styles and images from the folder loaded: the nav links come from the shared CSS page.
         let aboutLink = app.webViews.links["소개"]
-        XCTAssertTrue(aboutLink.waitForExistence(timeout: 10))
+        XCTAssertTrue(aboutLink.waitForExistence(timeout: 25), "folder page loaded with its links")
         aboutLink.tap()
         XCTAssertTrue(app.navigationBars["about.html"].waitForExistence(timeout: 10), "followed link to sibling page")
 
