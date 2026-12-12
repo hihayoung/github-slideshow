@@ -4,6 +4,9 @@ on:
   push:
     paths:
       - "ios/**"
+      # Docs and committed screenshots don't change the app, so they don't rebuild it.
+      - "!ios/**/*.md"
+      - "!ios/HTMLPocket/screenshots/**"
       - ".github/workflows/ios-build.yml"
   workflow_dispatch:
 
