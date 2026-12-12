@@ -1,0 +1,166 @@
+import XCTest
+
+/// Presses the app's real buttons in the simulator, starting each test from a fresh
+/// library holding the two samples ("예시 · 오늘 할 일.html" and "예시 · portfolio").
+final class HTMLPocketUITests: XCTestCase {
+    private var app: XCUIApplication!
+    private let todo = "예시 · 오늘 할 일.html"
+    private let portfolio = "예시 · portfolio"
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        // The tests read Korean labels, so run the app in Korean whatever the simulator language.
+        app.launchArguments = ["-resetLibrary", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launch()
+    }
+
+    /// Prints the screen's element tree with each failure, so CI logs show what was on screen.
+    override func record(_ issue: XCTIssue) {
+        print("UI HIERARCHY ON FAILURE (\(issue.compactDescription)):\n\(app.debugDescription)")
+        super.record(issue)
+    }
+
+    /// Taps a library row and waits for the viewer. The CI simulator is slow right after
+    /// launch, so a tap that lands while the list is still settling is tried once more.
+    private func open(_ name: String) {
+        let row = app.staticTexts[name]
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "library row \(name)")
+        let back = app.navigationBars.buttons["라이브러리"]
+        for _ in 0..<2 {
+            row.tap()
+            if back.waitForExistence(timeout: 10) { return }
+        }
+        XCTFail("viewer did not open for \(name)")
+    }
+
+    private func waitWebText(_ text: String, timeout: TimeInterval = 25) -> Bool {
+        app.webViews.staticTexts[text].waitForExistence(timeout: timeout)
+    }
+
+    func testSamplesAreListedAndOpen() {
+        XCTAssertTrue(app.staticTexts[todo].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts[portfolio].exists)
+        open(todo)
+        XCTAssertTrue(waitWebText("오늘 할 일"), "rendered page heading")
+    }
+
+    func testJavaScriptRunsAndCanBeTurnedOff() {
+        open(todo)
+        // The first web view of a run can take a while to start on the CI simulator.
+        XCTAssertTrue(waitWebText("JavaScript가 실행 중이에요", timeout: 45), "page script ran on load")
+        let countButton = app.webViews.buttons["완료 개수 세기"]
+        XCTAssertTrue(countButton.waitForExistence(timeout: 10))
+        // A tap that lands while the web view is still settling can be lost on the slow CI
+        // simulator, so tap once more if needed (the button only writes the count).
+        var counted = false
+        for _ in 0..<2 where !counted {
+            countButton.tap()
+            counted = waitWebText("1개 완료", timeout: 10)
+        }
+        XCTAssertTrue(counted, "button click handled by page script")
+
+        app.buttons["JavaScript 켜짐"].tap()
+        XCTAssertTrue(app.buttons["JavaScript 꺼짐"].waitForExistence(timeout: 5))
+        XCTAssertTrue(waitWebText("JavaScript가 꺼져 있어요"), "page reloaded without running its script")
+    }
+
+    func testFolderLinksAndPageMenu() {
+        open(portfolio)
+        XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 20))
+        // Styles and images from the folder loaded: the nav links come from the shared CSS page.
+        let aboutLink = app.webViews.links["소개"]
+        XCTAssertTrue(aboutLink.waitForExistence(timeout: 25), "folder page loaded with its links")
+        aboutLink.tap()
+        XCTAssertTrue(app.navigationBars["about.html"].waitForExistence(timeout: 10), "followed link to sibling page")
+
+        app.buttons["페이지"].tap()
+        app.buttons["index.html"].tap()
+        XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 10), "page menu switched page")
+    }
+
+    func testZipImportOpensAsFolder() {
+        // Relaunch with the hook that imports a zipped copy of the portfolio sample,
+        // packed inside a "my-site" folder the way Finder zips a folder.
+        app.terminate()
+        app.launchArguments += ["-importSampleZip"]
+        app.launch()
+        open("my-site")
+        XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 20), "entry page found inside the zip's folder")
+        XCTAssertTrue(waitWebText("안녕하세요, 김하늘입니다"), "unpacked page rendered")
+        XCTAssertTrue(app.webViews.links["소개"].waitForExistence(timeout: 25), "sibling links work")
+    }
+
+    func testMarkdownRendersAsPage() {
+        app.terminate()
+        app.launchArguments += ["-addMarkdownSample"]
+        app.launch()
+        open("notes.md")
+        // Headings and table cells only exist as text if the Markdown was turned into HTML.
+        XCTAssertTrue(waitWebText("회의 메모"), "heading rendered")
+        XCTAssertTrue(waitWebText("디자인"), "table rendered")
+        // The source view still shows the Markdown as written.
+        app.segmentedControls.buttons["소스"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "# 회의 메모")).firstMatch
+            .waitForExistence(timeout: 10), "source shows the original Markdown")
+    }
+
+    func testSourceViewAndFind() {
+        open(todo)
+        let source = app.segmentedControls.buttons["소스"]
+        XCTAssertTrue(source.waitForExistence(timeout: 10))
+        source.tap()
+        app.buttons["찾기"].tap()
+        let field = app.textFields["소스에서 찾기"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("getElementById")  // on three separate script lines
+        let count = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '/ ' AND label CONTAINS '줄'")).firstMatch
+        XCTAssertTrue(count.waitForExistence(timeout: 5), "match counter shown")
+        XCTAssertEqual(count.label, "1 / 3줄")
+        app.buttons["다음"].tap()
+        XCTAssertEqual(count.label, "2 / 3줄", "next match")
+    }
+
+    func testZoom() {
+        open(todo)
+        XCTAssertTrue(app.buttons["100%로"].waitForExistence(timeout: 10))
+        app.buttons["확대"].tap()
+        XCTAssertEqual(app.buttons["100%로"].value as? String, "110%")
+        app.buttons["100%로"].tap()
+        XCTAssertEqual(app.buttons["100%로"].value as? String, "100%")
+    }
+
+    func testPasteCodeCreatesFile() {
+        XCTAssertTrue(app.staticTexts[todo].waitForExistence(timeout: 10))
+        app.buttons["추가"].tap()
+        app.buttons["HTML 코드 붙여넣기"].tap()
+        let name = app.textFields["예: 메모.html"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("pasted-test")
+        let editor = app.textViews.firstMatch
+        editor.tap()
+        editor.typeText("<h1>Hello Pocket</h1>")
+        app.buttons["저장"].tap()
+        XCTAssertTrue(waitWebText("Hello Pocket"), "pasted page opens")
+        app.navigationBars.buttons["라이브러리"].tap()
+        XCTAssertTrue(app.staticTexts["pasted-test.html"].waitForExistence(timeout: 5), "listed with .html added")
+    }
+
+    func testFavouriteFilterAndDelete() {
+        open(portfolio)
+        app.navigationBars.buttons["즐겨찾기"].tap()
+        app.navigationBars.buttons["라이브러리"].tap()
+
+        app.segmentedControls.buttons["즐겨찾기"].tap()
+        XCTAssertTrue(app.staticTexts[portfolio].waitForExistence(timeout: 5), "newly starred item in favourites")
+        XCTAssertTrue(app.staticTexts[todo].exists, "sample starred by default")
+
+        app.segmentedControls.buttons["전체"].tap()
+        app.staticTexts[portfolio].swipeLeft()
+        app.buttons["삭제"].tap()
+        XCTAssertFalse(app.staticTexts[portfolio].waitForExistence(timeout: 2), "deleted item gone")
+        XCTAssertTrue(app.staticTexts[todo].exists)
+    }
+}
