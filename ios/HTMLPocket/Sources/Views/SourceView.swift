@@ -11,6 +11,9 @@ struct SourceView: View {
     @State private var lines: [AttributedString] = []
     @State private var matchLines: [Int] = []
     @State private var current = 0
+    // Follow the phone's text-size setting; zoom multiplies on top.
+    @ScaledMetric(relativeTo: .footnote) private var fontSize: CGFloat = 13
+    @ScaledMetric(relativeTo: .footnote) private var numberWidth: CGFloat = 32
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,7 +25,7 @@ struct SourceView: View {
                             HStack(alignment: .firstTextBaseline, spacing: 12) {
                                 Text("\(index + 1)")
                                     .foregroundStyle(.tertiary)
-                                    .frame(minWidth: 32, alignment: .trailing)
+                                    .frame(minWidth: numberWidth, alignment: .trailing)
                                 Text(lines[index])
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
@@ -32,7 +35,7 @@ struct SourceView: View {
                             .id(index)
                         }
                     }
-                    .font(.system(size: 13 * zoom, design: .monospaced))
+                    .font(.system(size: fontSize * zoom, design: .monospaced))
                     .textSelection(.enabled)
                     .padding(.vertical, 8)
                 }
