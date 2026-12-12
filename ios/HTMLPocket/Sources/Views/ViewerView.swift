@@ -36,7 +36,7 @@ struct ViewerView: View {
             } else {
                 WebView(controller: web, fileURL: fileURL, readAccess: store.folder(for: item),
                         jsEnabled: jsEnabled, zoom: zoom) { url in
-                    if let rel = store.relativePath(of: url, in: item), LibraryStore.isHTML(rel) { page = rel }
+                    if let rel = store.relativePath(of: url, in: item), LibraryStore.isPage(rel) { page = rel }
                 }
             }
         }

@@ -4,7 +4,7 @@
 
 ## 기능
 
-- **열기**: `.html` 파일, 폴더, ZIP 파일을 열 수 있습니다. ZIP은 압축을 풀어 폴더처럼 보여 줍니다. 파일 앱에서 고르거나, 아이패드에서 끌어다 놓거나, 다른 앱의 "공유 → 열기"로 열면 됩니다. HTML 코드를 붙여넣어 새 파일로 만들 수도 있습니다.
+- **열기**: `.html`·`.md` 파일, 폴더, ZIP 파일을 열 수 있습니다. ZIP은 압축을 풀어 폴더처럼 보여 주고, Markdown은 읽기 좋은 문서로 바꿔 보여 줍니다. 파일 앱에서 고르거나, 아이패드에서 끌어다 놓거나, 다른 앱의 "공유 → 열기"로 열면 됩니다. HTML 코드를 붙여넣어 새 파일로 만들 수도 있습니다.
 - **폴더**: 폴더 안의 CSS·JS·이미지를 그대로 읽어서 보여주고, 페이지끼리 링크로 이동할 수 있습니다. 페이지 메뉴에서 바로 고를 수도 있습니다.
 - **소스 보기**: 줄 번호와 문법 색상이 있고, 검색하면 찾은 줄로 이동합니다.
 - **미리보기 검색**: iOS 기본 찾기 막대를 씁니다.
@@ -23,7 +23,7 @@
 3. Xcode에서 엽니다. Signing & Capabilities에서 Team을 고르고, 번들 ID(`com.example.htmlpocket`)를 내 것으로 바꿉니다.
 4. 시뮬레이터나 기기를 고르고 ⌘R로 실행합니다.
 
-XcodeGen 없이 하려면 Xcode에서 iOS App(SwiftUI) 프로젝트를 새로 만든 뒤 `Sources`와 `Resources` 폴더를 끌어다 넣으세요. 그다음 `project.yml`의 `info` 항목을 Info 탭에 옮겨 적으면 됩니다. ZIP을 풀 때 쓰는 [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) 패키지(0.9.19, MIT)도 File → Add Package Dependencies로 추가해야 합니다.
+XcodeGen 없이 하려면 Xcode에서 iOS App(SwiftUI) 프로젝트를 새로 만든 뒤 `Sources`와 `Resources` 폴더를 끌어다 넣으세요. 그다음 `project.yml`의 `info` 항목을 Info 탭에 옮겨 적으면 됩니다. ZIP을 풀 때 쓰는 [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) 패키지(0.9.19, MIT)와 Markdown을 바꾸는 [swift-markdown](https://github.com/swiftlang/swift-markdown) 패키지(0.6.0, Apache 2.0)도 File → Add Package Dependencies로 추가해야 합니다.
 
 ## TestFlight에 올리기 (자동)
 

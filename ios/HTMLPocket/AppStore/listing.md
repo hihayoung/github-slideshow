@@ -26,6 +26,7 @@ HTML 포켓은 아이폰과 아이패드에서 내 HTML 파일을 열어 보는 
 
 ■ 파일도, 폴더도 그대로
 • .html 파일 하나를 열거나, 웹사이트 폴더나 ZIP 파일을 통째로 열 수 있어요.
+• Markdown(.md) 파일도 읽기 좋은 문서로 바꿔서 보여 줘요.
 • 폴더 안의 CSS, 이미지, JavaScript를 함께 읽어서 원래 모습대로 보여 줍니다.
 • 페이지 사이의 링크를 누르면 같은 폴더의 다른 페이지로 이동해요.
 
@@ -82,6 +83,7 @@ HTML Pocket opens your own HTML files on iPhone and iPad. No upload, no computer
 
 FILES AND WHOLE FOLDERS
 • Open a single .html file, or a whole website folder or ZIP file.
+• Markdown (.md) files are shown as clean, readable pages.
 • CSS, images and JavaScript in the folder load with the page, so it looks the way it was built.
 • Links between pages take you to the other pages in the folder.
 

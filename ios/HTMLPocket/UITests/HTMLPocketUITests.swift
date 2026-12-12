@@ -90,6 +90,20 @@ final class HTMLPocketUITests: XCTestCase {
         XCTAssertTrue(app.webViews.links["소개"].waitForExistence(timeout: 25), "sibling links work")
     }
 
+    func testMarkdownRendersAsPage() {
+        app.terminate()
+        app.launchArguments += ["-addMarkdownSample"]
+        app.launch()
+        open("notes.md")
+        // Headings and table cells only exist as text if the Markdown was turned into HTML.
+        XCTAssertTrue(waitWebText("회의 메모"), "heading rendered")
+        XCTAssertTrue(waitWebText("디자인"), "table rendered")
+        // The source view still shows the Markdown as written.
+        app.segmentedControls.buttons["소스"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "# 회의 메모")).firstMatch
+            .waitForExistence(timeout: 10), "source shows the original Markdown")
+    }
+
     func testSourceViewAndFind() {
         open(todo)
         let source = app.segmentedControls.buttons["소스"]

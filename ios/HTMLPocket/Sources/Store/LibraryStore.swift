@@ -50,6 +50,18 @@ final class LibraryStore: ObservableObject {
         #if DEBUG
         // UI tests can't drive the Files picker, so this imports a ZIP the way a picked one is.
         if ProcessInfo.processInfo.arguments.contains("-importSampleZip") { importSampleZip() }
+        if ProcessInfo.processInfo.arguments.contains("-addMarkdownSample") {
+            _ = try? addItem(name: "notes.md", kind: .file, files: ["notes.md": """
+                # 회의 메모
+
+                - **결정**: 출시일 확정
+                - 할 일 정리
+
+                | 항목 | 담당 |
+                |---|---|
+                | 디자인 | 하늘 |
+                """])
+        }
         #endif
     }
 
@@ -167,7 +179,7 @@ final class LibraryStore: ObservableObject {
             try unzip(source, to: dest)
             return true
         } else {
-            guard Self.isHTML(source.lastPathComponent) else { throw PocketError.noHTML }
+            guard Self.isPage(source.lastPathComponent) else { throw PocketError.noHTML }
             try fm.createDirectory(at: dest, withIntermediateDirectories: true)
             try fm.copyItem(at: source, to: dest.appendingPathComponent(source.lastPathComponent))
         }
@@ -224,7 +236,7 @@ final class LibraryStore: ObservableObject {
                 let values = try? url.resourceValues(forKeys: Set(keys))
                 guard values?.isRegularFile == true else { continue }
                 size += Int64(values?.fileSize ?? 0)
-                if Self.isHTML(url.lastPathComponent), let rel = relativePath(of: url, in: item) {
+                if Self.isPage(url.lastPathComponent), let rel = relativePath(of: url, in: item) {
                     pages.append(rel)
                 }
             }
@@ -233,7 +245,10 @@ final class LibraryStore: ObservableObject {
 
         pages.sort { ($0.split(separator: "/").count, $0) < ($1.split(separator: "/").count, $1) }
         item.pagePaths = pages
-        item.entryPath = pages.first { ["index.html", "index.htm"].contains($0.lowercased()) } ?? pages[0]
+        // A site's index page first, then a README, then any HTML page, then any page.
+        let preferred = ["index.html", "index.htm", "readme.md", "index.md"]
+        item.entryPath = preferred.lazy.compactMap { name in pages.first { $0.lowercased() == name } }.first
+            ?? pages.first { Self.isHTML($0) } ?? pages[0]
         item.byteSize = size
     }
 
@@ -324,13 +339,20 @@ final class LibraryStore: ObservableObject {
                          favorite: true)
     }
 
-    static func isZip(_ name: String) -> Bool {
+    nonisolated static func isZip(_ name: String) -> Bool {
         (name as NSString).pathExtension.lowercased() == "zip"
     }
 
-    static func isHTML(_ name: String) -> Bool {
+    nonisolated static func isHTML(_ name: String) -> Bool {
         ["html", "htm"].contains((name as NSString).pathExtension.lowercased())
     }
+
+    nonisolated static func isMarkdown(_ name: String) -> Bool {
+        ["md", "markdown"].contains((name as NSString).pathExtension.lowercased())
+    }
+
+    /// Files the viewer shows as pages: HTML, and Markdown rendered to HTML.
+    nonisolated static func isPage(_ name: String) -> Bool { isHTML(name) || isMarkdown(name) }
 
     private func canonicalPath(_ url: URL) -> String {
         url.standardizedFileURL.resolvingSymlinksInPath().path

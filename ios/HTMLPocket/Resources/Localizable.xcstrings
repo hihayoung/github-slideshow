@@ -152,12 +152,12 @@
         }
       }
     },
-    "목록에서 고르거나, HTML 파일·폴더·ZIP을 여기로 끌어다 놓으세요.": {
+    "목록에서 고르거나, HTML·Markdown 파일, 폴더, ZIP을 여기로 끌어다 놓으세요.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick one from the list, or drag an HTML file, folder or ZIP here."
+            "value": "Pick one from the list, or drag an HTML or Markdown file, a folder or a ZIP here."
           }
         }
       }

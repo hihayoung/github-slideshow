@@ -66,7 +66,14 @@ struct WebView: UIViewRepresentable {
         func load(into webView: WKWebView) {
             loadedPath = Self.path(of: parent.fileURL)
             loadedJS = parent.jsEnabled
-            webView.loadFileURL(parent.fileURL, allowingReadAccessTo: parent.readAccess)
+            var target = parent.fileURL
+            // Markdown is rendered to a hidden HTML file beside it, so its relative
+            // images and links resolve as they would for an HTML page there.
+            if LibraryStore.isMarkdown(target.lastPathComponent),
+               let rendered = try? MarkdownPage.render(target) {
+                target = rendered
+            }
+            webView.loadFileURL(target, allowingReadAccessTo: parent.readAccess)
         }
 
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
@@ -81,11 +88,20 @@ struct WebView: UIViewRepresentable {
                 decisionHandler(.cancel, preferences)
                 return
             }
+            // A link to another Markdown file goes through the viewer, which renders it.
+            if let url = action.request.url, url.isFileURL, action.navigationType == .linkActivated,
+               LibraryStore.isMarkdown(url.lastPathComponent) {
+                decisionHandler(.cancel, preferences)
+                parent.onNavigate(url)
+                return
+            }
             decisionHandler(.allow, preferences)
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            guard let url = webView.url, url.isFileURL else { return }
+            guard var url = webView.url, url.isFileURL else { return }
+            // Report a rendered Markdown page as the .md file it came from.
+            if let source = MarkdownPage.sourceURL(forRendered: url) { url = source }
             // Remember the page the user moved to, so SwiftUI doesn't load it a second time.
             loadedPath = Self.path(of: url)
             parent.onNavigate(url)

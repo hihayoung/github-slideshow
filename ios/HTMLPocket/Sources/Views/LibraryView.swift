@@ -100,11 +100,11 @@ struct LibraryView: View {
                 ContentUnavailableView {
                     Label("파일을 골라 주세요", systemImage: "doc.richtext")
                 } description: {
-                    Text("목록에서 고르거나, HTML 파일·폴더·ZIP을 여기로 끌어다 놓으세요.")
+                    Text("목록에서 고르거나, HTML·Markdown 파일, 폴더, ZIP을 여기로 끌어다 놓으세요.")
                 }
             }
         }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.html, .folder, .zip], allowsMultipleSelection: true) { result in
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.html, .markdown, .folder, .zip], allowsMultipleSelection: true) { result in
             switch result {
             case .success(let urls): select(store.importURLs(urls))
             case .failure(let error): store.errorMessage = error.localizedDescription
@@ -166,7 +166,8 @@ struct ItemRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: item.kind == .folder ? "folder.fill" : "doc.richtext.fill")
+            Image(systemName: item.kind == .folder ? "folder.fill"
+                  : LibraryStore.isMarkdown(item.entryPath) ? "doc.text.fill" : "doc.richtext.fill")
                 .font(.title3)
                 .foregroundStyle(.tint)
                 .frame(width: tile, height: tile)
@@ -199,4 +200,9 @@ struct ItemRow: View {
         if item.kind == .folder { parts.append(String(localized: "페이지 \(item.pagePaths.count)개")) }
         return parts.joined(separator: " · ")
     }
+}
+
+extension UTType {
+    /// Declared in Info.plist (UTImportedTypeDeclarations) so .md files can be picked and opened.
+    static let markdown = UTType(importedAs: "net.daringfireball.markdown", conformingTo: .plainText)
 }
