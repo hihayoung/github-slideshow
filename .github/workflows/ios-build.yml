@@ -50,7 +50,11 @@ jobs:
           xcodebuild test -project HTMLPocket.xcodeproj -scheme HTMLPocket \
             -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case|error:|failed|passed|Executed" || true
-          grep -q "\*\* TEST SUCCEEDED \*\*" test.log
+          if ! grep -q "\*\* TEST SUCCEEDED \*\*" test.log; then
+            # Show why, including failures before any test ran (e.g. the simulator didn't start).
+            grep -A15 "Testing failed:" test.log || tail -60 test.log
+            exit 1
+          fi
 
       - name: Show screen at each failed test
         if: failure()
