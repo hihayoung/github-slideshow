@@ -98,6 +98,12 @@ struct WebView: UIViewRepresentable {
             decisionHandler(.allow, preferences)
         }
 
+        /// iOS can stop a web view's content process (memory pressure, a crash in the page),
+        /// which leaves a blank view. Load the page again instead of staying blank.
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            load(into: webView)
+        }
+
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             guard var url = webView.url, url.isFileURL else { return }
             // Report a rendered Markdown page as the .md file it came from.

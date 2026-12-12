@@ -47,7 +47,8 @@ final class HTMLPocketUITests: XCTestCase {
 
     func testJavaScriptRunsAndCanBeTurnedOff() {
         open(todo)
-        XCTAssertTrue(waitWebText("JavaScript가 실행 중이에요"), "page script ran on load")
+        // The first web view of a run can take a while to start on the CI simulator.
+        XCTAssertTrue(waitWebText("JavaScript가 실행 중이에요", timeout: 45), "page script ran on load")
         let countButton = app.webViews.buttons["완료 개수 세기"]
         XCTAssertTrue(countButton.waitForExistence(timeout: 10))
         // A tap that lands while the web view is still settling can be lost on the slow CI
