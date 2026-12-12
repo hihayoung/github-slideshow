@@ -162,15 +162,17 @@ struct ItemRow: View {
     @ScaledMetric(relativeTo: .title3) private var tile: CGFloat = 40
 
     /// At accessibility text sizes one line shows almost nothing, so let names wrap.
-    private var lines: Int { typeSize.isAccessibilitySize ? 3 : 1 }
+    private var lines: Int { typeSize.isAccessibilitySize ? 4 : 1 }
 
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: item.kind == .folder ? "folder.fill"
                   : LibraryStore.isMarkdown(item.entryPath) ? "doc.text.fill" : "doc.richtext.fill")
                 .font(.title3)
+                // Cap the icon so at the largest sizes the name keeps most of the row's width.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(.tint)
-                .frame(width: tile, height: tile)
+                .frame(width: min(tile, 56), height: min(tile, 56))
                 .background(.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name)
