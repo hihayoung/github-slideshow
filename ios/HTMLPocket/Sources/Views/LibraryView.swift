@@ -65,7 +65,7 @@ struct LibraryView: View {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
                         Button { showImporter = true } label: {
-                            Label("파일 또는 폴더 열기", systemImage: "folder")
+                            Label("파일, 폴더, ZIP 열기", systemImage: "folder")
                         }
                         Button { showPaste = true } label: {
                             Label("HTML 코드 붙여넣기", systemImage: "chevron.left.forwardslash.chevron.right")
@@ -100,11 +100,11 @@ struct LibraryView: View {
                 ContentUnavailableView {
                     Label("파일을 골라 주세요", systemImage: "doc.richtext")
                 } description: {
-                    Text("목록에서 고르거나, HTML 파일을 여기로 끌어다 놓으세요.")
+                    Text("목록에서 고르거나, HTML 파일·폴더·ZIP을 여기로 끌어다 놓으세요.")
                 }
             }
         }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.html, .folder], allowsMultipleSelection: true) { result in
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.html, .folder, .zip], allowsMultipleSelection: true) { result in
             switch result {
             case .success(let urls): select(store.importURLs(urls))
             case .failure(let error): store.errorMessage = error.localizedDescription

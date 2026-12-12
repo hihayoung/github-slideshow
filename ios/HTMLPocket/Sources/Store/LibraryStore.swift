@@ -1,16 +1,21 @@
 import Foundation
+import ZIPFoundation
 import SwiftUI
 
 enum PocketError: LocalizedError {
     case missing
     case noHTML
     case noSource
+    case badZip
+    case zipTooBig
 
     var errorDescription: String? {
         switch self {
         case .missing: String(localized: "파일을 찾을 수 없어요.")
         case .noHTML: String(localized: "HTML 파일이 들어 있지 않아요.")
         case .noSource: String(localized: "원본 위치를 찾을 수 없어요. 파일을 다시 열어 주세요.")
+        case .badZip: String(localized: "ZIP 파일을 풀 수 없어요.")
+        case .zipTooBig: String(localized: "ZIP 파일이 너무 커요. 압축을 푼 크기가 1GB 이하여야 해요.")
         }
     }
 }
@@ -42,7 +47,32 @@ final class LibraryStore: ObservableObject {
             installSamples()
             UserDefaults.standard.set(true, forKey: "samplesInstalled")
         }
+        #if DEBUG
+        // UI tests can't drive the Files picker, so this imports a ZIP the way a picked one is.
+        if ProcessInfo.processInfo.arguments.contains("-importSampleZip") { importSampleZip() }
+        #endif
     }
+
+    #if DEBUG
+    /// Zips the portfolio sample inside a "my-site" folder, as Finder would, and imports it.
+    private func importSampleZip() {
+        let temp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let site = temp.appendingPathComponent("my-site", isDirectory: true)
+        let zip = temp.appendingPathComponent("my-site.zip")
+        defer { try? fm.removeItem(at: temp) }
+        do {
+            for (path, text) in SampleContent.forCurrentLanguage.portfolio {
+                let url = site.appendingPathComponent(path)
+                try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try text.write(to: url, atomically: true, encoding: .utf8)
+            }
+            try fm.zipItem(at: site, to: zip, shouldKeepParent: true)
+            importURLs([zip])
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+    #endif
 
     // MARK: - Paths
 
@@ -108,7 +138,10 @@ final class LibraryStore: ObservableObject {
         let isFolder = try copy(source, to: dest)
         let bookmark = try? source.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
 
-        var item = LibraryItem(id: id, name: source.lastPathComponent, kind: isFolder ? .folder : .file,
+        // "site.zip" is listed as the folder "site".
+        let name = Self.isZip(source.lastPathComponent)
+            ? source.deletingPathExtension().lastPathComponent : source.lastPathComponent
+        var item = LibraryItem(id: id, name: name, kind: isFolder ? .folder : .file,
                                entryPath: "", isFavorite: false, addedAt: .now,
                                sourceBookmark: bookmark, pagePaths: [], byteSize: 0)
         do {
@@ -122,19 +155,61 @@ final class LibraryStore: ObservableObject {
         return item
     }
 
-    /// Copies a file or a folder into `dest`. Returns true when the source is a folder.
+    /// Copies a file or a folder into `dest`, or unpacks a ZIP there.
+    /// Returns true when the result is a folder (a folder or a ZIP).
     private func copy(_ source: URL, to dest: URL) throws -> Bool {
         var isDir: ObjCBool = false
         guard fm.fileExists(atPath: source.path, isDirectory: &isDir) else { throw PocketError.missing }
         if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
         if isDir.boolValue {
             try fm.copyItem(at: source, to: dest)
+        } else if Self.isZip(source.lastPathComponent) {
+            try unzip(source, to: dest)
+            return true
         } else {
             guard Self.isHTML(source.lastPathComponent) else { throw PocketError.noHTML }
             try fm.createDirectory(at: dest, withIntermediateDirectories: true)
             try fm.copyItem(at: source, to: dest.appendingPathComponent(source.lastPathComponent))
         }
         return isDir.boolValue
+    }
+
+    /// Largest unpacked size accepted, so a tiny "zip bomb" can't fill the phone.
+    static let zipLimit: UInt64 = 1 << 30
+
+    private func unzip(_ source: URL, to dest: URL) throws {
+        let archive: Archive
+        do { archive = try Archive(url: source, accessMode: .read) } catch { throw PocketError.badZip }
+        var total: UInt64 = 0
+        for entry in archive { total += UInt64(entry.uncompressedSize) }
+        guard total <= Self.zipLimit else { throw PocketError.zipTooBig }
+        do {
+            try fm.createDirectory(at: dest, withIntermediateDirectories: true)
+            // ZIPFoundation refuses entries whose path would land outside `dest`.
+            try fm.unzipItem(at: source, to: dest)
+        } catch {
+            try? fm.removeItem(at: dest)
+            throw PocketError.badZip
+        }
+        // Finder adds resource-fork copies under __MACOSX; they are never pages.
+        try? fm.removeItem(at: dest.appendingPathComponent("__MACOSX"))
+        do { try liftSingleFolder(in: dest) } catch { try? fm.removeItem(at: dest); throw PocketError.badZip }
+    }
+
+    /// A zipped folder unpacks to one folder holding everything ("site.zip" → "site/…").
+    /// Move its contents up, so pages read "index.html" rather than "site/index.html".
+    private func liftSingleFolder(in dest: URL) throws {
+        let top = try fm.contentsOfDirectory(at: dest, includingPropertiesForKeys: [.isDirectoryKey],
+                                             options: [.skipsHiddenFiles])
+        guard top.count == 1,
+              (try? top[0].resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { return }
+        // Rename first, in case the folder holds an item with its own name ("site/site").
+        let inner = dest.appendingPathComponent(".lift-" + UUID().uuidString, isDirectory: true)
+        try fm.moveItem(at: top[0], to: inner)
+        for child in try fm.contentsOfDirectory(at: inner, includingPropertiesForKeys: nil) {
+            try fm.moveItem(at: child, to: dest.appendingPathComponent(child.lastPathComponent))
+        }
+        try fm.removeItem(at: inner)
     }
 
     /// Finds the pages, the entry page and the total size of an item's copied files.
@@ -247,6 +322,10 @@ final class LibraryStore: ObservableObject {
                          addedAt: .now.addingTimeInterval(-86_400))
         _ = try? addItem(name: samples.todoName, kind: .file, files: ["todo.html": samples.todo],
                          favorite: true)
+    }
+
+    static func isZip(_ name: String) -> Bool {
+        (name as NSString).pathExtension.lowercased() == "zip"
     }
 
     static func isHTML(_ name: String) -> Bool {

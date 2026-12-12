@@ -78,6 +78,18 @@ final class HTMLPocketUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 10), "page menu switched page")
     }
 
+    func testZipImportOpensAsFolder() {
+        // Relaunch with the hook that imports a zipped copy of the portfolio sample,
+        // packed inside a "my-site" folder the way Finder zips a folder.
+        app.terminate()
+        app.launchArguments += ["-importSampleZip"]
+        app.launch()
+        open("my-site")
+        XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 20), "entry page found inside the zip's folder")
+        XCTAssertTrue(waitWebText("안녕하세요, 김하늘입니다"), "unpacked page rendered")
+        XCTAssertTrue(app.webViews.links["소개"].waitForExistence(timeout: 25), "sibling links work")
+    }
+
     func testSourceViewAndFind() {
         open(todo)
         let source = app.segmentedControls.buttons["소스"]

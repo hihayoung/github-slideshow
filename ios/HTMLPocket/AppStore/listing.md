@@ -25,7 +25,7 @@ HTML 파일을 받았는데 열 방법이 없나요? 파일 앱에서 고르기�
 HTML 포켓은 아이폰과 아이패드에서 내 HTML 파일을 열어 보는 뷰어입니다. 인터넷에 올리지 않아도, 컴퓨터가 없어도 됩니다.
 
 ■ 파일도, 폴더도 그대로
-• .html 파일 하나를 열거나, 웹사이트 폴더를 통째로 열 수 있어요.
+• .html 파일 하나를 열거나, 웹사이트 폴더나 ZIP 파일을 통째로 열 수 있어요.
 • 폴더 안의 CSS, 이미지, JavaScript를 함께 읽어서 원래 모습대로 보여 줍니다.
 • 페이지 사이의 링크를 누르면 같은 폴더의 다른 페이지로 이동해요.
 
@@ -56,7 +56,7 @@ HTML 포켓은 어떤 정보도 수집하지 않습니다. 파일은 기기 안�
 
 **키워드** (100자 이내, 쉼표로 구분, 띄어쓰기 없이)
 ```
-html,뷰어,웹페이지,소스,코드,파일,오프라인,웹사이트,미리보기,htm,css,javascript,개발,폴더
+html,뷰어,웹페이지,소스,코드,파일,오프라인,웹사이트,미리보기,htm,css,javascript,개발,폴더,zip
 ```
 
 ## English
@@ -81,7 +81,7 @@ Got an HTML file and nothing to open it with? Pick it in Files and see it exactl
 HTML Pocket opens your own HTML files on iPhone and iPad. No upload, no computer needed.
 
 FILES AND WHOLE FOLDERS
-• Open a single .html file, or a whole website folder.
+• Open a single .html file, or a whole website folder or ZIP file.
 • CSS, images and JavaScript in the folder load with the page, so it looks the way it was built.
 • Links between pages take you to the other pages in the folder.
 
@@ -112,7 +112,7 @@ HTML Pocket collects no data. Your files stay on your device and are never sent 
 
 **Keywords**
 ```
-html,viewer,webpage,source,code,offline,website,preview,htm,css,javascript,developer,folder,file
+html,viewer,webpage,source,code,offline,website,preview,htm,css,javascript,developer,folder,file,zip
 ```
 
 ## 그 밖의 칸
