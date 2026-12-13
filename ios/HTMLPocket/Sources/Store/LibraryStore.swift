@@ -158,8 +158,11 @@ final class LibraryStore: ObservableObject {
         let bookmark = try? source.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
 
         // "site.zip" is listed as the folder "site".
-        let name = Self.isZip(source.lastPathComponent)
-            ? source.deletingPathExtension().lastPathComponent : source.lastPathComponent
+        // File names can come back with Korean split into jamo (NFD), which looks the same
+        // but doesn't match in search or comparisons, so store names composed (NFC).
+        let name = (Self.isZip(source.lastPathComponent)
+            ? source.deletingPathExtension().lastPathComponent : source.lastPathComponent)
+            .precomposedStringWithCanonicalMapping
         var item = LibraryItem(id: id, name: name, kind: isFolder ? .folder : .file,
                                entryPath: "", isFavorite: false, addedAt: .now,
                                sourceBookmark: bookmark, pagePaths: [], byteSize: 0)
@@ -338,7 +341,7 @@ final class LibraryStore: ObservableObject {
     func rename(_ item: LibraryItem, to name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, var current = self.item(item.id) else { return }
-        current.name = trimmed
+        current.name = trimmed.precomposedStringWithCanonicalMapping
         update(current)
     }
 

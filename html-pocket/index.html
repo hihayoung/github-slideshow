@@ -2475,7 +2475,7 @@ async function addFiles(list,asFolder){
     let last;
     for(const f of list.filter(f=>isPage(f.name))){const r=await readFile(f,f.name);if(!r)continue;
       if(pendingUpdate){const it=pendingUpdate;pendingUpdate=null;it.files=[r];it.entry=r.path;it.at=Date.now();await put(it);last=it;continue}
-      last={id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:f.name,kind:'file',entry:f.name,files:[r],fav:false,at:Date.now()};items.push(last);await put(last)}
+      last={id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:f.name.normalize('NFC'),kind:'file',entry:f.name,files:[r],fav:false,at:Date.now()};items.push(last);await put(last)}
     if(!last){alertBox('.html, .md, .zip 파일만 열 수 있어요.');return}
     renderList();open(last);return;
   }
@@ -2534,7 +2534,8 @@ async function addZip(z){
   await save({id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name,kind:'folder',entry,files,fav:false,at:Date.now()});
 }
 
-async function save(it){items.push(it);await put(it);renderList();open(it)}
+// names from Mac files can carry Korean as split jamo (NFD); keep them composed
+async function save(it){it.name=it.name.normalize('NFC');items.push(it);await put(it);renderList();open(it)}
 function alertBox(msg){$('vSub').textContent=msg}
 
 $('oFile').onclick=()=>{pendingUpdate=null;$('pickF').click()};
@@ -2744,7 +2745,7 @@ $('eCode').addEventListener('keydown',e=>{
 $('eSave').onclick=async()=>{const f=cur?.files.find(x=>x.path===page);if(!f)return;f.data=$('eCode').value;cur.at=Date.now();await put(cur);$('dEdit').close();open(cur,page)};
 $('mRename').onclick=()=>{$('dMore').close();$('nIn').value=cur.name;$('dName').showModal();$('nIn').select()};
 $('nCancel').onclick=()=>$('dName').close();
-$('nSave').onclick=()=>{const v=$('nIn').value.trim();if(v){cur.name=v;put(cur);if(cur.kind==='file')$('vName').textContent=v;renderList()}$('dName').close()};
+$('nSave').onclick=()=>{const v=$('nIn').value.trim().normalize('NFC');if(v){cur.name=v;put(cur);if(cur.kind==='file')$('vName').textContent=v;renderList()}$('dName').close()};
 
 /* boot */
 (async()=>{
