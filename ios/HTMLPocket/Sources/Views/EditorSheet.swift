@@ -68,8 +68,11 @@ struct CodeTextView: UIViewRepresentable {
         view.alwaysBounceVertical = true
         view.textContainerInset = UIEdgeInsets(top: 12, left: 8, bottom: 24, right: 8)
         view.accessibilityIdentifier = "codeEditor"
-        // Start at the top of the file, where the caret is easy to find.
-        view.selectedRange = NSRange(location: 0, length: 0)
+        // Open ready to type, with the caret at the top of the file.
+        DispatchQueue.main.async {
+            view.becomeFirstResponder()
+            view.selectedRange = NSRange(location: 0, length: 0)
+        }
         return view
     }
 

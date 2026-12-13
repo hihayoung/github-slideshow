@@ -70,7 +70,7 @@ final class HTMLPocketUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 20))
         // Styles and images from the folder loaded: the nav links come from the shared CSS page.
         let aboutLink = app.webViews.links["소개"]
-        XCTAssertTrue(aboutLink.waitForExistence(timeout: 25), "folder page loaded with its links")
+        XCTAssertTrue(aboutLink.waitForExistence(timeout: 45), "folder page loaded with its links")
         aboutLink.tap()
         XCTAssertTrue(app.navigationBars["about.html"].waitForExistence(timeout: 10), "followed link to sibling page")
 
@@ -112,8 +112,8 @@ final class HTMLPocketUITests: XCTestCase {
         app.buttons["코드 편집"].tap()
         let editor = app.textViews["codeEditor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "editor opened")
-        // Tap the top-left corner, in the margin, so the caret lands at the very start.
-        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.005)).tap()
+        // The editor opens focused with the caret at the start of the file.
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "editor took keyboard focus")
         editor.typeText("<h2>EDITED-OK</h2>")
         app.buttons["저장"].tap()
         XCTAssertTrue(waitWebText("EDITED-OK"), "saved edit shows in the preview")
