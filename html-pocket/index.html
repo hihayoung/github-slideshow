@@ -2450,10 +2450,10 @@ function fmtDate(t){const d=new Date(t),n=new Date();return d.toDateString()===n
 
 function renderList(){
   const q=$('q').value.trim().toLowerCase();
-  const v=items.filter(i=>(!onlyFav||i.fav)&&(!q||i.name.toLowerCase().includes(q))).sort((a,b)=>b.at-a.at);
+  const v=items.filter(i=>(!onlyFav||i.fav)&&(!q||i.name.toLowerCase().includes(q))).sort((a,b)=>recent(b)-recent(a));
   $('list').innerHTML=v.length?v.map(i=>`<button type="button" class="row" data-id="${esc(i.id)}" aria-current="${cur?.id===i.id}">
     <span class="ic">${i.kind==='folder'?'DIR':isMd(i.entry)?'MD':'HTML'}</span>
-    <span><div class="nm">${esc(i.name)}</div><div class="meta">${esc(fmtDate(i.at))} · ${esc(fmtSize(size(i)))}${i.kind==='folder'?' · 페이지 '+i.files.filter(f=>isPage(f.path)).length+'개':''}</div></span>
+    <span><div class="nm">${esc(i.name)}</div><div class="meta">${esc(fmtDate(recent(i)))} · ${esc(fmtSize(size(i)))}${i.kind==='folder'?' · 페이지 '+i.files.filter(f=>isPage(f.path)).length+'개':''}</div></span>
     <span class="fav">${i.fav?'★':''}</span></button>`).join('')
   :`<div class="empty">${items.length?'맞는 파일이 없어요.':'아직 파일이 없어요.<br>위 버튼으로 열거나 끌어다 놓으세요.'}</div>`;
 }
@@ -2603,8 +2603,13 @@ function build(it,path){
 }
 
 /* ---------- viewer ---------- */
+/* where the reader left off: recent order, last page, scroll offset per page */
+const recent=i=>i.opened||i.at;
 function open(it,path){
-  cur=it;page=path||it.entry;hits=[];hi=-1;
+  // reopen on the page left last time, if it still exists
+  const last=it.lastPage&&it.files.some(f=>f.path===it.lastPage)?it.lastPage:null;
+  cur=it;page=path||last||it.entry;hits=[];hi=-1;
+  it.opened=Date.now();it.lastPage=page;put(it);
   document.body.classList.add('viewing');
   $('blank').style.display='none';
   $('vName').textContent=it.kind==='folder'?page.split('/').pop():it.name;
@@ -2620,6 +2625,11 @@ function open(it,path){
 $('frame').addEventListener('load',()=>{
   const d=$('frame').contentDocument;if(!d||!cur)return;
   d.documentElement.style.zoom=zoom;
+  const it=cur,pg=page,y=it.scroll?.[pg];
+  if(y)setTimeout(()=>{(d.scrollingElement||d.documentElement).scrollTop=y},60);
+  let t;d.defaultView.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{
+    const top=Math.round((d.scrollingElement||d.documentElement).scrollTop);
+    it.scroll={...it.scroll,[pg]:top};if(!top)delete it.scroll[pg];put(it)},500)},{passive:true});
   d.addEventListener('click',e=>{
     const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;
     const href=a.getAttribute('href');
@@ -2702,7 +2712,7 @@ $('nSave').onclick=()=>{const v=$('nIn').value.trim();if(v){cur.name=v;put(cur);
   if(stored&&stored.length)items=stored;
   else{items=samples();for(const it of items)await put(it)}
   renderList();
-  if(innerWidth>=900)open(items.sort((a,b)=>b.at-a.at)[0]);
+  if(innerWidth>=900)open(items.sort((a,b)=>recent(b)-recent(a))[0]);
 })();
 }
 </script>
