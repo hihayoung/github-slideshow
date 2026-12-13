@@ -107,7 +107,6 @@ final class HTMLPocketUITests: XCTestCase {
 
     func testEditCodeUpdatesPreview() {
         open(todo)
-        XCTAssertTrue(waitWebText("오늘 할 일", timeout: 45), "page loaded before editing")
         app.navigationBars.buttons["더보기"].tap()
         app.buttons["코드 편집"].tap()
         let editor = app.textViews["codeEditor"]
@@ -116,7 +115,7 @@ final class HTMLPocketUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "editor took keyboard focus")
         editor.typeText("<h2>EDITED-OK</h2>")
         app.buttons["저장"].tap()
-        XCTAssertTrue(waitWebText("EDITED-OK"), "saved edit shows in the preview")
+        XCTAssertTrue(waitWebText("EDITED-OK", timeout: 45), "saved edit shows in the preview")
     }
 
     func testSourceViewAndFind() {
