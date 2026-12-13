@@ -15,6 +15,8 @@ struct ViewerView: View {
     @State private var reloadToken = 0
     @State private var renaming = false
     @State private var newName = ""
+    @State private var editing: EditTarget?
+    @State private var cannotEdit = false
     @StateObject private var web = WebController()
 
     var body: some View {
@@ -38,6 +40,8 @@ struct ViewerView: View {
                         jsEnabled: jsEnabled, zoom: zoom) { url in
                     if let rel = store.relativePath(of: url, in: item), LibraryStore.isPage(rel) { page = rel }
                 }
+                // A new web view after an edit or reload, so Markdown is rendered again too.
+                .id(reloadToken)
             }
         }
         .navigationTitle(item.kind == .folder ? (current as NSString).lastPathComponent : item.name)
@@ -60,10 +64,18 @@ struct ViewerView: View {
                     Button { newName = item.name; renaming = true } label: {
                         Label("이름 바꾸기", systemImage: "pencil")
                     }
+                    Button {
+                        if let text = try? String(contentsOf: fileURL, encoding: .utf8) {
+                            editing = EditTarget(page: current, text: text)
+                        } else {
+                            cannotEdit = true
+                        }
+                    } label: {
+                        Label("코드 편집", systemImage: "square.and.pencil")
+                    }
                     if item.sourceBookmark != nil {
                         Button {
                             store.reloadFromSource(item)
-                            web.reload()
                             reloadToken += 1
                         } label: {
                             Label("원본에서 다시 불러오기", systemImage: "arrow.clockwise")
@@ -118,6 +130,17 @@ struct ViewerView: View {
             if UserDefaults.standard.bool(forKey: "showSource") { showSource = true }
         }
         #endif
+        .sheet(item: $editing) { target in
+            EditorSheet(title: (target.page as NSString).lastPathComponent, text: target.text) { text in
+                store.saveEdit(item, page: target.page, text: text)
+                reloadToken += 1
+            }
+        }
+        .alert("편집할 수 없어요", isPresented: $cannotEdit) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text("UTF-8 텍스트가 아닌 파일은 앱에서 편집할 수 없어요.")
+        }
         .alert("이름 바꾸기", isPresented: $renaming) {
             TextField("이름", text: $newName)
             Button("취소", role: .cancel) {}
@@ -128,4 +151,11 @@ struct ViewerView: View {
     private func setZoom(_ value: Double) {
         zoom = min(3, max(0.5, (value * 10).rounded() / 10))
     }
+}
+
+/// The page being edited and its text when the editor opened.
+private struct EditTarget: Identifiable {
+    let page: String
+    let text: String
+    var id: String { page }
 }

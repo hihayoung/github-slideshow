@@ -82,6 +82,16 @@
         }
       }
     },
+    "UTF-8 텍스트가 아닌 파일은 앱에서 편집할 수 없어요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only UTF-8 text files can be edited in the app."
+          }
+        }
+      }
+    },
     "ZIP 파일을 풀 수 없어요.": {
       "localizations": {
         "en": {
@@ -108,6 +118,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't open “%1$@”: %2$@"
+          }
+        }
+      }
+    },
+    "계속 편집": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Editing"
+          }
+        }
+      }
+    },
+    "고친 내용을 버릴까요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard your changes?"
           }
         }
       }
@@ -168,6 +198,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Preview"
+          }
+        }
+      }
+    },
+    "버리기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard"
           }
         }
       }
@@ -452,6 +492,16 @@
         }
       }
     },
+    "코드 편집": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Code"
+          }
+        }
+      }
+    },
     "파일 이름 검색": {
       "localizations": {
         "en": {
@@ -520,6 +570,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "편집할 수 없어요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't Edit"
           }
         }
       }

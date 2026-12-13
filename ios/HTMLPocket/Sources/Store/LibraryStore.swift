@@ -310,6 +310,18 @@ final class LibraryStore: ObservableObject {
 
     // MARK: - Editing
 
+    /// Saves text edited in the app over the item's copy of a page (the original is untouched).
+    func saveEdit(_ item: LibraryItem, page: String, text: String) {
+        guard var current = self.item(item.id) else { return }
+        do {
+            try text.write(to: url(for: current, page: page), atomically: true, encoding: .utf8)
+            try scan(&current)
+            update(current)
+        } catch {
+            errorMessage = String(localized: "저장하지 못했어요: \(error.localizedDescription)")
+        }
+    }
+
     func toggleFavorite(_ item: LibraryItem) {
         guard var current = self.item(item.id) else { return }
         current.isFavorite.toggle()
