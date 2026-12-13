@@ -77,6 +77,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog h2{margin:0 0 12px;font-size:22px}
 dialog input,dialog textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--side);padding:10px 12px;font-size:16px;margin-bottom:10px}
 dialog textarea{min-height:200px;font:13px/1.5 "JetBrains Mono",monospace;resize:vertical}
+#dEdit{width:min(900px,calc(100% - 24px))}#eCode{min-height:60vh;tab-size:2;white-space:pre;overflow:auto;font-variant-ligatures:none}
 .acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .pri{background:var(--acc);color:#fff}
 .menu{display:flex;flex-direction:column;gap:4px}
@@ -151,12 +152,19 @@ dialog textarea{min-height:200px;font:13px/1.5 "JetBrains Mono",monospace;resize
   <h2 id="mTitle">파일</h2>
   <p class="note" id="mNote"></p>
   <div class="menu">
+    <button type="button" id="mEdit">코드 편집</button>
     <button type="button" id="mRename">이름 바꾸기</button>
     <button type="button" id="mUpdate">원본에서 다시 불러오기</button>
     <button type="button" id="mCopy">소스 복사</button>
     <button type="button" class="del" id="mDel">라이브러리에서 삭제</button>
     <button type="button" id="mClose">닫기</button>
   </div>
+</dialog>
+<dialog id="dEdit">
+  <h2 id="eTitle">코드 편집</h2>
+  <p class="note">앱에 저장된 사본만 바뀌어요. 원본에서 다시 불러오면 고친 내용은 사라져요.</p>
+  <textarea id="eCode" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+  <div class="acts"><button type="button" id="eCancel">취소</button><button type="button" class="pri" id="eSave">저장</button></div>
 </dialog>
 <dialog id="dName">
   <h2>이름 바꾸기</h2>
@@ -2672,6 +2680,17 @@ $('mClose').onclick=()=>$('dMore').close();
 $('mCopy').onclick=async()=>{try{await navigator.clipboard.writeText(curSrc());$('mNote').textContent='소스를 복사했어요.'}catch(e){$('mNote').textContent='복사가 막혔어요. 소스 보기에서 직접 선택해 주세요.'}};
 $('mDel').onclick=async()=>{const id=cur.id;items=items.filter(i=>i.id!==id);await del(id);cur=null;$('dMore').close();$('frame').srcdoc='';$('src').innerHTML='';$('blank').style.display='grid';$('vName').textContent='파일을 골라 주세요';$('vSub').textContent='';$('pages').classList.remove('on');document.body.classList.remove('viewing');renderList()};
 $('mUpdate').onclick=()=>{pendingUpdate=cur;$('dMore').close();$('pickF').click()};
+/* code editing: changes the stored copy of the current page */
+let editOrig='';
+$('mEdit').onclick=()=>{$('dMore').close();editOrig=curSrc();$('eTitle').textContent=page.split('/').pop()+' 편집';$('eCode').value=editOrig;$('dEdit').showModal();$('eCode').focus();$('eCode').setSelectionRange(0,0);$('eCode').scrollTop=0};
+function closeEdit(){if($('eCode').value===editOrig||confirm('고친 내용을 버릴까요?')){$('dEdit').close();return true}return false}
+$('eCancel').onclick=closeEdit;
+$('dEdit').addEventListener('cancel',e=>{if(!closeEdit())e.preventDefault()});
+$('eCode').addEventListener('keydown',e=>{
+  if(e.key==='Tab'&&!e.shiftKey&&!e.metaKey&&!e.ctrlKey){e.preventDefault();document.execCommand('insertText',false,'  ')}
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){e.preventDefault();$('eSave').click()}
+});
+$('eSave').onclick=async()=>{const f=cur?.files.find(x=>x.path===page);if(!f)return;f.data=$('eCode').value;cur.at=Date.now();await put(cur);$('dEdit').close();open(cur,page)};
 $('mRename').onclick=()=>{$('dMore').close();$('nIn').value=cur.name;$('dName').showModal();$('nIn').select()};
 $('nCancel').onclick=()=>$('dName').close();
 $('nSave').onclick=()=>{const v=$('nIn').value.trim();if(v){cur.name=v;put(cur);if(cur.kind==='file')$('vName').textContent=v;renderList()}$('dName').close()};
