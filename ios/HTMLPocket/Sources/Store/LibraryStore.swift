@@ -50,6 +50,13 @@ final class LibraryStore: ObservableObject {
         #if DEBUG
         // UI tests can't drive the Files picker, so this imports a ZIP the way a picked one is.
         if ProcessInfo.processInfo.arguments.contains("-importSampleZip") { importSampleZip() }
+        // Exports the folder sample as a ZIP and imports that ZIP again, to test both ways.
+        if ProcessInfo.processInfo.arguments.contains("-zipRoundTrip"),
+           let folder = items.first(where: { $0.kind == .folder }),
+           let zip = try? exportZip(folder) {
+            importURLs([zip])
+            try? fm.removeItem(at: zip.deletingLastPathComponent())
+        }
         if ProcessInfo.processInfo.arguments.contains("-addMarkdownSample") {
             _ = try? addItem(name: "notes.md", kind: .file, files: ["notes.md": """
                 # 회의 메모
@@ -342,6 +349,27 @@ final class LibraryStore: ObservableObject {
         var positions = scrollPositions
         positions = positions.filter { !$0.key.hasPrefix(item.id.uuidString) }
         UserDefaults.standard.set(positions, forKey: Self.scrollKey)
+    }
+
+    // MARK: - Export
+
+    /// Packs a folder item's files into "<name>.zip" in a fresh temporary folder, for sharing
+    /// or saving to Files. Hidden files (such as rendered Markdown copies) are left out.
+    func exportZip(_ item: LibraryItem) throws -> URL {
+        let base = folder(for: item)
+        let outDir = fm.temporaryDirectory.appendingPathComponent("export-" + UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: outDir, withIntermediateDirectories: true)
+        let safeName = item.name.replacingOccurrences(of: "/", with: "-")
+        let zipURL = outDir.appendingPathComponent(safeName + ".zip")
+        let archive = try Archive(url: zipURL, accessMode: .create)
+        let walker = fm.enumerator(at: base, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles])
+        while let url = walker?.nextObject() as? URL {
+            guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
+                  let rel = relativePath(of: url, in: item) else { continue }
+            // Inside a top folder named after the item, the way Finder zips a folder.
+            try archive.addEntry(with: safeName + "/" + rel, fileURL: url, compressionMethod: .deflate)
+        }
+        return zipURL
     }
 
     // MARK: - Where the reader left off

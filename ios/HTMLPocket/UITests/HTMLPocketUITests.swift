@@ -135,6 +135,19 @@ final class HTMLPocketUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["about.html"].waitForExistence(timeout: 30), "reopened on the page it was left on")
     }
 
+    func testFolderExportsAsZipThatImportsBack() {
+        app.terminate()
+        app.launchArguments += ["-zipRoundTrip"]
+        app.launch()
+        // The exported ZIP holds the folder inside a top folder named after the item,
+        // so importing it gives a second item of the same name with the same pages.
+        let copies = app.staticTexts.matching(identifier: portfolio)
+        XCTAssertTrue(copies.element(boundBy: 1).waitForExistence(timeout: 20), "exported zip imported as a second item")
+        copies.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 30), "entry page found in the round-tripped zip")
+        XCTAssertTrue(app.webViews.links["소개"].waitForExistence(timeout: 45), "pages and links survived the round trip")
+    }
+
     func testSourceViewAndFind() {
         open(todo)
         let source = app.segmentedControls.buttons["소스"]

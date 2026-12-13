@@ -152,6 +152,16 @@
         }
       }
     },
+    "내보내지 못했어요: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't export: %@"
+          }
+        }
+      }
+    },
     "다음": {
       "localizations": {
         "en": {
@@ -348,6 +358,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't reload from the original: %@"
+          }
+        }
+      }
+    },
+    "이 페이지 공유": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share This Page"
           }
         }
       }
@@ -580,6 +600,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Can't Edit"
+          }
+        }
+      }
+    },
+    "폴더를 ZIP으로 공유": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share Folder as ZIP"
           }
         }
       }

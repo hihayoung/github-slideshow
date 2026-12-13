@@ -17,6 +17,8 @@ struct ViewerView: View {
     @State private var newName = ""
     @State private var editing: EditTarget?
     @State private var cannotEdit = false
+    @State private var exportURL: ExportFile?
+    @State private var exportDir: URL?
     @StateObject private var web = WebController()
 
     var body: some View {
@@ -96,8 +98,25 @@ struct ViewerView: View {
                     } label: {
                         Label("소스 복사", systemImage: "doc.on.clipboard")
                     }
-                    ShareLink(item: fileURL) {
-                        Label("공유", systemImage: "square.and.arrow.up")
+                    if item.kind == .folder {
+                        ShareLink(item: fileURL) {
+                            Label("이 페이지 공유", systemImage: "square.and.arrow.up")
+                        }
+                        Button {
+                            do {
+                                let zip = try store.exportZip(item)
+                                exportDir = zip.deletingLastPathComponent()
+                                exportURL = ExportFile(url: zip)
+                            } catch {
+                                store.errorMessage = String(localized: "내보내지 못했어요: \(error.localizedDescription)")
+                            }
+                        } label: {
+                            Label("폴더를 ZIP으로 공유", systemImage: "doc.zipper")
+                        }
+                    } else {
+                        ShareLink(item: fileURL) {
+                            Label("공유", systemImage: "square.and.arrow.up")
+                        }
                     }
                 } label: {
                     Label("더보기", systemImage: "ellipsis.circle")
@@ -146,6 +165,12 @@ struct ViewerView: View {
                 reloadToken += 1
             }
         }
+        .sheet(item: $exportURL, onDismiss: {
+            // The zip was a temporary copy; remove it once the share sheet closes.
+            if let dir = exportDir { try? FileManager.default.removeItem(at: dir); exportDir = nil }
+        }) { file in
+            ActivitySheet(items: [file.url])
+        }
         .alert("편집할 수 없어요", isPresented: $cannotEdit) {
             Button("확인", role: .cancel) {}
         } message: {
@@ -168,4 +193,19 @@ private struct EditTarget: Identifiable {
     let page: String
     let text: String
     var id: String { page }
+}
+
+/// A file made for sharing, shown in the system share sheet.
+private struct ExportFile: Identifiable {
+    let url: URL
+    var id: URL { url }
+}
+
+/// The system share sheet ("Save to Files", AirDrop, Mail and so on) for files made on demand.
+struct ActivitySheet: UIViewControllerRepresentable {
+    let items: [Any]
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
