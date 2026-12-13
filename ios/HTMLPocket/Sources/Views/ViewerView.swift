@@ -44,7 +44,7 @@ struct ViewerView: View {
                         jsEnabled: jsEnabled, zoom: zoom) { url in
                     if let rel = store.relativePath(of: url, in: item), LibraryStore.isPage(rel) {
                         page = rel
-                        store.setLastPage(item, page: rel)
+                        if item.kind == .folder { store.setLastPage(item, page: rel) }
                     }
                 } restoreY: { url in
                     store.relativePath(of: url, in: item).map { store.scrollPosition(item, page: $0) } ?? 0
@@ -55,7 +55,9 @@ struct ViewerView: View {
                 .id(reloadToken)
             }
         }
-        .onAppear { store.markOpened(item) }
+        // Recorded on leaving, not on opening: moving the open row to the top while it is
+        // on screen makes the iPhone's split view rebuild the viewer and drop the page.
+        .onDisappear { store.markOpened(item) }
         .navigationTitle(item.kind == .folder ? (current as NSString).lastPathComponent : item.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

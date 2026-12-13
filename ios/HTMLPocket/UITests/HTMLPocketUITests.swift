@@ -129,6 +129,11 @@ final class HTMLPocketUITests: XCTestCase {
         // The portfolio was opened last, so it now sits above the starred todo sample.
         let portfolioRow = app.staticTexts[portfolio], todoRow = app.staticTexts[todo]
         XCTAssertTrue(portfolioRow.waitForExistence(timeout: 10))
+        // The list re-sorts as the viewer closes, so give the move a moment.
+        let deadline = Date().addingTimeInterval(10)
+        while portfolioRow.frame.minY >= todoRow.frame.minY, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
         XCTAssertLessThan(portfolioRow.frame.minY, todoRow.frame.minY, "recently opened item listed first")
 
         open(portfolio)
@@ -142,7 +147,8 @@ final class HTMLPocketUITests: XCTestCase {
         // The exported ZIP holds the folder inside a top folder named after the item,
         // so importing it gives a second item of the same name with the same pages.
         let copies = app.staticTexts.matching(NSPredicate(format: "label == %@", portfolio))
-        XCTAssertTrue(copies.element(boundBy: 1).waitForExistence(timeout: 20), "exported zip imported as a second item")
+        let two = expectation(for: NSPredicate(format: "count == 2"), evaluatedWith: copies)
+        XCTAssertEqual(XCTWaiter().wait(for: [two], timeout: 45), .completed, "exported zip imported as a second item")
         copies.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 30), "entry page found in the round-tripped zip")
         XCTAssertTrue(app.webViews.links["소개"].waitForExistence(timeout: 45), "pages and links survived the round trip")
