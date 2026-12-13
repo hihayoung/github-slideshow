@@ -141,7 +141,7 @@ final class HTMLPocketUITests: XCTestCase {
         app.launch()
         // The exported ZIP holds the folder inside a top folder named after the item,
         // so importing it gives a second item of the same name with the same pages.
-        let copies = app.staticTexts.matching(identifier: portfolio)
+        let copies = app.staticTexts.matching(NSPredicate(format: "label == %@", portfolio))
         XCTAssertTrue(copies.element(boundBy: 1).waitForExistence(timeout: 20), "exported zip imported as a second item")
         copies.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 30), "entry page found in the round-tripped zip")
