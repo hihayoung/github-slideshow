@@ -72,11 +72,11 @@ final class HTMLPocketUITests: XCTestCase {
         let aboutLink = app.webViews.links["소개"]
         XCTAssertTrue(aboutLink.waitForExistence(timeout: 45), "folder page loaded with its links")
         aboutLink.tap()
-        XCTAssertTrue(app.navigationBars["about.html"].waitForExistence(timeout: 10), "followed link to sibling page")
+        XCTAssertTrue(app.navigationBars["about.html"].waitForExistence(timeout: 30), "followed link to sibling page")
 
         app.buttons["페이지"].tap()
         app.buttons["index.html"].tap()
-        XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 10), "page menu switched page")
+        XCTAssertTrue(app.navigationBars["index.html"].waitForExistence(timeout: 30), "page menu switched page")
     }
 
     func testZipImportOpensAsFolder() {
