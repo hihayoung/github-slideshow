@@ -18,7 +18,7 @@ struct LibraryView: View {
         store.items
             .filter { !favoritesOnly || $0.isFavorite }
             .filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
-            .sorted { $0.addedAt > $1.addedAt }
+            .sorted { $0.recentAt > $1.recentAt }
     }
 
     var body: some View {
@@ -196,7 +196,7 @@ struct ItemRow: View {
 
     private var meta: String {
         var parts = [
-            item.addedAt.formatted(.relative(presentation: .named)),
+            item.recentAt.formatted(.relative(presentation: .named)),
             ByteCountFormatter.string(fromByteCount: item.byteSize, countStyle: .file),
         ]
         if item.kind == .folder { parts.append(String(localized: "페이지 \(item.pagePaths.count)개")) }

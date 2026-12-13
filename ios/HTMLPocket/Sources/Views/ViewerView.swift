@@ -28,7 +28,9 @@ struct ViewerView: View {
     }
 
     private func viewer(for item: LibraryItem) -> some View {
-        let current = page ?? item.entryPath
+        // Reopen on the page the reader left, if it still exists.
+        let remembered = item.lastPage.flatMap { item.pagePaths.contains($0) ? $0 : nil }
+        let current = page ?? remembered ?? item.entryPath
         let fileURL = store.url(for: item, page: current)
 
         return Group {
@@ -38,12 +40,20 @@ struct ViewerView: View {
             } else {
                 WebView(controller: web, fileURL: fileURL, readAccess: store.folder(for: item),
                         jsEnabled: jsEnabled, zoom: zoom) { url in
-                    if let rel = store.relativePath(of: url, in: item), LibraryStore.isPage(rel) { page = rel }
+                    if let rel = store.relativePath(of: url, in: item), LibraryStore.isPage(rel) {
+                        page = rel
+                        store.setLastPage(item, page: rel)
+                    }
+                } restoreY: { url in
+                    store.relativePath(of: url, in: item).map { store.scrollPosition(item, page: $0) } ?? 0
+                } onScroll: { url, y in
+                    if let rel = store.relativePath(of: url, in: item) { store.setScrollPosition(item, page: rel, y: y) }
                 }
                 // A new web view after an edit or reload, so Markdown is rendered again too.
                 .id(reloadToken)
             }
         }
+        .onAppear { store.markOpened(item) }
         .navigationTitle(item.kind == .folder ? (current as NSString).lastPathComponent : item.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

@@ -38,7 +38,7 @@ final class LibraryStore: ObservableObject {
         // UI tests start from a fresh library with the samples and default settings.
         if ProcessInfo.processInfo.arguments.contains("-resetLibrary") {
             try? fm.removeItem(at: root)
-            for key in ["samplesInstalled", "jsEnabled", "zoom"] { UserDefaults.standard.removeObject(forKey: key) }
+            for key in ["samplesInstalled", "jsEnabled", "zoom", Self.scrollKey] { UserDefaults.standard.removeObject(forKey: key) }
         }
         #endif
         try? fm.createDirectory(at: root, withIntermediateDirectories: true)
@@ -339,6 +339,41 @@ final class LibraryStore: ObservableObject {
         try? fm.removeItem(at: folder(for: item))
         items.removeAll { $0.id == item.id }
         persist()
+        var positions = scrollPositions
+        positions = positions.filter { !$0.key.hasPrefix(item.id.uuidString) }
+        UserDefaults.standard.set(positions, forKey: Self.scrollKey)
+    }
+
+    // MARK: - Where the reader left off
+
+    /// Marks the item opened now, which moves it to the top of the list.
+    func markOpened(_ item: LibraryItem) {
+        guard var current = self.item(item.id) else { return }
+        current.lastOpenedAt = .now
+        update(current)
+    }
+
+    /// Remembers the page a folder was left on, so it reopens there.
+    func setLastPage(_ item: LibraryItem, page: String) {
+        guard var current = self.item(item.id), current.lastPage != page else { return }
+        current.lastPage = page
+        update(current)
+    }
+
+    /// Scroll offsets per item and page, kept apart from library.json because they change often.
+    private static let scrollKey = "scrollPositions"
+    private var scrollPositions: [String: Double] {
+        UserDefaults.standard.dictionary(forKey: Self.scrollKey) as? [String: Double] ?? [:]
+    }
+
+    func scrollPosition(_ item: LibraryItem, page: String) -> Double {
+        scrollPositions[item.id.uuidString + "|" + page] ?? 0
+    }
+
+    func setScrollPosition(_ item: LibraryItem, page: String, y: Double) {
+        var positions = scrollPositions
+        positions[item.id.uuidString + "|" + page] = y > 1 ? y : nil
+        UserDefaults.standard.set(positions, forKey: Self.scrollKey)
     }
 
     // MARK: - Samples and helpers

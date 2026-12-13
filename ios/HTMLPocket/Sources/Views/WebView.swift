@@ -24,6 +24,10 @@ struct WebView: UIViewRepresentable {
     let jsEnabled: Bool
     let zoom: Double
     var onNavigate: (URL) -> Void
+    /// Where to scroll a page to once it has loaded (0 for the top).
+    var restoreY: (URL) -> Double = { _ in 0 }
+    /// Called a moment after the reader stops scrolling, with the page and its offset.
+    var onScroll: (URL, Double) -> Void = { _, _ in }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -39,6 +43,7 @@ struct WebView: UIViewRepresentable {
         #endif
         controller.webView = webView
         webView.pageZoom = zoom
+        context.coordinator.watchScrolling(webView)
         context.coordinator.load(into: webView)
         return webView
     }
@@ -56,14 +61,40 @@ struct WebView: UIViewRepresentable {
         var parent: WebView
         var loadedPath: String?
         var loadedJS: Bool?
+        private var scrollWatch: NSKeyValueObservation?
+        private var pendingSave: Task<Void, Never>?
+        /// Saving stays off while a page loads and its old offset is put back.
+        private var restoring = true
 
         init(_ parent: WebView) { self.parent = parent }
+
+        /// The page on screen as the library knows it (a Markdown page as its .md file).
+        private func currentPage(_ webView: WKWebView) -> URL? {
+            guard let url = webView.url, url.isFileURL else { return nil }
+            return MarkdownPage.sourceURL(forRendered: url) ?? url
+        }
+
+        func watchScrolling(_ webView: WKWebView) {
+            scrollWatch = webView.scrollView.observe(\.contentOffset) { [weak self, weak webView] _, _ in
+                Task { @MainActor in
+                    guard let self, let webView, !self.restoring, let page = self.currentPage(webView) else { return }
+                    let y = Double(webView.scrollView.contentOffset.y + webView.scrollView.adjustedContentInset.top)
+                    self.pendingSave?.cancel()
+                    self.pendingSave = Task { @MainActor [weak self] in
+                        try? await Task.sleep(for: .milliseconds(600))
+                        guard !Task.isCancelled else { return }
+                        self?.parent.onScroll(page, y)
+                    }
+                }
+            }
+        }
 
         static func path(of url: URL) -> String {
             url.standardizedFileURL.resolvingSymlinksInPath().path
         }
 
         func load(into webView: WKWebView) {
+            restoring = true
             loadedPath = Self.path(of: parent.fileURL)
             loadedJS = parent.jsEnabled
             var target = parent.fileURL
@@ -111,6 +142,20 @@ struct WebView: UIViewRepresentable {
             // Remember the page the user moved to, so SwiftUI doesn't load it a second time.
             loadedPath = Self.path(of: url)
             parent.onNavigate(url)
+            // Put the reader back where they left this page, once its layout has settled.
+            let y = parent.restoreY(url)
+            restoring = true
+            Task { @MainActor [weak self, weak webView] in
+                try? await Task.sleep(for: .milliseconds(350))
+                guard let self, let webView else { return }
+                if y > 0 {
+                    let scroll = webView.scrollView
+                    let maxY = max(0, scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom)
+                    scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x,
+                                                    y: min(y, maxY) - scroll.adjustedContentInset.top), animated: false)
+                }
+                self.restoring = false
+            }
         }
     }
 }

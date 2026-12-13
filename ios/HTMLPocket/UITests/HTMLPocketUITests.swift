@@ -118,6 +118,23 @@ final class HTMLPocketUITests: XCTestCase {
         XCTAssertTrue(waitWebText("EDITED-OK", timeout: 45), "saved edit shows in the preview")
     }
 
+    func testReopensOnLastPageAndListsRecentFirst() {
+        open(portfolio)
+        let aboutLink = app.webViews.links["소개"]
+        XCTAssertTrue(aboutLink.waitForExistence(timeout: 45), "folder page loaded")
+        aboutLink.tap()
+        XCTAssertTrue(app.navigationBars["about.html"].waitForExistence(timeout: 30), "moved to about.html")
+
+        app.navigationBars.buttons["라이브러리"].tap()
+        // The portfolio was opened last, so it now sits above the starred todo sample.
+        let portfolioRow = app.staticTexts[portfolio], todoRow = app.staticTexts[todo]
+        XCTAssertTrue(portfolioRow.waitForExistence(timeout: 10))
+        XCTAssertLessThan(portfolioRow.frame.minY, todoRow.frame.minY, "recently opened item listed first")
+
+        open(portfolio)
+        XCTAssertTrue(app.navigationBars["about.html"].waitForExistence(timeout: 30), "reopened on the page it was left on")
+    }
+
     func testSourceViewAndFind() {
         open(todo)
         let source = app.segmentedControls.buttons["소스"]

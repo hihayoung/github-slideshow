@@ -20,4 +20,11 @@ struct LibraryItem: Identifiable, Codable, Hashable {
     /// Every .html/.htm file in the item, relative paths, shallowest first.
     var pagePaths: [String]
     var byteSize: Int64
+    /// When the item was last opened, and the page it was left on (nil until first opened;
+    /// libraries saved before these existed decode them as nil).
+    var lastOpenedAt: Date? = nil
+    var lastPage: String? = nil
+
+    /// The list's order: most recently opened, or added if never opened.
+    var recentAt: Date { lastOpenedAt ?? addedAt }
 }
