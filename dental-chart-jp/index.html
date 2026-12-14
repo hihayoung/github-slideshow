@@ -1124,8 +1124,9 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-act="mic-cancel"]'))micCancel();
   if(e.target.closest('[data-act="mic-os"]')){micCancel();showOsVoice()}
 });
-function micClick(){
-  if(!dict){showOsVoice();return}
+async function micClick(){
+  if(!dict){$('mic-label').textContent='준비 중…';$('lec-mic-label').textContent='준비 중…';await initDict();
+    if(!dict){setMic('idle');toast(dictErr==='no_runtime'?'이 화면에서는 음성 입력을 쓸 수 없습니다. claude.ai(Chrome)나 데스크톱 앱에서 열어 주세요':`음성 입력을 시작하지 못했습니다 (${dictErr||'알 수 없음'}). 새로고침 후 다시 눌러 보세요`);showOsVoice();return}}
   if(micState==='listening'||micState==='starting'){micCancel();return}
   if(micState!=='idle')return;
   setMic('starting');
@@ -1139,8 +1140,12 @@ function micClick(){
 $('btn-mic').addEventListener('click',micClick);
 try{const l=localStorage.getItem(LS+'.miclang');if(l)$('mic-lang').value=l}catch(_){}
 $('mic-lang').addEventListener('change',()=>{try{localStorage.setItem(LS+'.miclang',$('mic-lang').value)}catch(_){}});
-(async()=>{try{
-  const d=await window.claude?.use?.('dictation');if(!d)return;dict=d;
+let dictErr='',dictInit=null;
+function initDict(){if(dict)return Promise.resolve(dict);if(dictInit)return dictInit;
+ dictInit=(async()=>{try{
+  if(!window.claude?.use){for(let i=0;i<20&&!window.claude?.use;i++)await new Promise(r=>setTimeout(r,150))}
+  if(!window.claude?.use){dictErr='no_runtime';return null}
+  const d=await window.claude.use('dictation');if(!d){dictErr='no_dictation';return null}dict=d;dictErr='';
   d.onPartial(({text})=>{const el=$(mode==='lecture'?'lec-partial':'partial');el.textContent=text;el.hidden=!text});
   d.onFinal(({text})=>{$('partial').hidden=true;$('lec-partial').hidden=true;if(mode==='lecture')lecAppend(text);else appendRec(text)});
   d.onState(({state,reason})=>{
@@ -1155,7 +1160,9 @@ $('mic-lang').addEventListener('change',()=>{try{localStorage.setItem(LS+'.micla
       },400);
     }
   });
-}catch(_){}})();
+  return d;
+}catch(e){dictErr=(e&&(e.code||e.message))||'error';return null}finally{dictInit=null}})();return dictInit}
+initDict();
 
 /* ---------- lecture notes mode ---------- */
 let mode='clinic';
