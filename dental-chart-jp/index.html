@@ -256,6 +256,8 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
 .lec-raw{margin-top:10px}
 .lec-raw summary{cursor:pointer;color:var(--muted);font-size:14px}
 .lec-raw p{white-space:pre-wrap;font-size:14px;color:var(--muted);line-height:1.7;margin:8px 0 0}
+.auto-ai{display:inline-flex;align-items:center;gap:6px;cursor:pointer}.auto-ai input{width:18px;height:18px}
+.ai-sug{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}.ai-sug h4{margin:0 0 6px;font-size:14px}.ai-sug .sg{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)}.ai-sug .sg div{flex:1;font-size:14px}.ai-sug .sg b{margin-right:6px}
 </style>
 
 <header class="top"><div class="in">
@@ -307,6 +309,7 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
         <div class="aibox-h"><b>AI 정리 결과</b><span id="ai-status" class="dim"></span></div>
         <pre class="ai-memo" id="ai-memo"></pre>
         <ul class="warns" id="ai-notes"></ul>
+        <div class="ai-sug" id="ai-sug" hidden></div>
         <div class="row" id="ai-actions"></div>
       </div>
       <textarea class="memo" id="memo" spellcheck="false" aria-label="진료 메모" placeholder="예) 右下6 冷水痛持続。Pul。浸麻、麻抜、EMR、根貼。次回 根拡&#10;ロキソニン60mg 1回1錠 頓用 5回分"></textarea>
@@ -314,6 +317,7 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
         <button class="btn primary" data-act="save">기록 저장</button>
         <button class="btn" data-act="clear">지우기</button>
         <button class="btn ai" data-act="ai" id="btn-ai">AI로 정리</button>
+        <label class="hint auto-ai"><input type="checkbox" id="auto-ai"> 말이 멈추면 자동 정리</label>
         <span class="hint">Ctrl / ⌘ + Enter 로 저장</span>
       </div>
       <div class="photos">
@@ -990,7 +994,10 @@ document.addEventListener('change',e=>{
     s.outcome=e.target.value;s.end=s.outcome?(s.end||($('vdate').value||today())):'';persist();render()}
 });
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;tab=b.dataset.tab;try{localStorage.setItem(LS+'.tab',tab)}catch(_){}renderLive()});
-let tmr;$('memo').addEventListener('input',()=>{const p=cur();if(p)p.draft=$('memo').value;clearTimeout(tmr);tmr=setTimeout(()=>{persist();renderLive()},120)});
+let tmr,autoT,lastAuto='';$('memo').addEventListener('input',()=>{const p=cur();if(p)p.draft=$('memo').value;clearTimeout(tmr);tmr=setTimeout(()=>{persist();renderLive()},120);
+  clearTimeout(autoT);if($('auto-ai').checked)autoT=setTimeout(()=>{const m=$('memo').value.trim();if(sampleFn&&!aiCtl&&m.length>=8&&m!==lastAuto&&document.activeElement!==null){lastAuto=m;runAi()}},5000)});
+try{$('auto-ai').checked=localStorage.getItem(LS+'.autoai')!=='0'}catch(_){$('auto-ai').checked=true}
+$('auto-ai').addEventListener('change',()=>{try{localStorage.setItem(LS+'.autoai',$('auto-ai').checked?'1':'0')}catch(_){}});
 $('memo').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();document.querySelector('[data-act="save"]').click()}});
 $('vdate').addEventListener('change',renderLive);
 $('addp').addEventListener('submit',e=>{e.preventDefault();const n=$('newp').value.trim();if(!n)return;const p=mkPatient(n,false);state.patients.push(p);state.cur=p.id;$('newp').value='';persist();render();$('memo').focus()});
@@ -1031,7 +1038,9 @@ ${rec?`
 - 誤変換と思われる語は文脈から直してよいが、notes に「음성: 'X'를 Y로 해석」の形で書く。
 - メモ欄にも内容があれば、それと音声の内容を合わせた全体を memo として返す。
 `:''}
-JSON だけで返答: {"memo": "正規化メモ（改行は \\n）", "notes": ["..."]}
+suggest には「診断の候補」を入れる。メモや音声に症状・所見（例: 冷水痛、自発痛、打診痛、腫脹、動揺、歯肉出血、X線所見）があるのに、その部位の診断名を歯科医師が書いて（言って）いない場合だけ、上の傷病名略称から考えられる候補を部位ごとに最大2つ、可能性の高い順に挙げる。why には根拠となった所見と、確定に必要な検査（例: 冷温診、EPT、打診、デンタルX-P、歯周ポケット検査）を韓国語で短く書く。候補は memo には絶対に書かない（歯科医師が選んだものだけが後で memo に入る）。部位がわからない・所見がない場合は空配列。
+
+JSON だけで返答: {"memo": "正規化メモ（改行は \\n）", "notes": ["..."], "suggest": [{"site": "右下6", "dx": "Pul", "why": "..."}]}
 
 メモ:
 <<<
@@ -1049,9 +1058,11 @@ function renderAi(state){
   if(state==='done'){
     $('ai-status').textContent='오른쪽 차트에 미리 보입니다. 맞으면 확인을 눌러 저장하세요';$('ai-memo').textContent=aiResult.memo||'(차트에 넣을 내용 없음)';
     $('ai-notes').innerHTML=aiResult.notes.map(n=>`<li>${esc(n)}</li>`).join('');
+    const sg=aiResult.suggest||[];$('ai-sug').hidden=!sg.length;
+    $('ai-sug').innerHTML=sg.length?`<h4>AI 진단 후보 <span class="dim" style="font-weight:400">· 참고용, 선택한 것만 차트에 들어갑니다</span></h4>`+sg.map((x,i)=>`<div class="sg"><div><b>${esc(x.site)} ${esc(x.dx)}</b>${x.used?'<span class="dim">채택됨</span>':''}<br><span class="dim">${esc(x.why)}</span></div>${x.used?'':`<button class="btn small" data-act="ai-dx" data-i="${i}">채택</button>`}</div>`).join(''):'';
     acts.innerHTML='<button class="btn primary" data-act="ai-save">확인 · 저장</button><button class="btn" data-act="ai-apply">메모로 가져가 고치기</button><button class="btn ghost" data-act="ai-close">버리기</button>';
     previewMemo=aiResult.memo;renderLive();return}
-  previewMemo=null;
+  previewMemo=null;$('ai-sug').hidden=true;
   if(state==='applied'){$('ai-status').textContent='적용했습니다. 오른쪽 결과를 확인하고 저장하세요';acts.innerHTML='<button class="btn small" data-act="ai-undo">원래 메모로 되돌리기</button><button class="btn small" data-act="ai-close">닫기</button>';return}
 }
 async function runAi(){
@@ -1069,7 +1080,7 @@ async function runAi(){
     const opts={signal:aiCtl.signal};if(images.length)opts.images=images.map(x=>x.b);
     const r=await sampleFn.json(aiPrompt(memo,p,images.map(x=>x.kind),rec),opts);
     if(!r||typeof r.memo!=='string'||(!r.memo.trim()&&!(Array.isArray(r.notes)&&r.notes.length)))throw{code:'invalid_json'};
-    aiResult={rec:!!rec,memo:r.memo.replace(/\\n/g,'\n').trim(),notes:Array.isArray(r.notes)?r.notes.map(String).slice(0,12):[]};
+    aiResult={rec:!!rec,memo:r.memo.replace(/\\n/g,'\n').trim(),notes:Array.isArray(r.notes)?r.notes.map(String).slice(0,12):[],suggest:Array.isArray(r.suggest)?r.suggest.filter(x=>x&&x.site&&x.dx).slice(0,6).map(x=>({site:String(x.site).trim(),dx:String(x.dx).trim(),why:String(x.why||'')})):[]};
     if(skipped)aiResult.notes.push(`사진 ${skipped}장은 AI에 보내지 못했습니다 (이 화면에서는 사진 전송이 안 되거나 장수 제한).`);
     renderAi('done');
   }catch(e){
@@ -1082,6 +1093,9 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='ai')runAi();
   else if(a==='ai-stop')aiCtl?.abort();
+  else if(a==='ai-dx'&&aiResult){const x=aiResult.suggest[+b.dataset.i];if(x&&!x.used){const L=aiResult.memo?aiResult.memo.split('\n'):[];const k=L.findIndex(l=>l.startsWith(x.site));
+    if(k>=0){const rest=L[k].slice(x.site.length);L[k]=x.site+' '+x.dx+(rest&&!/^\s/.test(rest)?' ':'')+rest}else L.unshift(x.site+' '+x.dx);
+    aiResult.memo=L.join('\n');x.used=true;renderAi('done');toast(`${x.site} ${x.dx}를 차트에 넣었습니다. 확인 후 저장하세요`)}}
   else if(a==='ai-close'){$('aibox').hidden=true;if(previewMemo!=null){previewMemo=null;renderLive()}}
   else if(a==='ai-apply'&&aiResult){const p=cur();aiPrev=$('memo').value;$('memo').value=aiResult.memo;p.draft=aiResult.memo;if(aiResult.rec)setRec('');persist();renderAi('applied');renderLive()}
   else if(a==='ai-save'&&aiResult){const r=aiResult;previewMemo=null;$('aibox').hidden=true;if(saveVisit(r.memo)){if(r.rec)setRec('');aiResult=null;toast('확인한 기록을 저장했습니다')}else renderLive()}
