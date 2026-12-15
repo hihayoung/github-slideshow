@@ -166,7 +166,15 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
 .sheet td{border:1px solid var(--rule);padding:10px 10px;vertical-align:top;line-height:1.75}
 .sheet .c-date{width:68px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sheet .c-site{width:92px;font-size:17.5px;font-weight:500;white-space:nowrap;letter-spacing:.02em}
-.sheet .c-pt{width:54px}
+.sheet .c-pt{width:58px;text-align:right;font-variant-numeric:tabular-nums}
+.l-fee{color:var(--muted);font-size:13px}
+.sheet tr.bill td{border-top:1px dashed var(--line,#ccc)}
+.sheet tr.bill summary{cursor:pointer;font-size:14px}
+.bill-li,.bill-n{margin:6px 0 2px;padding:0;list-style:none;font-size:13px}
+.bill-li li{display:flex;justify-content:space-between;gap:12px;padding:2px 0;border-bottom:1px dotted var(--line,#ddd)}
+.bill-n li{color:var(--muted);padding:2px 0}.bill-n li::before{content:'※ '}
+i.est{font-style:normal;font-size:11px;color:#b45309;border:1px solid currentColor;border-radius:4px;padding:0 4px}
+.bill-cfg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px;color:var(--muted)}.bill-cfg label{display:inline-flex;gap:4px;align-items:center}
 .sheet tr.draft td{background:var(--accent-soft)}
 .sheet .yr td{background:transparent;border-left:0;border-right:0;font-size:13.5px;color:var(--muted);padding-top:14px;letter-spacing:.06em}
 .tag{display:block;font-family:var(--f-ui);font-size:12px;color:var(--accent);font-weight:600;margin-top:2px}
@@ -737,7 +745,7 @@ function parse(memo,p){
     if(!sg.site&&!txs.length&&!diags.length&&!plan&&!findings.length)continue;
     if(sg.site&&!diags.length&&(txs.length||findings.length))warnings.push(`${label} 진단명이 없습니다 (이전에 등록된 상병도 없음)`);
     if(!sg.site&&diags.length)warnings.push('부위 없이 적힌 진단명은 1号紙에 올라가지 않습니다');
-    groups.push({palmer:label,keys,teeth:site.teeth,region:site.region,fdi:site.teeth.map(fdi),diags,txs:txs.map(x=>({id:x.id,ab:x.ab})),findings,plan});
+    groups.push({palmer:label,keys,teeth:site.teeth,region:site.region,fdi:site.teeth.map(fdi),diags,txs:txs.map(x=>({id:x.id,ab:x.ab})),findings,plan,raw:body.replace(/\s+/g,' ').trim()});
   }
   return{groups,rx,warnings};
 }
@@ -982,13 +990,117 @@ function groupHTML(g){
   if(g.plan)h+=`<div class="l-plan">次回：${esc(g.plan.raw)}</div>`;
   return h||'<span class="dim">—</span>';
 }
-function visitRows(v,draft){
-  const items=v.parsed.groups.map(g=>({site:g.palmer,body:groupHTML(g)}));
-  if(v.parsed.rx.length)items.push({site:'',body:`<div class="l-rx"><span class="lab">処方</span>${v.parsed.rx.map(r=>`<div>${esc(r.line)}</div>`).join('')}</div>`});
+/* insurance points: 社会保険歯科診療報酬点数早見表（令和8年6月1日実施, 日本歯科医師会）. adult rates only */
+const PT_VER='令和8年6月';
+function billCfg(){return Object.assign({bukka:true,rxOut:true},state.billCfg||{})}
+const R3=(n,a)=>a[Math.min(Math.max(n,1),3)-1];
+const rootLab=n=>n>=3?'3根以上':n+'根';
+function toothCls(t){if(/[A-E]/.test(t.t))return'dec';const n=+t.t;return n<=3?'ant':n<=5?'pre':'mol'}
+function rootsOf(t,raw){const m=raw.match(/([1-4])\s?(?:根|근)/);if(m)return{n:+m[1],est:false};
+  if(!t)return{n:1,est:true};
+  if(/[A-E]/.test(t.t))return{n:'DE'.includes(t.t)?3:1,est:true};
+  const n=+t.t;return{n:n<=3?1:n===4?(t.q[0]==='U'?2:1):n===5?1:3,est:true}}
+function sextants(g){if(g.region==='全顎')return 6;if(g.region)return 3;
+  const s=new Set(g.teeth.map(t=>t.q[0]+(/[A-E]/.test(t.t)?'ABC'.includes(t.t):+t.t<=3?'A':t.q)));return Math.max(1,s.size)}
+function billVisit(v,prev,p){
+  const items=[],notes=[];const cfg=billCfg();
+  const add=(gi,name,pt,est)=>items.push({gi,name,pt,est:!!est});
+  const note=t=>{if(!notes.includes(t))notes.push(t)};
+  const prevHas=(id,key)=>prev.some(w=>w.parsed.groups.some(g=>g.txs.some(t=>t.id===id)&&(!key||g.keys.includes(key))));
+  const allRaw=v.parsed.groups.map(g=>g.raw||g.findings.join(' ')).join(' ');
+  const openBefore=(p.sick||[]).filter(s=>s.start&&s.start<v.date&&!(s.outcome&&s.end&&s.end<=v.date));
+  const first=!prev.length||!openBefore.length;
+  add(-1,first?'初診料':'再診料',first?272:59,first&&prev.length);
+  if(first&&prev.length)note('이전 상병이 모두 끝나 初診으로 계산했습니다. 마지막 내원이 가까우면 再診일 수 있습니다.');
+  if(cfg.bukka)add(-1,'歯科外来物価対応料',first?3:1);
+  let once={};
+  v.parsed.groups.forEach((g,gi)=>{
+    const raw=g.raw||g.findings.join(' ');const ids=new Set(g.txs.map(t=>t.id));
+    const T=g.teeth.length?g.teeth:[null];const nT=g.teeth.length||1;
+    const cls=t=>t?toothCls(t):'mol';
+    for(const t of T){
+      const r=rootsOf(t,raw);const rl=rootLab(r.n);
+      if(ids.has('kanbatsu'))add(gi,`抜髄（${rl}）`,R3(r.n,[234,426,600]),r.est);
+      if(ids.has('kankon'))add(gi,`感染根管処置（${rl}）`,R3(r.n,[160,310,450]),r.est);
+      if(ids.has('kontyo'))add(gi,`根管貼薬処置（${rl}）`,R3(r.n,[33,41,57]),r.est);
+      if(ids.has('rcf')){add(gi,`根管充填（${rl}）`,R3(r.n,[72,94,122]),r.est);
+        if(/加圧/.test(raw))add(gi,`加圧根管充填処置（${rl}）`,R3(r.n,[150,180,230]),r.est)}
+      if(ids.has('emr'))add(gi,`EMR（${r.n}根管）`,30+15*(r.n-1),r.est);
+      if(ids.has('batsu')||ids.has('nanbatsu')){
+        const c=cls(t);
+        if(/埋伏|水平/.test(raw)&&c!=='dec'){add(gi,'抜歯手術（埋伏歯）',1080);if(t&&t.q[0]==='L'&&t.t==='8')add(gi,'下顎智歯加算',230)}
+        else{add(gi,`抜歯手術（${c==='dec'?'乳歯':c==='ant'?'前歯':'臼歯'}）`,c==='dec'?130:c==='ant'?160:270,!t);
+          if(ids.has('nanbatsu')&&c!=='dec')add(gi,'難抜歯加算',230)}
+      }
+      if(ids.has('cr')){const cx=/MOD|MO|DO|複雑|2面|隣接|복잡/i.test(raw);
+        add(gi,'即時充填形成',128);add(gi,`充填1（${cx?'複雑':'単純'}）`,cx?158:106,!/単純|複雑|MOD|MO|DO|2面|隣接/i.test(raw));add(gi,`充填用材料Ⅰ 光重合型CR（${cx?'複雑':'単純'}）`,cx?31:12)}
+      if(ids.has('srp')&&t&&cls(t)!=='dec'){const k=tkey(t),again=prevHas('srp',k),c=cls(t);
+        add(gi,`SRP（${c==='ant'?'前歯':c==='pre'?'小臼歯':'大臼歯'}${again?'・2回目以降':''}）`,{ant:[60,30],pre:[64,32],mol:[72,36]}[c][again?1:0])}
+      if(ids.has('chikuzo')){if(ids.has('insho'))add(gi,'印象採得（支台築造）',50);
+        else add(gi,`支台築造 直接法 ファイバーポスト1本（${cls(t)==='mol'?'大臼歯':'前・小臼歯'}）`,cls(t)==='mol'?259:221,true)}
+      if(ids.has('tek'))add(gi,'暫間歯冠補綴装置',48);
+      // prosthesis
+      const vital=!(ids.has('chikuzo')||['kanbatsu','kankon','rcf','chikuzo'].some(x=>prevHas(x,t?tkey(t):null)));
+      const type=ids.has('cadcam')?'cadcam':ids.has('fmc')?'fmc':ids.has('inlay')?'inlay':ids.has('br')?'br':null;
+      const silver=/銀合金|銀/.test(raw);
+      if(type==='br'){note('ブリッジ는 지대치·ポンティック 구성에 따라 달라 자동 계산하지 않았습니다.');continue}
+      if(ids.has('keisei')){
+        if(type==='inlay')add(gi,'インレー修復形成',120);
+        else if(type==='fmc')add(gi,`歯冠形成 FMC（${vital?'生PZ':'失PZ'}）`,vital?306:166,true);
+        else if(type==='cadcam')add(gi,`歯冠形成 CAD/CAM冠（${vital?'生PZ':'失PZ'}）`,vital?796:636,true);
+        else note(`${g.palmer||''} 形成: 補綴 종류(In/FMC/CAD/CAM冠)가 없어 계산하지 않았습니다.`);
+        if(type)add(gi,'補綴時診断料（新製以外）',70);
+      }
+      if(ids.has('insho')&&!ids.has('chikuzo')){if(/光学|スキャン|스캔/.test(raw)&&type==='cadcam')add(gi,'光学印象',150);else add(gi,'印象採得（単純）',32,!type)}
+      if(ids.has('bite'))add(gi,'咬合採得',18);
+      if(ids.has('set')){add(gi,'装着料（歯冠修復）',45,!type);
+        const c=t?cls(t):'mol';
+        if(type==='cadcam'){add(gi,'内面処理加算1',55);const m=c==='ant'?['Ⅳ',1528]:c==='pre'?['Ⅰ',1369]:['Ⅲ',1473];add(gi,`CAD/CAM冠（材料${m[0]}）`,m[1],true)}
+        else if(type==='fmc'&&c!=='ant'&&c!=='dec')add(gi,`FMC ${silver?'銀合金':'金パラ'}（${c==='pre'?'小臼歯':'大臼歯'}）`,silver?(c==='pre'?563:601):(c==='pre'?1907:2482),true);
+        else if(type==='inlay'&&c!=='dec'){const cx=/複雑|MOD|MO|DO|2面|복잡/i.test(raw);const tb=silver?{pre:[224,353],ant:[224,353],mol:[243,376]}:{pre:[662,1222],ant:[662,1222],mol:[883,1564]};
+          add(gi,`インレー ${silver?'銀合金':'金パラ'}（${cx?'複雑':'単純'}）`,tb[c][cx?1:0],true)}
+        if(type)note('装着材料料(合着·접착재)와 재료 구분은 실제 사용 재료로 확인하세요.');
+      }
+    }
+    // per site / per visit items
+    if(ids.has('konkaku'))note('根管拡大은 抜髄·感根処 점수에 포함되어 따로 계산하지 않습니다.');
+    if(ids.has('sekkai'))add(gi,/智歯周囲|歯肉弁/.test(raw)||g.diags.some(d=>d.id==='Perico')?'口腔内消炎手術（智歯周囲炎の歯肉弁切除等）':/骨膜下|口蓋/.test(raw)?'口腔内消炎手術（骨膜下膿瘍等）':'口腔内消炎手術（歯肉膿瘍等）',/智歯周囲|歯肉弁/.test(raw)||g.diags.some(d=>d.id==='Perico')?120:/骨膜下|口蓋/.test(raw)?230:180,true);
+    if(ids.has('jokyo')){const n=/著しく/.test(raw)?80:/困難/.test(raw)?48:20;for(let i=0;i<nT;i++)add(gi,`除去（${n===80?'著しく困難':n===48?'困難':'簡単'}）`,n,n===20)}
+    if(ids.has('denma'))add(gi,'伝達麻酔',42);
+    const incl=['kanbatsu','kankon','batsu','nanbatsu','sekkai','srp','sc','keisei','cr','chikuzo'].some(x=>ids.has(x));
+    if(ids.has('shinma')){if(incl)note('浸潤麻酔는 같은 날 手術·120点 이상 処置·形成에 포함되어 따로 계산하지 않았습니다.');else add(gi,'浸潤麻酔',30)}
+    if(ids.has('sc')){const k=sextants(g),again=prevHas('sc');add(gi,`スケーリング（${k}/3顎${again?'・2回目以降':''}）`,again?36+19*(k-1):72+38*(k-1),!g.teeth.length&&!g.region)}
+    if(ids.has('kensa')){const pr=/精密/.test(raw);add(gi,pr?'歯周精密検査（20歯以上）':'歯周基本検査（20歯以上）',pr?400:200,true);note('歯周病検査는 잔존치 수(1~9 / 10~19 / 20歯以上)에 따라 다릅니다. 20歯以上으로 가정했습니다.')}
+    if(ids.has('pano'))add(gi,'パノラマ断層撮影（デジタル）',402);
+    if(ids.has('dental')){const m=raw.match(/(\d+)\s?枚/);const n=m?+m[1]:1;add(gi,`歯科X線 単純撮影（デジタル）${n}枚`,58*n,!m)}
+    if(ids.has('kocho')&&!once.kocho){once.kocho=1;add(gi,'咬合調整（1〜9歯）',40)}
+    if(ids.has('hysT')&&!once.hys){once.hys=1;add(gi,nT>=4?'知覚過敏処置（4歯以上）':'知覚過敏処置（3歯まで）',nT>=4?56:46)}
+    if(ids.has('pT')&&!once.pt){once.pt=1;add(gi,'歯周病処置',14)}
+    if((ids.has('senjo')||ids.has('basshi'))&&!once.post){once.post=1;add(gi,'口腔内外科後処置',22)}
+    if(ids.has('hogo'))note('縫合은 手術 점수에 포함됩니다.');
+    if(ids.has('tbi'))note('TBI는 歯科衛生士가 15분 이상 지도하면 歯科衛生実地指導料1(80)로 청구합니다. 메모에 "実地"라고 적으면 넣습니다.');
+  });
+  if(/(?<![A-Za-z])SPT/.test(allRaw)){add(-1,'歯周病継続支援治療 SPT（20歯以上）',350,true)}
+  if(/歯管|歯科疾患管理/.test(allRaw))add(-1,'歯科疾患管理料',90);
+  if(/実地/.test(allRaw))add(-1,'歯科衛生実地指導料1',80);
+  if(v.parsed.rx.length){if(cfg.rxOut)add('rx','処方箋料（6種以下）',60);else{add('rx','処方料（6種以下）',42);add('rx','調剤料（内服・頓服）',11);note('院内処方의 薬剤料는 약가에 따라 따로 계산합니다.')}}
+  const total=items.reduce((s,x)=>s+x.pt,0);
+  return{items,notes,total,first,est:items.some(x=>x.est)};
+}
+function billFor(v,p){const i=p.visits.indexOf(v);const prev=i>=0?p.visits.slice(0,i):p.visits.slice();return billVisit(v,prev,p)}
+function visitRows(v,draft,p){
+  const B=p?billFor(v,p):null;const gpt=gi=>B?B.items.filter(x=>x.gi===gi).reduce((s,x)=>s+x.pt,0):0;
+  const items=v.parsed.groups.map((g,gi)=>({site:g.palmer,body:groupHTML(g),pt:gpt(gi)}));
+  if(B)items.unshift({site:'',body:`<span class="l-fee">${B.items.filter(x=>x.gi===-1).map(x=>esc(x.name.replace(/（.*?）/g,''))).join(' · ')}</span>`,pt:gpt(-1)});
+  if(v.parsed.rx.length)items.push({site:'',pt:gpt('rx'),body:`<div class="l-rx"><span class="lab">処方</span>${v.parsed.rx.map(r=>`<div>${esc(r.line)}</div>`).join('')}</div>`});
   if(v.photos&&v.photos.length)items.push({site:'',body:`<div class="l-photos"><span class="lab">写真</span>${v.photos.map(x=>esc(x.kind)).join('・')}<div class="thumbs">${v.photos.map(x=>thumbHTML(x,false)).join('')}</div></div>`});
   if(!items.length)items.push({site:'',body:'<span class="dim">—</span>'});
   const del=draft?`<span class="tag">${previewMemo!=null?'확인 대기':'작성 중'}</span>`:`<div class="delv"><button class="btn small ghost" data-act="delvisit" data-id="${v.id}">${pendingConfirm==='v'+v.id?'정말 삭제':'삭제'}</button></div>`;
-  return items.map((it,i)=>`<tr class="${draft?'draft':''}">${i===0?`<td class="c-date" rowspan="${items.length}">${md(v.date)}${del}</td>`:''}<td class="c-site">${esc(it.site)}</td><td class="c-body">${it.body}</td><td class="c-pt"></td></tr>`).join('');
+  return items.map((it,i)=>`<tr class="${draft?'draft':''}">${i===0?`<td class="c-date" rowspan="${items.length}">${md(v.date)}${del}</td>`:''}<td class="c-site">${esc(it.site)}</td><td class="c-body">${it.body}</td><td class="c-pt">${it.pt?it.pt:''}</td></tr>`).join('')+(B?billRow(B):'');
+}
+function billRow(B){
+  const li=B.items.map(x=>`<li><span>${esc(x.name)}${x.est?' <i class="est">추정</i>':''}</span><b>${x.pt}</b></li>`).join('');
+  return `<tr class="bill"><td></td><td colspan="2"><details><summary>合計 <b>${B.total.toLocaleString()}点</b>${B.est?' <i class="est">추정 포함</i>':''} <span class="dim">· 내역</span></summary><ul class="bill-li">${li}</ul>${B.notes.length?`<ul class="bill-n">${B.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}</details></td><td class="c-pt"><b>${B.total}</b></td></tr>`;
 }
 function visitText(v){
   const L=[`${wareki(v.date)}`];
@@ -1002,6 +1114,7 @@ function visitText(v){
     lines.forEach((l,i)=>L.push((i===0?site:'　'.repeat(site.length))+' '+l));
   }
   if(v.parsed.rx.length){L.push('処方');v.parsed.rx.forEach(r=>L.push('　'+r.line))}
+  const p=cur();if(p){const B=billFor(v,p);L.push('合計 '+B.total+'点'+(B.est?'（推定を含む）':''))}
   return L.join('\n');
 }
 
@@ -1132,9 +1245,9 @@ function renderOut(parsed,p){
   const last=p.visits[p.visits.length-1];
   if(tab==='s2'){
     let rows='';let yr='';
-    for(const v of p.visits){const y=reiwaYear(v.date);if(y!==yr){yr=y;rows+=`<tr class="yr"><td colspan="4">${y}</td></tr>`}rows+=visitRows(v,false)}
-    if(hasDraft||draftPh.length){const y=reiwaYear(date);if(y!==yr)rows+=`<tr class="yr"><td colspan="4">${y}</td></tr>`;rows+=visitRows({date,parsed,photos:draftPh},true)}
-    out.innerHTML=`<div class="out-tools"><p>점수(点数)는 レセコン에서 산정하므로 비워 둡니다.</p><button class="btn small" data-act="copy" data-what="s2">${hasDraft?'작성 중 기록 복사':'최근 기록 복사'}</button></div>
+    for(const v of p.visits){const y=reiwaYear(v.date);if(y!==yr){yr=y;rows+=`<tr class="yr"><td colspan="4">${y}</td></tr>`}rows+=visitRows(v,false,p)}
+    if(hasDraft||draftPh.length){const y=reiwaYear(date);if(y!==yr)rows+=`<tr class="yr"><td colspan="4">${y}</td></tr>`;rows+=visitRows({date,parsed,photos:draftPh},true,p)}
+    out.innerHTML=`<div class="out-tools"><div class="bill-cfg"><span>点数: ${PT_VER} 点数表 기준 자동 계산(성인). 청구 전 レセコン으로 꼭 확인하세요.</span><label><input type="checkbox" data-bill="bukka" ${billCfg().bukka?'checked':''}> 物価対応料</label><label><input type="checkbox" data-bill="rxOut" ${billCfg().rxOut?'checked':''}> 院外処方</label></div><button class="btn small" data-act="copy" data-what="s2">${hasDraft?'작성 중 기록 복사':'최근 기록 복사'}</button></div>
     <div class="sheet-wrap"><table class="sheet"><thead><tr><th>月日</th><th>部位</th><th>療法・処置</th><th>点数</th></tr></thead><tbody>${rows||'<tr><td colspan="4"><div class="empty">아직 기록이 없습니다. 왼쪽에 메모를 적고 저장하세요.</div></td></tr>'}</tbody></table></div>`;
   }
   else if(tab==='s1'){
@@ -1329,6 +1442,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('change',e=>{
+  if(e.target.dataset.bill){state.billCfg=Object.assign(billCfg(),{[e.target.dataset.bill]:e.target.checked});persist();renderLive();return}
   if(e.target.dataset.act==='outcome'){const p=cur();const s=p.sick.find(x=>x.id===e.target.dataset.id);if(!s)return;
     s.outcome=e.target.value;s.end=s.outcome?(s.end||($('vdate').value||today())):'';persist();render()}
 });
