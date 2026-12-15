@@ -755,7 +755,7 @@ const HX=[
  ['pcn','페니실린 알레르기'],['cep','세펨 알레르기'],['nsaid','NSAIDs 과민 · 아스피린 천식'],['la','국소마취제 알레르기'],
  ['preg','임신 중'],['child','소아 (15세 미만)'],['asthma','천식'],['ulcer','소화성 궤양'],['renal','신기능 저하'],['liver','간기능 저하'],
  ['anticoag','항응고제 (와파린 · DOAC)'],['antiplt','항혈소판제'],['bma','골흡수억제제 (BP · 데노수맙)'],
- ['htn','고혈압'],['cardiac','심질환 (협심증 · 부정맥 · 심부전)'],['ie','감염성 심내막염 고위험'],['dm','당뇨']];
+ ['hard','著しく歯科診療が困難 (괄호 점수 적용)'],['htn','고혈압'],['cardiac','심질환 (협심증 · 부정맥 · 심부전)'],['ie','감염성 심내막염 고위험'],['dm','당뇨']];
 const HXL=Object.fromEntries(HX);
 const MED_DETECT=[
  ['anticoag',/ワルファリン|ワーファリン|warfarin|와파린|와파린|リクシアナ|エドキサバン|edoxaban|イグザレルト|リバーロキサバン|rivaroxaban|エリキュース|アピキサバン|apixaban|プラザキサ|ダビガトラン|dabigatran|DOAC/i,'와파린'],
@@ -828,7 +828,7 @@ function safety(parsed,p,memo){
   });
   return out.sort((a,b)=>(a.lv==='stop'?0:1)-(b.lv==='stop'?0:1));
 }
-function hxSummary(p){const H=hxOf(p);const L=[...H.f].map(k=>HXL[k]).filter(Boolean);if(H.allergy.trim())L.unshift('알레르기: '+H.allergy.trim());if(H.meds.trim())L.push('복용약: '+H.meds.trim());return L}
+function hxSummary(p){const H=hxOf(p);const L=[...H.f].map(k=>HXL[k]).filter(Boolean);if(H.allergy.trim())L.unshift('알레르기: '+H.allergy.trim());if(H.meds.trim())L.push('복용약: '+H.meds.trim());const a=ageAt(p,today());if(a!=null)L.unshift(`만 ${a}세`);return L}
 
 
 /* ---------- prescription set suggestions with dose auto-fill ---------- */
@@ -1002,37 +1002,38 @@ function rootsOf(t,raw){const m=raw.match(/([1-4])\s?(?:根|근)/);if(m)return{n
   const n=+t.t;return{n:n<=3?1:n===4?(t.q[0]==='U'?2:1):n===5?1:3,est:true}}
 function sextants(g){if(g.region==='全顎')return 6;if(g.region)return 3;
   const s=new Set(g.teeth.map(t=>t.q[0]+(/[A-E]/.test(t.t)?'ABC'.includes(t.t):+t.t<=3?'A':t.q)));return Math.max(1,s.size)}
+function ageAt(p,date){const b=(p.hx||{}).birth;if(!b||!/^\d{4}-\d{2}-\d{2}$/.test(b))return null;const [y,m,d]=b.split('-').map(Number),[Y,M,D]=date.split('-').map(Number);return Y-y-((M<m||(M===m&&D<d))?1:0)}
 const DENT_RE=/義歯|デンチャー|(?<![A-Za-z])(?:PD|FD)(?![A-Za-z])|틀니|의치|denture/i;
 function dentClass(g,raw){
   if(/総義歯|(?<![A-Za-z])FD(?![A-Za-z])|全部床|총의치|무치악/i.test(raw))return{c:4,n:14,lab:'総義歯',est:false};
   const m=raw.match(/(\d{1,2})\s?(?:歯|본|개)\s?(?:欠損|결손)?/);let n=m?+m[1]:g.teeth.length;const est=!m;if(!n)n=1;
   const c=n<=4?0:n<=8?1:n<=11?2:3;return{c,n,lab:`局部義歯（${['1〜4','5〜8','9〜11','12〜14'][c]}歯）`,est};
 }
-function billDenture(g,gi,raw,ids,add,note){
+function billDenture(g,gi,raw,ids,add,note,P){
   const d=dentClass(g,raw);const c=d.c,few=c<=1,fd=c===4;const E=d.est;
   if(E)note(g.teeth.length?'국소의치 결손 치수는 적힌 치아 수로 계산했습니다. 다르면 "6歯欠損"처럼 적어 주세요.':'국소의치 결손 치수를 몰라 1〜4歯로 계산했습니다. "6歯欠損"처럼 적어 주세요.');
   const grp=fd?2:few?0:1;
   const reline=/リライン|内面適合|床裏装|리라인/i.test(raw),repair=/修理|수리/.test(raw),six=/6月以内|6か月以内|6개월\s?이내/.test(raw);
-  if(/粘膜調整|ティッシュコンディショニング|티슈\s?컨디셔닝|점막\s?조정/.test(raw))add(gi,'有床義歯床下粘膜調整処置',110);
+  if(/粘膜調整|ティッシュコンディショニング|티슈\s?컨디셔닝|점막\s?조정/.test(raw))add(gi,'有床義歯床下粘膜調整処置',P(110,165));
   if(reline){
-    if(/軟質|연질/.test(raw)){const ac=/アクリル/.test(raw);add(gi,`下顎総義歯内面適合法 軟質（${ac?'アクリル系':'シリコーン系'}${six?'・6月以内':''}）`,six?(ac?929:996):(ac?1529:1596),!/シリコ|アクリル/.test(raw));if(!fd)note('軟質 리라인은 下顎総義歯만 해당합니다.')}
-    else add(gi,`有床義歯内面適合法 硬質（${d.lab}${six?'・6月以内':''}）`,(six?[168,194,305,406,625]:[276,328,490,692,1020])[c],E);
+    if(/軟質|연질/.test(raw)){const ac=/アクリル/.test(raw);add(gi,`下顎総義歯内面適合法 軟質（${ac?'アクリル系':'シリコーン系'}${six?'・6月以内':''}）`,six?(ac?P(929,1464):P(996,1531)):(ac?P(1529,2484):P(1596,2551)),!/シリコ|アクリル/.test(raw));if(!fd)note('軟質 리라인은 下顎総義歯만 해당합니다.')}
+    else add(gi,`有床義歯内面適合法 硬質（${d.lab}${six?'・6月以内':''}）`,P(six?[168,194,305,406,625]:[276,328,490,692,1020],six?[274,318,495,666,1017]:[457,546,809,1152,1688])[c],E);
     note('리라인 당일의 印象·咬合採得은 메모에 적힌 경우에만 따로 넣었습니다.');
   }
-  if(repair)add(gi,`有床義歯修理（${fd?'総義歯':few?'少数歯欠損':'多数歯欠損'}${six?'・6月以内':''}）`,(six?[160,190,245]:[290,320,375])[grp],E);
+  if(repair)add(gi,`有床義歯修理（${fd?'総義歯':few?'少数歯欠損':'多数歯欠損'}${six?'・6月以内':''}）`,P(six?[160,190,245]:[290,320,375],six?[240,285,368]:[435,480,563])[grp],E);
   if(reline||repair){if(/人工歯/.test(raw))note('수리·리라인에 쓴 人工歯料는 따로 더해야 합니다.');}
   if(ids.has('insho')&&!reline){
     const pr=/精密|筋圧|機能印象|個人トレー|정밀/.test(raw);
-    if(pr)add(gi,fd?'印象採得 特殊印象':'印象採得 連合印象',fd?272:230);
-    else add(gi,`印象採得 単純印象（${c===0?'簡単':'困難'}）`,c===0?42:72,true);
+    if(pr)add(gi,fd?'印象採得 特殊印象':'印象採得 連合印象',fd?P(272,462):P(230,391));
+    else add(gi,`印象採得 単純印象（${c===0?'簡単':'困難'}）`,c===0?P(42,63):P(72,108),true);
     if(!/補綴時診断/.test(raw))add(gi,'補綴時診断料（新製 有床義歯）',90,true);
   }
-  if(ids.has('bite'))add(gi,`咬合採得（${fd?'総義歯':few?'少数歯欠損':'多数歯欠損'}）`,[57,187,283][grp],E);
-  if(/試適|ろう義歯|蝋義歯|시적/.test(raw))add(gi,`仮床試適（${fd?'総義歯':few?'少数歯欠損':'多数歯欠損'}）`,[40,100,190][grp],E);
+  if(ids.has('bite'))add(gi,`咬合採得（${fd?'総義歯':few?'少数歯欠損':'多数歯欠損'}）`,P([57,187,283],[97,318,481])[grp],E);
+  if(/試適|ろう義歯|蝋義歯|시적/.test(raw))add(gi,`仮床試適（${fd?'総義歯':few?'少数歯欠損':'多数歯欠損'}）`,P([40,100,190],[60,150,285])[grp],E);
   if(ids.has('set')&&!reline&&!repair){
     const th=/熱可塑|ノンクラスプ/.test(raw);
-    add(gi,`装着料（${fd?'総義歯':few?'少数歯欠損':'多数歯欠損'}）`,[60,120,230][grp],E);
-    add(gi,`${th?'熱可塑性義歯':'レジン床義歯'}（${d.lab}）`,(th?[719,862,1197,1657,2765]:[686,830,1167,1629,2740])[c],E);
+    add(gi,`装着料（${fd?'総義歯':few?'少数歯欠損':'多数歯欠損'}）`,P([60,120,230],[90,180,345])[grp],E);
+    add(gi,`${th?'熱可塑性義歯':'レジン床義歯'}（${d.lab}）`,P(th?[719,862,1197,1657,2765]:[686,830,1167,1629,2740],th?[749,892,1257,1717,2880]:[716,860,1227,1689,2855])[c],E);
     let ant=0,post=0;
     if(fd){ant=6;post=8}else if(g.teeth.length&&!/\d\s?歯/.test(raw)){g.teeth.forEach(t=>toothCls(t)==='ant'?ant++:post++)}else{post=d.n}
     const tooth=/陶歯/.test(raw)?[31,13]:/レジン歯/.test(raw)&&!/硬質/.test(raw)?[4,3]:[10,9];
@@ -1045,7 +1046,7 @@ function billDenture(g,gi,raw,ids,add,note){
   }
   if(/調整|조정/.test(raw)&&!ids.has('set')&&!ids.has('kocho'))add(gi,'歯科口腔リハビリテーション料1（有床義歯）',114,true);
 }
-function billBridge(g,gi,raw,ids,add,note,prevHas){
+function billBridge(g,gi,raw,ids,add,note,prevHas,P){
   const T=g.teeth;if(!T.length){note('ブリッジ 부위(예: 右下5-7)가 없어 계산하지 않았습니다.');return}
   const pm=[...raw.matchAll(/(?:ポンティック|ポン|Pon|欠損|MT|폰틱|결손)\s?([1-8]+)/gi)].flatMap(m=>m[1].split(''));
   let pon;
@@ -1057,18 +1058,18 @@ function billBridge(g,gi,raw,ids,add,note,prevHas){
   const lab=big?'6歯以上':'5歯以下';
   if(ids.has('keisei')){
     for(const t of abut){const c=toothCls(t);const vital=!['kanbatsu','kankon','rcf','chikuzo'].some(x=>prevHas(x,tkey(t)));
-      if(c==='ant')add(gi,`歯冠形成 レジン前装金属冠（${t.t}・${vital?'生PZ':'失PZ'}）`,vital?796:636,true);
-      else if(fac)add(gi,`歯冠形成 臼歯レジン前装金属冠（${t.t}・${vital?'生PZ':'失PZ'}）`,vital?646:466,true);
-      else add(gi,`歯冠形成 FMC（${t.t}・${vital?'生PZ':'失PZ'}）`,vital?306:166,true);
-      add(gi,'ブリッジ支台歯形成加算',20)}
+      if(c==='ant')add(gi,`歯冠形成 レジン前装金属冠（${t.t}・${vital?'生PZ':'失PZ'}）`,vital?P(796,1194):P(636,954),true);
+      else if(fac)add(gi,`歯冠形成 臼歯レジン前装金属冠（${t.t}・${vital?'生PZ':'失PZ'}）`,vital?P(646,969):P(466,699),true);
+      else add(gi,`歯冠形成 FMC（${t.t}・${vital?'生PZ':'失PZ'}）`,vital?P(306,459):P(166,249),true);
+      add(gi,'ブリッジ支台歯形成加算',P(20,30))}
     add(gi,'補綴時診断料（新製 ブリッジ）',90);
   }
-  if(ids.has('insho'))add(gi,`ブリッジ 印象採得（${lab}）`,big?334:282,E);
-  if(ids.has('bite'))add(gi,`ブリッジ 咬合採得（${lab}）`,big?150:76,E);
-  if(/試適/.test(raw)&&T.some(t=>toothCls(t)==='ant'))add(gi,`ブリッジ 試適（${lab}）`,big?80:40,E);
-  if(/仮着/.test(raw))add(gi,`ブリッジ 仮着（${lab}）`,big?80:40,E);
+  if(ids.has('insho'))add(gi,`ブリッジ 印象採得（${lab}）`,big?P(334,501):P(282,423),E);
+  if(ids.has('bite'))add(gi,`ブリッジ 咬合採得（${lab}）`,big?P(150,225):P(76,114),E);
+  if(/試適/.test(raw)&&T.some(t=>toothCls(t)==='ant'))add(gi,`ブリッジ 試適（${lab}）`,big?P(80,120):P(40,60),E);
+  if(/仮着/.test(raw))add(gi,`ブリッジ 仮着（${lab}）`,big?P(80,120):P(40,60),E);
   if(ids.has('set')){
-    add(gi,`ブリッジ 装着料（${lab}）`,big?300:150,E);
+    add(gi,`ブリッジ 装着料（${lab}）`,big?P(300,450):P(150,225),E);
     for(const t of abut){const c=toothCls(t);
       if(c==='ant')add(gi,`支台 レジン前装金属冠 Br支台（${t.t}・${silver?'銀合金':'金パラ'}）`,silver?1404:2977,true);
       else if(c==='pre'&&fac)add(gi,`支台 レジン前装金属冠（${t.t}・${silver?'銀合金':'金パラ'}）`,silver?1330:2903,true);
@@ -1089,55 +1090,58 @@ function billVisit(v,prev,p){
   const allRaw=v.parsed.groups.map(g=>g.raw||g.findings.join(' ')).join(' ');
   const openBefore=(p.sick||[]).filter(s=>s.start&&s.start<v.date&&!(s.outcome&&s.end&&s.end<=v.date));
   const first=!prev.length||!openBefore.length;
+  const age=ageAt(p,v.date),hard=((p.hx||{}).flags||[]).includes('hard'),ped=(age!=null&&age<6)||hard;const P=(a,b)=>ped?b:a;
+  if(ped)note(age!=null&&age<6?`만 ${age}세 → 6歳未満 점수(점수표의 괄호 안 점수)로 계산했습니다.`:'著しく歯科診療が困難な者 → 점수표의 괄호 안 점수로 계산했습니다. 歯科診療特別対応加算은 따로 확인하세요.');
   add(-1,first?'初診料':'再診料',first?272:59,first&&prev.length);
   if(first&&prev.length)note('이전 상병이 모두 끝나 初診으로 계산했습니다. 마지막 내원이 가까우면 再診일 수 있습니다.');
+  if(age!=null&&age<6)add(-1,'乳幼児加算',first?40:10);
   if(cfg.bukka)add(-1,'歯科外来物価対応料',first?3:1);
   let once={};
   v.parsed.groups.forEach((g,gi)=>{
     const raw=g.raw||g.findings.join(' ');const ids=new Set(g.txs.map(t=>t.id));
     const T=g.teeth.length?g.teeth:[null];const nT=g.teeth.length||1;
     const isDent=DENT_RE.test(raw),isBr=!isDent&&ids.has('br');
-    if(isDent)billDenture(g,gi,raw,ids,add,note);
-    if(isBr)billBridge(g,gi,raw,ids,add,note,prevHas);
+    if(isDent)billDenture(g,gi,raw,ids,add,note,P);
+    if(isBr)billBridge(g,gi,raw,ids,add,note,prevHas,P);
     const cls=t=>t?toothCls(t):'mol';
     for(const t of T){
       const r=rootsOf(t,raw);const rl=rootLab(r.n);
-      if(ids.has('kanbatsu'))add(gi,`抜髄（${rl}）`,R3(r.n,[234,426,600]),r.est);
-      if(ids.has('kankon'))add(gi,`感染根管処置（${rl}）`,R3(r.n,[160,310,450]),r.est);
-      if(ids.has('kontyo'))add(gi,`根管貼薬処置（${rl}）`,R3(r.n,[33,41,57]),r.est);
-      if(ids.has('rcf')){add(gi,`根管充填（${rl}）`,R3(r.n,[72,94,122]),r.est);
-        if(/加圧/.test(raw))add(gi,`加圧根管充填処置（${rl}）`,R3(r.n,[150,180,230]),r.est)}
+      if(ids.has('kanbatsu'))add(gi,`抜髄（${rl}）`,R3(r.n,P([234,426,600],[304,554,900])),r.est);
+      if(ids.has('kankon'))add(gi,`感染根管処置（${rl}）`,R3(r.n,P([160,310,450],[208,403,675])),r.est);
+      if(ids.has('kontyo'))add(gi,`根管貼薬処置（${rl}）`,R3(r.n,P([33,41,57],[50,62,86])),r.est);
+      if(ids.has('rcf')){add(gi,`根管充填（${rl}）`,R3(r.n,P([72,94,122],[108,141,183])),r.est);
+        if(/加圧/.test(raw))add(gi,`加圧根管充填処置（${rl}）`,R3(r.n,P([150,180,230],[225,270,345])),r.est)}
       if(ids.has('emr'))add(gi,`EMR（${r.n}根管）`,30+15*(r.n-1),r.est);
       if(ids.has('batsu')||ids.has('nanbatsu')){
         const c=cls(t);
-        if(/埋伏|水平/.test(raw)&&c!=='dec'){add(gi,'抜歯手術（埋伏歯）',1080);if(t&&t.q[0]==='L'&&t.t==='8')add(gi,'下顎智歯加算',230)}
-        else{add(gi,`抜歯手術（${c==='dec'?'乳歯':c==='ant'?'前歯':'臼歯'}）`,c==='dec'?130:c==='ant'?160:270,!t);
-          if(ids.has('nanbatsu')&&c!=='dec')add(gi,'難抜歯加算',230)}
+        if(/埋伏|水平/.test(raw)&&c!=='dec'){add(gi,'抜歯手術（埋伏歯）',P(1080,1620));if(t&&t.q[0]==='L'&&t.t==='8')add(gi,'下顎智歯加算',P(230,345))}
+        else{add(gi,`抜歯手術（${c==='dec'?'乳歯':c==='ant'?'前歯':'臼歯'}）`,c==='dec'?P(130,195):c==='ant'?P(160,240):P(270,405),!t);
+          if(ids.has('nanbatsu')&&c!=='dec')add(gi,'難抜歯加算',P(230,345))}
       }
       if(ids.has('cr')){const cx=/MOD|MO|DO|複雑|2面|隣接|복잡/i.test(raw);
-        add(gi,'即時充填形成',128);add(gi,`充填1（${cx?'複雑':'単純'}）`,cx?158:106,!/単純|複雑|MOD|MO|DO|2面|隣接/i.test(raw));add(gi,`充填用材料Ⅰ 光重合型CR（${cx?'複雑':'単純'}）`,cx?31:12)}
+        add(gi,'即時充填形成',P(128,192));add(gi,`充填1（${cx?'複雑':'単純'}）`,cx?P(158,237):P(106,159),!/単純|複雑|MOD|MO|DO|2面|隣接/i.test(raw));add(gi,`充填用材料Ⅰ 光重合型CR（${cx?'複雑':'単純'}）`,cx?31:12)}
       if(ids.has('srp')&&t&&cls(t)!=='dec'){const k=tkey(t),again=prevHas('srp',k),c=cls(t);
-        add(gi,`SRP（${c==='ant'?'前歯':c==='pre'?'小臼歯':'大臼歯'}${again?'・2回目以降':''}）`,{ant:[60,30],pre:[64,32],mol:[72,36]}[c][again?1:0])}
-      if(ids.has('chikuzo')){if(ids.has('insho'))add(gi,'印象採得（支台築造）',50);
-        else add(gi,`支台築造 直接法 ファイバーポスト1本（${cls(t)==='mol'?'大臼歯':'前・小臼歯'}）`,cls(t)==='mol'?259:221,true)}
-      if(ids.has('tek'))add(gi,'暫間歯冠補綴装置',48);
+        add(gi,`SRP（${c==='ant'?'前歯':c==='pre'?'小臼歯':'大臼歯'}${again?'・2回目以降':''}）`,P({ant:[60,30],pre:[64,32],mol:[72,36]},{ant:[90,45],pre:[96,48],mol:[108,54]})[c][again?1:0])}
+      if(ids.has('chikuzo')){if(ids.has('insho'))add(gi,'印象採得（支台築造）',P(50,75));
+        else add(gi,`支台築造 直接法 ファイバーポスト1本（${cls(t)==='mol'?'大臼歯':'前・小臼歯'}）`,cls(t)==='mol'?P(259,346):P(221,295),true)}
+      if(ids.has('tek'))add(gi,'暫間歯冠補綴装置',P(48,72));
       // prosthesis
       const vital=!(ids.has('chikuzo')||['kanbatsu','kankon','rcf','chikuzo'].some(x=>prevHas(x,t?tkey(t):null)));
       const type=ids.has('cadcam')?'cadcam':ids.has('fmc')?'fmc':ids.has('inlay')?'inlay':ids.has('br')?'br':null;
       const silver=/銀合金|銀/.test(raw);
       if(isDent||isBr)continue;
       if(ids.has('keisei')){
-        if(type==='inlay')add(gi,'インレー修復形成',120);
-        else if(type==='fmc')add(gi,`歯冠形成 FMC（${vital?'生PZ':'失PZ'}）`,vital?306:166,true);
-        else if(type==='cadcam')add(gi,`歯冠形成 CAD/CAM冠（${vital?'生PZ':'失PZ'}）`,vital?796:636,true);
+        if(type==='inlay')add(gi,'インレー修復形成',P(120,180));
+        else if(type==='fmc')add(gi,`歯冠形成 FMC（${vital?'生PZ':'失PZ'}）`,vital?P(306,459):P(166,249),true);
+        else if(type==='cadcam')add(gi,`歯冠形成 CAD/CAM冠（${vital?'生PZ':'失PZ'}）`,vital?P(796,1194):P(636,954),true);
         else note(`${g.palmer||''} 形成: 補綴 종류(In/FMC/CAD/CAM冠)가 없어 계산하지 않았습니다.`);
         if(type)add(gi,'補綴時診断料（新製以外）',70);
       }
-      if(ids.has('insho')&&!ids.has('chikuzo')){if(/光学|スキャン|스캔/.test(raw)&&type==='cadcam')add(gi,'光学印象',150);else add(gi,'印象採得（単純）',32,!type)}
-      if(ids.has('bite'))add(gi,'咬合採得',18);
-      if(ids.has('set')){add(gi,'装着料（歯冠修復）',45,!type);
+      if(ids.has('insho')&&!ids.has('chikuzo')){if(/光学|スキャン|스캔/.test(raw)&&type==='cadcam')add(gi,'光学印象',P(150,225));else add(gi,'印象採得（単純）',P(32,48),!type)}
+      if(ids.has('bite'))add(gi,'咬合採得',P(18,27));
+      if(ids.has('set')){add(gi,'装着料（歯冠修復）',P(45,68),!type);
         const c=t?cls(t):'mol';
-        if(type==='cadcam'){add(gi,'内面処理加算1',55);const m=c==='ant'?['Ⅳ',1528]:c==='pre'?['Ⅰ',1369]:['Ⅲ',1473];add(gi,`CAD/CAM冠（材料${m[0]}）`,m[1],true)}
+        if(type==='cadcam'){add(gi,'内面処理加算1',P(55,83));const m=c==='ant'?['Ⅳ',1528]:c==='pre'?['Ⅰ',1369]:['Ⅲ',1473];add(gi,`CAD/CAM冠（材料${m[0]}）`,m[1],true)}
         else if(type==='fmc'&&c!=='ant'&&c!=='dec')add(gi,`FMC ${silver?'銀合金':'金パラ'}（${c==='pre'?'小臼歯':'大臼歯'}）`,silver?(c==='pre'?563:601):(c==='pre'?1907:2482),true);
         else if(type==='inlay'&&c!=='dec'){const cx=/複雑|MOD|MO|DO|2面|복잡/i.test(raw);const tb=silver?{pre:[224,353],ant:[224,353],mol:[243,376]}:{pre:[662,1222],ant:[662,1222],mol:[883,1564]};
           add(gi,`インレー ${silver?'銀合金':'金パラ'}（${cx?'複雑':'単純'}）`,tb[c][cx?1:0],true)}
@@ -1146,26 +1150,26 @@ function billVisit(v,prev,p){
     }
     // per site / per visit items
     if(ids.has('konkaku'))note('根管拡大은 抜髄·感根処 점수에 포함되어 따로 계산하지 않습니다.');
-    if(ids.has('sekkai'))add(gi,/智歯周囲|歯肉弁/.test(raw)||g.diags.some(d=>d.id==='Perico')?'口腔内消炎手術（智歯周囲炎の歯肉弁切除等）':/骨膜下|口蓋/.test(raw)?'口腔内消炎手術（骨膜下膿瘍等）':'口腔内消炎手術（歯肉膿瘍等）',/智歯周囲|歯肉弁/.test(raw)||g.diags.some(d=>d.id==='Perico')?120:/骨膜下|口蓋/.test(raw)?230:180,true);
-    if(ids.has('jokyo')){const n=/著しく/.test(raw)?80:/困難/.test(raw)?48:20;for(let i=0;i<nT;i++)add(gi,`除去（${n===80?'著しく困難':n===48?'困難':'簡単'}）`,n,n===20)}
-    if(ids.has('denma'))add(gi,'伝達麻酔',42);
+    if(ids.has('sekkai'))add(gi,/智歯周囲|歯肉弁/.test(raw)||g.diags.some(d=>d.id==='Perico')?'口腔内消炎手術（智歯周囲炎の歯肉弁切除等）':/骨膜下|口蓋/.test(raw)?'口腔内消炎手術（骨膜下膿瘍等）':'口腔内消炎手術（歯肉膿瘍等）',/智歯周囲|歯肉弁/.test(raw)||g.diags.some(d=>d.id==='Perico')?P(120,156):/骨膜下|口蓋/.test(raw)?P(230,345):P(180,234),true);
+    if(ids.has('jokyo')){const k=/著しく/.test(raw)?2:/困難/.test(raw)?1:0;for(let i=0;i<nT;i++)add(gi,`除去（${['簡単','困難','著しく困難'][k]}）`,P([20,48,80],[30,72,120])[k],k===0)}
+    if(ids.has('denma'))add(gi,'伝達麻酔',P(42,63));
     const incl=['kanbatsu','kankon','batsu','nanbatsu','sekkai','srp','sc','keisei','cr','chikuzo'].some(x=>ids.has(x));
-    if(ids.has('shinma')){if(incl)note('浸潤麻酔는 같은 날 手術·120点 이상 処置·形成에 포함되어 따로 계산하지 않았습니다.');else add(gi,'浸潤麻酔',30)}
-    if(ids.has('sc')){const k=sextants(g),again=prevHas('sc');add(gi,`スケーリング（${k}/3顎${again?'・2回目以降':''}）`,again?36+19*(k-1):72+38*(k-1),!g.teeth.length&&!g.region)}
+    if(ids.has('shinma')){if(incl)note('浸潤麻酔는 같은 날 手術·120点 이상 処置·形成에 포함되어 따로 계산하지 않았습니다.');else add(gi,'浸潤麻酔',P(30,45))}
+    if(ids.has('sc')){const k=sextants(g),again=prevHas('sc');add(gi,`スケーリング（${k}/3顎${again?'・2回目以降':''}）`,again?P(36,54)+P(19,29)*(k-1):P(72,108)+P(38,57)*(k-1),!g.teeth.length&&!g.region)}
     if(ids.has('kensa')){const pr=/精密/.test(raw);add(gi,pr?'歯周精密検査（20歯以上）':'歯周基本検査（20歯以上）',pr?400:200,true);note('歯周病検査는 잔존치 수(1~9 / 10~19 / 20歯以上)에 따라 다릅니다. 20歯以上으로 가정했습니다.')}
     if(ids.has('pano'))add(gi,'パノラマ断層撮影（デジタル）',402);
     if(ids.has('dental')){const m=raw.match(/(\d+)\s?枚/);const n=m?+m[1]:1;add(gi,`歯科X線 単純撮影（デジタル）${n}枚`,58*n,!m)}
-    if(ids.has('kocho')&&!once.kocho){once.kocho=1;add(gi,'咬合調整（1〜9歯）',40)}
-    if(ids.has('hysT')&&!once.hys){once.hys=1;add(gi,nT>=4?'知覚過敏処置（4歯以上）':'知覚過敏処置（3歯まで）',nT>=4?56:46)}
-    if(ids.has('pT')&&!once.pt){once.pt=1;add(gi,'歯周病処置',14)}
-    if((ids.has('senjo')||ids.has('basshi'))&&!once.post){once.post=1;add(gi,'口腔内外科後処置',22)}
+    if(ids.has('kocho')&&!once.kocho){once.kocho=1;add(gi,'咬合調整（1〜9歯）',P(40,60))}
+    if(ids.has('hysT')&&!once.hys){once.hys=1;add(gi,nT>=4?'知覚過敏処置（4歯以上）':'知覚過敏処置（3歯まで）',nT>=4?P(56,84):P(46,69))}
+    if(ids.has('pT')&&!once.pt){once.pt=1;add(gi,'歯周病処置',P(14,21))}
+    if((ids.has('senjo')||ids.has('basshi'))&&!once.post){once.post=1;add(gi,'口腔内外科後処置',P(22,33))}
     if(ids.has('hogo'))note('縫合은 手術 점수에 포함됩니다.');
     if(ids.has('tbi'))note('TBI는 歯科衛生士가 15분 이상 지도하면 歯科衛生実地指導料1(80)로 청구합니다. 메모에 "実地"라고 적으면 넣습니다.');
   });
-  if(/(?<![A-Za-z])SPT/.test(allRaw)){add(-1,'歯周病継続支援治療 SPT（20歯以上）',350,true)}
+  if(/(?<![A-Za-z])SPT/.test(allRaw)){add(-1,'歯周病継続支援治療 SPT（20歯以上）',P(350,525),true)}
   if(/歯管|歯科疾患管理/.test(allRaw))add(-1,'歯科疾患管理料',90);
   if(/実地/.test(allRaw))add(-1,'歯科衛生実地指導料1',80);
-  if(v.parsed.rx.length){if(cfg.rxOut)add('rx','処方箋料（6種以下）',60);else{add('rx','処方料（6種以下）',42);add('rx','調剤料（内服・頓服）',11);note('院内処方의 薬剤料는 약가에 따라 따로 계산합니다.')}}
+  if(v.parsed.rx.length){const u3=age!=null&&age<3;if(cfg.rxOut)add('rx','処方箋料（6種以下）'+(u3?'＋3歳未満':''),60+(u3?3:0));else{add('rx','処方料（6種以下）'+(u3?'＋3歳未満':''),42+(u3?3:0));add('rx','調剤料（内服・頓服）',11);note('院内処方의 薬剤料는 약가에 따라 따로 계산합니다.')}}
   const total=items.reduce((s,x)=>s+x.pt,0);
   return{items,notes,total,first,est:items.some(x=>x.est)};
 }
@@ -1442,12 +1446,13 @@ function renderHx(){
   $('hxcard').innerHTML=`<div class="hx-h"><b>환자 주의사항</b>${L.length?L.map(x=>`<span class="hxchip">${esc(x)}</span>`).join(''):'<span class="dim">알레르기 · 병력 · 복용약 없음 (미확인이면 입력하세요)</span>'}<button class="btn small" data-act="hx-edit">${hxOpen?'닫기':'편집'}</button></div>`+
    (hxOpen?`<div class="hx-ed"><div class="hx-grid">${HX.map(([k,l])=>`<label><input type="checkbox" data-hx="${k}" ${(h.flags||[]).includes(k)?'checked':''}> ${esc(l)}</label>`).join('')}</div>
     <label class="hx-in">알레르기 (기타) <input id="hx-allergy" value="${esc(h.allergy||'')}" placeholder="예: ペニシリン（発疹）, 라텍스"></label>
+    <label class="hx-in">생년월일 (6세 미만 점수용) <input id="hx-birth" type="date" value="${esc(h.birth||'')}" style="max-width:12em"></label>
     <label class="hx-in">체중 (kg, 소아 용량 계산용) <input id="hx-kg" inputmode="decimal" value="${esc(h.kg||'')}" placeholder="예: 20" style="max-width:8em"></label>
     <label class="hx-in">복용약 <input id="hx-meds" value="${esc(h.meds||'')}" placeholder="예: ワーファリン, プラリア, リピトール"></label>
     <p class="dim" style="margin:0;font-size:13px">복용약 이름(일본어 상품명 · 일반명)을 적으면 항응고제 · 골흡수억제제 등은 자동으로 표시됩니다.</p></div>`:'');
 }
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.hx;if(!k)return;const p=cur();p.hx=p.hx||{};const s=new Set(p.hx.flags||[]);e.target.checked?s.add(k):s.delete(k);p.hx.flags=[...s];persist();renderHx();renderLive()});
-document.addEventListener('input',e=>{if(!['hx-allergy','hx-meds','hx-kg'].includes(e.target.id))return;const p=cur();p.hx=p.hx||{};p.hx[{'hx-meds':'meds','hx-allergy':'allergy','hx-kg':'kg'}[e.target.id]]=e.target.value;persist();clearTimeout(window.__hxT);window.__hxT=setTimeout(()=>{renderLive();const sm=$('hxcard').querySelector('.hx-h');if(sm){const L=hxSummary(p);sm.innerHTML=`<b>환자 주의사항</b>${L.map(x=>`<span class="hxchip">${esc(x)}</span>`).join('')}<button class="btn small" data-act="hx-edit">닫기</button>`}},400)});
+document.addEventListener('input',e=>{if(!['hx-allergy','hx-meds','hx-kg','hx-birth'].includes(e.target.id))return;const p=cur();p.hx=p.hx||{};p.hx[{'hx-meds':'meds','hx-allergy':'allergy','hx-kg':'kg','hx-birth':'birth'}[e.target.id]]=e.target.value;persist();clearTimeout(window.__hxT);window.__hxT=setTimeout(()=>{renderLive();const sm=$('hxcard').querySelector('.hx-h');if(sm){const L=hxSummary(p);sm.innerHTML=`<b>환자 주의사항</b>${L.map(x=>`<span class="hxchip">${esc(x)}</span>`).join('')}<button class="btn small" data-act="hx-edit">닫기</button>`}},400)});
 
 function planNextInsert(gi,nx){
   const p=cur();const memo=$('memo').value;const parsed=parse(memo,p);const g=parsed.groups[gi];if(!g)return;
