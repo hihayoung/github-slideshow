@@ -1152,21 +1152,23 @@ function billVisit(v,prev,p){
       if(ids.has('tek'))add(gi,'暫間歯冠補綴装置',P(48,72));
       // prosthesis
       const vital=!(ids.has('chikuzo')||['kanbatsu','kankon','rcf','chikuzo'].some(x=>prevHas(x,t?tkey(t):null)));
-      const type=ids.has('cadcam')?'cadcam':ids.has('fmc')?'fmc':ids.has('inlay')?'inlay':ids.has('br')?'br':null;
+      const type=ids.has('cadcam')?'cadcam':ids.has('fmc')?'fmc':ids.has('inlay')?'inlay':ids.has('br')?'br':(!isDent&&/キーパー|根面板/.test(raw))?'keeper':null;
       const silver=/銀合金|銀/.test(raw);
       if(isDent||isBr)continue;
       if(ids.has('keisei')){
         if(type==='inlay')add(gi,'インレー修復形成',P(120,180));
         else if(type==='fmc')add(gi,`歯冠形成 FMC（${vital?'生PZ':'失PZ'}）`,vital?P(306,459):P(166,249),true);
         else if(type==='cadcam')add(gi,`歯冠形成 CAD/CAM冠（${vital?'生PZ':'失PZ'}）`,vital?P(796,1194):P(636,954),true);
+        else if(type==='keeper')note('キーパー付根面板의 形成 점수는 자동 계산하지 않았습니다.');
         else note(`${g.palmer||''} 形成: 補綴 종류(In/FMC/CAD/CAM冠)가 없어 계산하지 않았습니다.`);
-        if(type)add(gi,'補綴時診断料（新製以外）',70);
+        if(type&&type!=='keeper')add(gi,'補綴時診断料（新製以外）',70);
       }
       if(ids.has('insho')&&!ids.has('chikuzo')){if(/光学|スキャン|스캔/.test(raw)&&type==='cadcam')add(gi,'光学印象',spec?150:P(150,225));else add(gi,'印象採得（単純）',P(32,48),!type)}
       if(ids.has('bite'))add(gi,'咬合採得',P(18,27));
       if(!ids.has('set')&&type&&/仮着/.test(raw))add(gi,'装着材料料 仮着用セメント',4);
       if(ids.has('set')){add(gi,'装着料（歯冠修復）',P(45,68),!type);
         const c=t?cls(t):'mol';
+        if(type==='keeper'&&c!=='dec')add(gi,`磁性アタッチメント キーパー付根面板（${silver?'銀合金':'金パラ'}・${c==='mol'?'大臼歯':'前歯・小臼歯'}）`,silver?(c==='mol'?902:879):(c==='mol'?2090:1748),!/金パラ|銀/.test(raw));
         if(type==='cadcam'){add(gi,'内面処理加算1',P(55,83));const m=c==='ant'?['Ⅳ',1528]:c==='pre'?['Ⅰ',1369]:['Ⅲ',1473];add(gi,`CAD/CAM冠（材料${m[0]}）`,m[1],true)}
         else if(type==='fmc'&&c!=='ant'&&c!=='dec')add(gi,`FMC ${silver?'銀合金':'金パラ'}（${c==='pre'?'小臼歯':'大臼歯'}）`,silver?(c==='pre'?563:601):(c==='pre'?1907:2482),true);
         else if(type==='inlay'&&c!=='dec'){const cx=/複雑|MOD|MO|DO|2面|복잡/i.test(raw);const tb=silver?{pre:[224,353],ant:[224,353],mol:[243,376]}:{pre:[662,1222],ant:[662,1222],mol:[883,1564]};
@@ -1183,6 +1185,11 @@ function billVisit(v,prev,p){
         else if(type==='fmc'||type==='inlay')note('令和8年 점수표에서 クラウン・ブリッジ維持管理料 대상 歯冠補綴物은 チタン冠·レジン前装チタン冠·硬質レジンジャケット冠·CAD/CAM冠뿐이라 넣지 않았습니다.');
       }
     }
+    if(/磁石構造体|磁性アタッチメント|(?<!キーパー付)磁石/.test(raw)&&(isDent||!/キーパー|根面板/.test(raw))&&(ids.has('set')||/装着|接着|取り付け|付与/.test(raw))){
+      const m=raw.match(/磁石(?:構造体)?\s?[×x]?\s?(\d)|(\d)\s?個/);const n=m?+(m[1]||m[2]):1;
+      add(gi,`磁性アタッチメント 磁石構造体×${n}`,P(1237,1467)*n,!m);
+      if(!m)note('磁石構造体 개수를 몰라 1개로 계산했습니다. "磁石2"처럼 적어 주세요.');
+      if(isDent&&!ids.has('set')&&!/修理/.test(raw))note('기존 의치에 磁石構造体를 붙이는 경우 有床義歯修理 등은 메모에 "修理"를 적으면 함께 계산합니다.')}
     // per site / per visit items
     if(ids.has('konkaku'))note('根管拡大은 抜髄·感根処 점수에 포함되어 따로 계산하지 않습니다.');
     if(ids.has('sekkai'))add(gi,/智歯周囲|歯肉弁/.test(raw)||g.diags.some(d=>d.id==='Perico')?'口腔内消炎手術（智歯周囲炎の歯肉弁切除等）':/骨膜下|口蓋/.test(raw)?'口腔内消炎手術（骨膜下膿瘍等）':'口腔内消炎手術（歯肉膿瘍等）',/智歯周囲|歯肉弁/.test(raw)||g.diags.some(d=>d.id==='Perico')?P(120,156):/骨膜下|口蓋/.test(raw)?P(230,345):P(180,234),true);
