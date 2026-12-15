@@ -212,6 +212,16 @@
         }
       }
     },
+    "미리보기와 소스 전환": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch Preview and Source"
+          }
+        }
+      }
+    },
     "버리기": {
       "localizations": {
         "en": {

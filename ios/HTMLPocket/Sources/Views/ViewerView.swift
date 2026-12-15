@@ -74,17 +74,12 @@ struct ViewerView: View {
                 Button { store.toggleFavorite(item) } label: {
                     Label("즐겨찾기", systemImage: item.isFavorite ? "star.fill" : "star")
                 }
+                .keyboardShortcut("d", modifiers: .command)
                 Menu {
                     Button { newName = item.name; renaming = true } label: {
                         Label("이름 바꾸기", systemImage: "pencil")
                     }
-                    Button {
-                        if let text = try? String(contentsOf: fileURL, encoding: .utf8) {
-                            editing = EditTarget(page: current, text: text)
-                        } else {
-                            cannotEdit = true
-                        }
-                    } label: {
+                    Button { startEditing() } label: {
                         Label("코드 편집", systemImage: "square.and.pencil")
                     }
                     if item.sourceBookmark != nil {
@@ -135,25 +130,43 @@ struct ViewerView: View {
                 Button { setZoom(zoom - 0.1) } label: {
                     Label("축소", systemImage: "minus.magnifyingglass")
                 }
+                .keyboardShortcut("-", modifiers: .command)
                 Button { setZoom(1) } label: {
                     Text("\(Int((zoom * 100).rounded()))%").monospacedDigit()
                 }
+                .keyboardShortcut("0", modifiers: .command)
                 .accessibilityLabel("100%로")
                 .accessibilityValue("\(Int((zoom * 100).rounded()))%")
                 Button { setZoom(zoom + 0.1) } label: {
                     Label("확대", systemImage: "plus.magnifyingglass")
                 }
+                .keyboardShortcut("=", modifiers: .command)
                 Spacer()
                 Button {
                     if showSource { findInSource.toggle() } else { web.showFind() }
                 } label: {
                     Label("찾기", systemImage: "magnifyingglass")
                 }
+                .keyboardShortcut("f", modifiers: .command)
                 Button { jsEnabled.toggle() } label: {
                     Label(jsEnabled ? LocalizedStringKey("JavaScript 켜짐") : LocalizedStringKey("JavaScript 꺼짐"),
                           systemImage: jsEnabled ? "bolt.fill" : "bolt.slash")
                 }
+                .keyboardShortcut("j", modifiers: [.command, .shift])
             }
+        }
+        // Shortcuts for actions that sit inside menus, where iPadOS only reads a shortcut
+        // while the menu is open. Holding ⌘ lists them with the toolbar's own.
+        .background {
+            Group {
+                Button("코드 편집") { startEditing() }
+                    .keyboardShortcut("e", modifiers: .command)
+                Button("미리보기와 소스 전환") { showSource.toggle() }
+                    .keyboardShortcut("u", modifiers: [.command, .option])
+            }
+            .opacity(0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
         #if DEBUG
         .onAppear {
@@ -182,6 +195,14 @@ struct ViewerView: View {
             TextField("이름", text: $newName)
             Button("취소", role: .cancel) {}
             Button("저장") { store.rename(item, to: newName) }
+        }
+    }
+
+    private func startEditing() {
+        if let text = try? String(contentsOf: fileURL, encoding: .utf8) {
+            editing = EditTarget(page: current, text: text)
+        } else {
+            cannotEdit = true
         }
     }
 

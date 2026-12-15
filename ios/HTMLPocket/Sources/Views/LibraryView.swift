@@ -60,6 +60,19 @@ struct LibraryView: View {
             }
             .listStyle(.sidebar)
             .navigationTitle("라이브러리")
+            // ⌘O and ⌘N for the add menu's two actions (iPadOS reads shortcuts inside a
+            // menu only while it is open).
+            .background {
+                Group {
+                    Button("파일, 폴더, ZIP 열기") { showImporter = true }
+                        .keyboardShortcut("o", modifiers: .command)
+                    Button("HTML 코드 붙여넣기") { showPaste = true }
+                        .keyboardShortcut("n", modifiers: .command)
+                }
+                .opacity(0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
             .searchable(text: $query, prompt: "파일 이름 검색")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
