@@ -1002,6 +1002,85 @@ function rootsOf(t,raw){const m=raw.match(/([1-4])\s?(?:根|근)/);if(m)return{n
   const n=+t.t;return{n:n<=3?1:n===4?(t.q[0]==='U'?2:1):n===5?1:3,est:true}}
 function sextants(g){if(g.region==='全顎')return 6;if(g.region)return 3;
   const s=new Set(g.teeth.map(t=>t.q[0]+(/[A-E]/.test(t.t)?'ABC'.includes(t.t):+t.t<=3?'A':t.q)));return Math.max(1,s.size)}
+const DENT_RE=/義歯|デンチャー|(?<![A-Za-z])(?:PD|FD)(?![A-Za-z])|틀니|의치|denture/i;
+function dentClass(g,raw){
+  if(/総義歯|(?<![A-Za-z])FD(?![A-Za-z])|全部床|총의치|무치악/i.test(raw))return{c:4,n:14,lab:'総義歯',est:false};
+  const m=raw.match(/(\d{1,2})\s?(?:歯|본|개)\s?(?:欠損|결손)?/);let n=m?+m[1]:g.teeth.length;const est=!m;if(!n)n=1;
+  const c=n<=4?0:n<=8?1:n<=11?2:3;return{c,n,lab:`局部義歯（${['1〜4','5〜8','9〜11','12〜14'][c]}歯）`,est};
+}
+function billDenture(g,gi,raw,ids,add,note){
+  const d=dentClass(g,raw);const c=d.c,few=c<=1,fd=c===4;const E=d.est;
+  if(E)note(g.teeth.length?'국소의치 결손 치수는 적힌 치아 수로 계산했습니다. 다르면 "6歯欠損"처럼 적어 주세요.':'국소의치 결손 치수를 몰라 1〜4歯로 계산했습니다. "6歯欠損"처럼 적어 주세요.');
+  const grp=fd?2:few?0:1;
+  const reline=/リライン|内面適合|床裏装|리라인/i.test(raw),repair=/修理|수리/.test(raw),six=/6月以内|6か月以内|6개월\s?이내/.test(raw);
+  if(/粘膜調整|ティッシュコンディショニング|티슈\s?컨디셔닝|점막\s?조정/.test(raw))add(gi,'有床義歯床下粘膜調整処置',110);
+  if(reline){
+    if(/軟質|연질/.test(raw)){const ac=/アクリル/.test(raw);add(gi,`下顎総義歯内面適合法 軟質（${ac?'アクリル系':'シリコーン系'}${six?'・6月以内':''}）`,six?(ac?929:996):(ac?1529:1596),!/シリコ|アクリル/.test(raw));if(!fd)note('軟質 리라인은 下顎総義歯만 해당합니다.')}
+    else add(gi,`有床義歯内面適合法 硬質（${d.lab}${six?'・6月以内':''}）`,(six?[168,194,305,406,625]:[276,328,490,692,1020])[c],E);
+    note('리라인 당일의 印象·咬合採得은 메모에 적힌 경우에만 따로 넣었습니다.');
+  }
+  if(repair)add(gi,`有床義歯修理（${fd?'総義歯':few?'少数歯欠損':'多数歯欠損'}${six?'・6月以内':''}）`,(six?[160,190,245]:[290,320,375])[grp],E);
+  if(reline||repair){if(/人工歯/.test(raw))note('수리·리라인에 쓴 人工歯料는 따로 더해야 합니다.');}
+  if(ids.has('insho')&&!reline){
+    const pr=/精密|筋圧|機能印象|個人トレー|정밀/.test(raw);
+    if(pr)add(gi,fd?'印象採得 特殊印象':'印象採得 連合印象',fd?272:230);
+    else add(gi,`印象採得 単純印象（${c===0?'簡単':'困難'}）`,c===0?42:72,true);
+    if(!/補綴時診断/.test(raw))add(gi,'補綴時診断料（新製 有床義歯）',90,true);
+  }
+  if(ids.has('bite'))add(gi,`咬合採得（${fd?'総義歯':few?'少数歯欠損':'多数歯欠損'}）`,[57,187,283][grp],E);
+  if(/試適|ろう義歯|蝋義歯|시적/.test(raw))add(gi,`仮床試適（${fd?'総義歯':few?'少数歯欠損':'多数歯欠損'}）`,[40,100,190][grp],E);
+  if(ids.has('set')&&!reline&&!repair){
+    const th=/熱可塑|ノンクラスプ/.test(raw);
+    add(gi,`装着料（${fd?'総義歯':few?'少数歯欠損':'多数歯欠損'}）`,[60,120,230][grp],E);
+    add(gi,`${th?'熱可塑性義歯':'レジン床義歯'}（${d.lab}）`,(th?[719,862,1197,1657,2765]:[686,830,1167,1629,2740])[c],E);
+    let ant=0,post=0;
+    if(fd){ant=6;post=8}else if(g.teeth.length&&!/\d\s?歯/.test(raw)){g.teeth.forEach(t=>toothCls(t)==='ant'?ant++:post++)}else{post=d.n}
+    const tooth=/陶歯/.test(raw)?[31,13]:/レジン歯/.test(raw)&&!/硬質/.test(raw)?[4,3]:[10,9];
+    add(gi,`人工歯料（${tooth[0]===31?'床用陶歯':tooth[0]===4?'レジン歯':'硬質レジン歯'} 前歯${ant}・臼歯${post}）`,ant*tooth[0]+post*tooth[1],true);
+    if(!fd&&!th){const m=raw.match(/(?:クラスプ|鉤|클래스프)\s?(\d)|(\d)\s?(?:個|つ|개)?\s?(?:の)?\s?(?:クラスプ|鉤|클래스프)/);const k=m?+(m[1]||m[2]):0;
+      const wire=/線鉤|ワイヤー|와이어/.test(raw);
+      if(k)add(gi,`${wire?'線鉤 二腕鉤（不銹鋼）':'鋳造鉤 二腕鉤（コバルトクロム）'}×${k}`,(wire?164:246)*k,true);
+      else note('국소의치 클래스프 개수가 없어 鉤 점수를 넣지 않았습니다. "クラスプ2"처럼 적어 주세요.');
+      if(/バー|大連結子|바\b/.test(raw))add(gi,/屈曲/.test(raw)?'大連結子 屈曲（不銹鋼）':'大連結子 鋳造（コバルトクロム）',/屈曲/.test(raw)?298:487,true)}
+  }
+  if(/調整|조정/.test(raw)&&!ids.has('set')&&!ids.has('kocho'))add(gi,'歯科口腔リハビリテーション料1（有床義歯）',114,true);
+}
+function billBridge(g,gi,raw,ids,add,note,prevHas){
+  const T=g.teeth;if(!T.length){note('ブリッジ 부위(예: 右下5-7)가 없어 계산하지 않았습니다.');return}
+  const pm=[...raw.matchAll(/(?:ポンティック|ポン|Pon|欠損|MT|폰틱|결손)\s?([1-8]+)/gi)].flatMap(m=>m[1].split(''));
+  let pon;
+  if(pm.length)pon=T.filter(t=>pm.includes(t.t));
+  else if(T.length>=3){pon=T.slice(1,-1);note(`ブリッジ ポンティック을 적지 않아 가운데 치아(${pon.map(t=>t.t).join('')})로 가정했습니다. "ポン6"처럼 적어 주세요.`)}
+  else{pon=[];note('ブリッジ ポンティック 위치를 몰라 ポンティック 점수를 넣지 않았습니다.')}
+  const pk=new Set(pon.map(tkey));const abut=T.filter(t=>!pk.has(tkey(t)));
+  const units=T.length,big=units>=6,E=!pm.length;const silver=/銀合金|銀/.test(raw),fac=/前装|전장/.test(raw);
+  const lab=big?'6歯以上':'5歯以下';
+  if(ids.has('keisei')){
+    for(const t of abut){const c=toothCls(t);const vital=!['kanbatsu','kankon','rcf','chikuzo'].some(x=>prevHas(x,tkey(t)));
+      if(c==='ant')add(gi,`歯冠形成 レジン前装金属冠（${t.t}・${vital?'生PZ':'失PZ'}）`,vital?796:636,true);
+      else if(fac)add(gi,`歯冠形成 臼歯レジン前装金属冠（${t.t}・${vital?'生PZ':'失PZ'}）`,vital?646:466,true);
+      else add(gi,`歯冠形成 FMC（${t.t}・${vital?'生PZ':'失PZ'}）`,vital?306:166,true);
+      add(gi,'ブリッジ支台歯形成加算',20)}
+    add(gi,'補綴時診断料（新製 ブリッジ）',90);
+  }
+  if(ids.has('insho'))add(gi,`ブリッジ 印象採得（${lab}）`,big?334:282,E);
+  if(ids.has('bite'))add(gi,`ブリッジ 咬合採得（${lab}）`,big?150:76,E);
+  if(/試適/.test(raw)&&T.some(t=>toothCls(t)==='ant'))add(gi,`ブリッジ 試適（${lab}）`,big?80:40,E);
+  if(/仮着/.test(raw))add(gi,`ブリッジ 仮着（${lab}）`,big?80:40,E);
+  if(ids.has('set')){
+    add(gi,`ブリッジ 装着料（${lab}）`,big?300:150,E);
+    for(const t of abut){const c=toothCls(t);
+      if(c==='ant')add(gi,`支台 レジン前装金属冠 Br支台（${t.t}・${silver?'銀合金':'金パラ'}）`,silver?1404:2977,true);
+      else if(c==='pre'&&fac)add(gi,`支台 レジン前装金属冠（${t.t}・${silver?'銀合金':'金パラ'}）`,silver?1330:2903,true);
+      else add(gi,`支台 FMC（${t.t}・${silver?'銀合金':'金パラ'}）`,silver?(c==='mol'?601:563):(c==='mol'?2482:1907),true)}
+    for(const t of pon){const c=toothCls(t);let n,v;
+      if(c==='ant'){n='レジン前装金属';v=silver?1318:2579}
+      else if(fac){n='レジン前装金属';v=silver?(c==='mol'?632:772):(c==='mol'?2822:2388)}
+      else{n='鋳造';v=silver?542:(c==='mol'?2762:2188)}
+      add(gi,`ポンティック ${n}（${t.t}・${silver?'銀合金':'金パラ'}）`,v,true)}
+    note('ブリッジ 装着材料料와 クラウン・ブリッジ維持管理料(届出 필요)는 넣지 않았습니다.');
+  }
+}
 function billVisit(v,prev,p){
   const items=[],notes=[];const cfg=billCfg();
   const add=(gi,name,pt,est)=>items.push({gi,name,pt,est:!!est});
@@ -1017,6 +1096,9 @@ function billVisit(v,prev,p){
   v.parsed.groups.forEach((g,gi)=>{
     const raw=g.raw||g.findings.join(' ');const ids=new Set(g.txs.map(t=>t.id));
     const T=g.teeth.length?g.teeth:[null];const nT=g.teeth.length||1;
+    const isDent=DENT_RE.test(raw),isBr=!isDent&&ids.has('br');
+    if(isDent)billDenture(g,gi,raw,ids,add,note);
+    if(isBr)billBridge(g,gi,raw,ids,add,note,prevHas);
     const cls=t=>t?toothCls(t):'mol';
     for(const t of T){
       const r=rootsOf(t,raw);const rl=rootLab(r.n);
@@ -1043,7 +1125,7 @@ function billVisit(v,prev,p){
       const vital=!(ids.has('chikuzo')||['kanbatsu','kankon','rcf','chikuzo'].some(x=>prevHas(x,t?tkey(t):null)));
       const type=ids.has('cadcam')?'cadcam':ids.has('fmc')?'fmc':ids.has('inlay')?'inlay':ids.has('br')?'br':null;
       const silver=/銀合金|銀/.test(raw);
-      if(type==='br'){note('ブリッジ는 지대치·ポンティック 구성에 따라 달라 자동 계산하지 않았습니다.');continue}
+      if(isDent||isBr)continue;
       if(ids.has('keisei')){
         if(type==='inlay')add(gi,'インレー修復形成',120);
         else if(type==='fmc')add(gi,`歯冠形成 FMC（${vital?'生PZ':'失PZ'}）`,vital?306:166,true);
