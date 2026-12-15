@@ -1152,22 +1152,23 @@ function billVisit(v,prev,p){
       if(ids.has('tek'))add(gi,'暫間歯冠補綴装置',P(48,72));
       // prosthesis
       const vital=!(ids.has('chikuzo')||['kanbatsu','kankon','rcf','chikuzo'].some(x=>prevHas(x,t?tkey(t):null)));
-      const type=ids.has('cadcam')?'cadcam':ids.has('fmc')?'fmc':ids.has('inlay')?'inlay':ids.has('br')?'br':(!isDent&&/キーパー|根面板/.test(raw))?'keeper':null;
+      const type=ids.has('cadcam')?'cadcam':ids.has('fmc')?'fmc':ids.has('inlay')?'inlay':ids.has('br')?'br':(!isDent&&/キーパー|磁性|RCK/.test(raw))?'keeper':(!isDent&&/根面板/.test(raw))?'konmen':null;
       const silver=/銀合金|銀/.test(raw);
       if(isDent||isBr)continue;
       if(ids.has('keisei')){
         if(type==='inlay')add(gi,'インレー修復形成',P(120,180));
         else if(type==='fmc')add(gi,`歯冠形成 FMC（${vital?'生PZ':'失PZ'}）`,vital?P(306,459):P(166,249),true);
         else if(type==='cadcam')add(gi,`歯冠形成 CAD/CAM冠（${vital?'生PZ':'失PZ'}）`,vital?P(796,1194):P(636,954),true);
-        else if(type==='keeper')note('キーパー付根面板의 形成 점수는 자동 계산하지 않았습니다.');
+        else if(type==='keeper'||type==='konmen')add(gi,`窩洞形成 単純（${type==='keeper'?'キーパー付根面板':'根面板'}の根面形成）`,P(60,90));
         else note(`${g.palmer||''} 形成: 補綴 종류(In/FMC/CAD/CAM冠)가 없어 계산하지 않았습니다.`);
-        if(type&&type!=='keeper')add(gi,'補綴時診断料（新製以外）',70);
+        if(type&&type!=='keeper'&&type!=='konmen')add(gi,'補綴時診断料（新製以外）',70);
       }
       if(ids.has('insho')&&!ids.has('chikuzo')){if(/光学|スキャン|스캔/.test(raw)&&type==='cadcam')add(gi,'光学印象',spec?150:P(150,225));else add(gi,'印象採得（単純）',P(32,48),!type)}
       if(ids.has('bite'))add(gi,'咬合採得',P(18,27));
       if(!ids.has('set')&&type&&/仮着/.test(raw))add(gi,'装着材料料 仮着用セメント',4);
       if(ids.has('set')){add(gi,'装着料（歯冠修復）',P(45,68),!type);
         const c=t?cls(t):'mol';
+        if(type==='konmen'&&c!=='dec')add(gi,`根面被覆 根面板（${silver?'銀合金':'金パラ'}・${c==='mol'?'大臼歯':'前歯・小臼歯'}）`,silver?(c==='mol'?276:257):(c==='mol'?916:695),!/金パラ|銀/.test(raw));
         if(type==='keeper'&&c!=='dec')add(gi,`磁性アタッチメント キーパー付根面板（${silver?'銀合金':'金パラ'}・${c==='mol'?'大臼歯':'前歯・小臼歯'}）`,silver?(c==='mol'?902:879):(c==='mol'?2090:1748),!/金パラ|銀/.test(raw));
         if(type==='cadcam'){add(gi,'内面処理加算1',P(55,83));const m=c==='ant'?['Ⅳ',1528]:c==='pre'?['Ⅰ',1369]:['Ⅲ',1473];add(gi,`CAD/CAM冠（材料${m[0]}）`,m[1],true)}
         else if(type==='fmc'&&c!=='ant'&&c!=='dec')add(gi,`FMC ${silver?'銀合金':'金パラ'}（${c==='pre'?'小臼歯':'大臼歯'}）`,silver?(c==='pre'?563:601):(c==='pre'?1907:2482),true);
