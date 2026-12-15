@@ -8,6 +8,7 @@ struct ViewerView: View {
 
     @AppStorage("jsEnabled") private var jsEnabled = true
     @AppStorage("zoom") private var zoom = 1.0
+    @AppStorage("darkPages") private var darkPages = false
     @State private var page: String?
     @State private var showSource = false
     @State private var findInSource = false
@@ -41,7 +42,7 @@ struct ViewerView: View {
                     .id(reloadToken)
             } else {
                 WebView(controller: web, fileURL: fileURL, readAccess: store.folder(for: item),
-                        jsEnabled: jsEnabled, zoom: zoom) { url in
+                        jsEnabled: jsEnabled, zoom: zoom, darkPage: darkPages) { url in
                     if let rel = store.relativePath(of: url, in: item), LibraryStore.isPage(rel) {
                         page = rel
                         if item.kind == .folder { store.setLastPage(item, page: rel) }
@@ -102,6 +103,9 @@ struct ViewerView: View {
                         Label("PDF로 저장", systemImage: "doc.richtext")
                     }
                     .disabled(showSource)
+                    Toggle(isOn: $darkPages) {
+                        Label("페이지 어둡게 보기", systemImage: "circle.lefthalf.filled")
+                    }
                     Button { web.printPage(named: pdfName(current, item)) } label: {
                         Label("인쇄", systemImage: "printer")
                     }

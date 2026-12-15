@@ -61,6 +61,9 @@ struct WebView: UIViewRepresentable {
     let readAccess: URL
     let jsEnabled: Bool
     let zoom: Double
+    /// Shows the page with its colours inverted (photos and video kept as they are),
+    /// for pages that have no dark mode of their own.
+    var darkPage = false
     var onNavigate: (URL) -> Void
     /// Where to scroll a page to once it has loaded (0 for the top).
     var restoreY: (URL) -> Double = { _ in 0 }
@@ -90,6 +93,7 @@ struct WebView: UIViewRepresentable {
         let coordinator = context.coordinator
         coordinator.parent = self
         if webView.pageZoom != zoom { webView.pageZoom = zoom }
+        if coordinator.appliedDark != darkPage { coordinator.applyDark(webView) }
         if coordinator.loadedPath != Coordinator.path(of: fileURL) || coordinator.loadedJS != jsEnabled {
             coordinator.load(into: webView)
         }
@@ -99,6 +103,7 @@ struct WebView: UIViewRepresentable {
         var parent: WebView
         var loadedPath: String?
         var loadedJS: Bool?
+        var appliedDark: Bool?
         private var scrollWatch: NSKeyValueObservation?
         private var pendingSave: Task<Void, Never>?
         /// Saving stays off while a page loads and its old offset is put back.
@@ -125,6 +130,22 @@ struct WebView: UIViewRepresentable {
                     }
                 }
             }
+        }
+
+        /// Adds or removes the inverting style. App scripts run even when the page's own
+        /// JavaScript is off.
+        func applyDark(_ webView: WKWebView) {
+            let on = parent.darkPage
+            appliedDark = on
+            let css = "html{background:#fff;filter:invert(1) hue-rotate(180deg)}"
+                + "img,video,picture,canvas,iframe,embed,object,[style*='background-image']{filter:invert(1) hue-rotate(180deg)}"
+            let script = """
+            (function(){var s=document.getElementById('__pocket_dark');
+            if(\(on)){if(!s){s=document.createElement('style');s.id='__pocket_dark';
+            s.textContent="\(css)";(document.head||document.documentElement).appendChild(s);}}
+            else if(s){s.remove();}})();
+            """
+            webView.evaluateJavaScript(script)
         }
 
         static func path(of url: URL) -> String {
@@ -181,6 +202,7 @@ struct WebView: UIViewRepresentable {
             loadedPath = Self.path(of: url)
             parent.onNavigate(url)
             // Put the reader back where they left this page, once its layout has settled.
+            applyDark(webView)
             let y = parent.restoreY(url)
             restoring = true
             Task { @MainActor [weak self, weak webView] in

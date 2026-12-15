@@ -158,6 +158,7 @@ dialog textarea{min-height:200px;font:13px/1.5 "JetBrains Mono",monospace;resize
     <button type="button" id="mCopy">소스 복사</button>
     <button type="button" id="mExport">내려받기</button>
     <button type="button" id="mPrint">인쇄·PDF로 저장</button>
+    <button type="button" id="mDark" aria-pressed="false">페이지 어둡게 보기</button>
     <button type="button" class="del" id="mDel">라이브러리에서 삭제</button>
     <button type="button" id="mClose">닫기</button>
   </div>
@@ -2627,7 +2628,7 @@ function open(it,path){
 }
 $('frame').addEventListener('load',()=>{
   const d=$('frame').contentDocument;if(!d||!cur)return;
-  d.documentElement.style.zoom=zoom;
+  d.documentElement.style.zoom=zoom;applyDark();
   const it=cur,pg=page,y=it.scroll?.[pg];
   if(y)setTimeout(()=>{(d.scrollingElement||d.documentElement).scrollTop=y},60);
   let t;d.defaultView.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{
@@ -2750,6 +2751,15 @@ async function download(blob,name){
   }
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
+/* dark pages: invert a page that has no dark mode of its own, keeping photos and video */
+let dark=localStorage.getItem('pocketDark')==='1';
+const DARK_CSS="html{background:#fff;filter:invert(1) hue-rotate(180deg)}img,video,picture,canvas,iframe,embed,object,[style*='background-image']{filter:invert(1) hue-rotate(180deg)}";
+function applyDark(){$('mDark').setAttribute('aria-pressed',dark);$('mDark').textContent=dark?'페이지 어둡게 보기 ✓':'페이지 어둡게 보기';
+  const d=$('frame').contentDocument;if(!d||!d.documentElement)return;let st=d.getElementById('__pocket_dark');
+  if(dark&&!st){st=d.createElement('style');st.id='__pocket_dark';st.textContent=DARK_CSS;(d.head||d.documentElement).appendChild(st)}
+  else if(!dark&&st)st.remove()}
+$('mDark').onclick=()=>{dark=!dark;localStorage.setItem('pocketDark',dark?'1':'0');applyDark()};
+applyDark();
 /* print: a hidden copy of the page in a frame allowed to open the print dialog
    (the preview frame may not be); "Save as PDF" is in the browser's print dialog */
 $('mPrint').onclick=()=>{if(!cur||!page)return;$('dMore').close();

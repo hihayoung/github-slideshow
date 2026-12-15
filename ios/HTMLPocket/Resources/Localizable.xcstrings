@@ -634,6 +634,16 @@
         }
       }
     },
+    "페이지 어둡게 보기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark Pages"
+          }
+        }
+      }
+    },
     "편집할 수 없어요": {
       "localizations": {
         "en": {
