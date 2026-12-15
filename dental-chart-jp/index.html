@@ -1003,6 +1003,16 @@ function rootsOf(t,raw){const m=raw.match(/([1-4])\s?(?:根|근)/);if(m)return{n
 function sextants(g){if(g.region==='全顎')return 6;if(g.region)return 3;
   const s=new Set(g.teeth.map(t=>t.q[0]+(/[A-E]/.test(t.t)?'ABC'.includes(t.t):+t.t<=3?'A':t.q)));return Math.max(1,s.size)}
 function ageAt(p,date){const b=(p.hx||{}).birth;if(!b||!/^\d{4}-\d{2}-\d{2}$/.test(b))return null;const [y,m,d]=b.split('-').map(Number),[Y,M,D]=date.split('-').map(Number);return Y-y-((M<m||(M===m&&D<d))?1:0)}
+/* 装着材料料 (1歯につき): 歯科用合着・接着材料 Ⅰ標準17/自動練和36, Ⅱ標準10/自動練和12, Ⅲ12, Ⅳ又は即時硬化レジン4, 仮着用セメント4 */
+function lutingFee(raw,resinReq){
+  if(/仮着/.test(raw))return{name:'装着材料料 仮着用セメント',pt:4,est:false};
+  const auto=/自動練和|オートミックス|automix/i.test(raw);
+  const m=raw.match(/(?:合着|接着)(?:材料|材)?\s?([ⅠⅡⅢⅣ]|IV|III|II|I)(?![A-Za-z])/);
+  const k=m?{I:'Ⅰ',II:'Ⅱ',III:'Ⅲ',IV:'Ⅳ'}[m[1]]||m[1]:/レジンセメント|接着性レジン|スーパーボンド|パナビア|레진\s?시멘트/i.test(raw)?'Ⅰ':/グラスアイオノマー|GIセメント|(?<![A-Za-z])GI(?![A-Za-z])|글라스아이오노머/i.test(raw)?'Ⅱ':resinReq?'Ⅰ':'Ⅱ';
+  const est=!m&&!/レジンセメント|接着性レジン|スーパーボンド|パナビア|레진\s?시멘트|グラスアイオノマー|GIセメント|(?<![A-Za-z])GI(?![A-Za-z])|글라스아이오노머/i.test(raw);
+  const pt={Ⅰ:auto?36:17,Ⅱ:auto?12:10,Ⅲ:12,Ⅳ:4}[k];
+  return{name:`装着材料料 歯科用合着・接着材料${k}${k==='Ⅰ'||k==='Ⅱ'?(auto?' 自動練和型':' 標準型'):''}`,pt,est};
+}
 const DENT_RE=/義歯|デンチャー|(?<![A-Za-z])(?:PD|FD)(?![A-Za-z])|틀니|의치|denture/i;
 function dentClass(g,raw){
   if(/総義歯|(?<![A-Za-z])FD(?![A-Za-z])|全部床|총의치|무치악/i.test(raw))return{c:4,n:14,lab:'総義歯',est:false};
@@ -1067,7 +1077,7 @@ function billBridge(g,gi,raw,ids,add,note,prevHas,P){
   if(ids.has('insho'))add(gi,`ブリッジ 印象採得（${lab}）`,big?P(334,501):P(282,423),E);
   if(ids.has('bite'))add(gi,`ブリッジ 咬合採得（${lab}）`,big?P(150,225):P(76,114),E);
   if(/試適/.test(raw)&&T.some(t=>toothCls(t)==='ant'))add(gi,`ブリッジ 試適（${lab}）`,big?P(80,120):P(40,60),E);
-  if(/仮着/.test(raw))add(gi,`ブリッジ 仮着（${lab}）`,big?P(80,120):P(40,60),E);
+  if(/仮着/.test(raw)&&!ids.has('set')){add(gi,`ブリッジ 仮着（${lab}）`,big?P(80,120):P(40,60),E);add(gi,`装着材料料 仮着用セメント×${abut.length}`,4*abut.length)}
   if(ids.has('set')){
     add(gi,`ブリッジ 装着料（${lab}）`,big?P(300,450):P(150,225),E);
     for(const t of abut){const c=toothCls(t);
@@ -1079,7 +1089,8 @@ function billBridge(g,gi,raw,ids,add,note,prevHas,P){
       else if(fac){n='レジン前装金属';v=silver?(c==='mol'?632:772):(c==='mol'?2822:2388)}
       else{n='鋳造';v=silver?542:(c==='mol'?2762:2188)}
       add(gi,`ポンティック ${n}（${t.t}・${silver?'銀合金':'金パラ'}）`,v,true)}
-    note('ブリッジ 装着材料料와 クラウン・ブリッジ維持管理料(届出 필요)는 넣지 않았습니다.');
+    {const L=lutingFee(raw,false);add(gi,`${L.name}×${abut.length}（支台歯）`,L.pt*abut.length,true)}
+    note('ブリッジ 装着材料料는 支台歯 수만큼 넣었습니다. クラウン・ブリッジ維持管理料(届出 필요)는 넣지 않았습니다.');
   }
 }
 function billVisit(v,prev,p){
@@ -1145,13 +1156,16 @@ function billVisit(v,prev,p){
       }
       if(ids.has('insho')&&!ids.has('chikuzo')){if(/光学|スキャン|스캔/.test(raw)&&type==='cadcam')add(gi,'光学印象',spec?150:P(150,225));else add(gi,'印象採得（単純）',P(32,48),!type)}
       if(ids.has('bite'))add(gi,'咬合採得',P(18,27));
+      if(!ids.has('set')&&type&&/仮着/.test(raw))add(gi,'装着材料料 仮着用セメント',4);
       if(ids.has('set')){add(gi,'装着料（歯冠修復）',P(45,68),!type);
         const c=t?cls(t):'mol';
         if(type==='cadcam'){add(gi,'内面処理加算1',P(55,83));const m=c==='ant'?['Ⅳ',1528]:c==='pre'?['Ⅰ',1369]:['Ⅲ',1473];add(gi,`CAD/CAM冠（材料${m[0]}）`,m[1],true)}
         else if(type==='fmc'&&c!=='ant'&&c!=='dec')add(gi,`FMC ${silver?'銀合金':'金パラ'}（${c==='pre'?'小臼歯':'大臼歯'}）`,silver?(c==='pre'?563:601):(c==='pre'?1907:2482),true);
         else if(type==='inlay'&&c!=='dec'){const cx=/複雑|MOD|MO|DO|2面|복잡/i.test(raw);const tb=silver?{pre:[224,353],ant:[224,353],mol:[243,376]}:{pre:[662,1222],ant:[662,1222],mol:[883,1564]};
           add(gi,`インレー ${silver?'銀合金':'金パラ'}（${cx?'複雑':'単純'}）`,tb[c][cx?1:0],true)}
-        if(type)note('装着材料料(合着·접착재)와 재료 구분은 실제 사용 재료로 확인하세요.');
+        {const L=lutingFee(raw,type==='cadcam');add(gi,L.name,L.pt,L.est);
+          if(L.est)note(type==='cadcam'?'CAD/CAM冠·インレー는 接着性レジンセメント(合着・接着材料Ⅰ)로 가정했습니다.':'合着材가 적혀 있지 않아 グラスアイオノマー系(合着・接着材料Ⅱ)로 가정했습니다. "レジンセメント"·"自動練和"처럼 적으면 바뀝니다.')}
+        if(type)note('補綴 재료 구분은 실제 사용 재료로 확인하세요.');
       }
     }
     // per site / per visit items
