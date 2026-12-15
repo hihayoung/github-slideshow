@@ -755,7 +755,7 @@ const HX=[
  ['pcn','페니실린 알레르기'],['cep','세펨 알레르기'],['nsaid','NSAIDs 과민 · 아스피린 천식'],['la','국소마취제 알레르기'],
  ['preg','임신 중'],['child','소아 (15세 미만)'],['asthma','천식'],['ulcer','소화성 궤양'],['renal','신기능 저하'],['liver','간기능 저하'],
  ['anticoag','항응고제 (와파린 · DOAC)'],['antiplt','항혈소판제'],['bma','골흡수억제제 (BP · 데노수맙)'],
- ['hard','著しく歯科診療が困難 (괄호 점수 적용)'],['htn','고혈압'],['cardiac','심질환 (협심증 · 부정맥 · 심부전)'],['ie','감염성 심내막염 고위험'],['dm','당뇨']];
+ ['hard','著しく歯科診療が困難 (特別対応加算 · 괄호 점수)'],['htn','고혈압'],['cardiac','심질환 (협심증 · 부정맥 · 심부전)'],['ie','감염성 심내막염 고위험'],['dm','당뇨']];
 const HXL=Object.fromEntries(HX);
 const MED_DETECT=[
  ['anticoag',/ワルファリン|ワーファリン|warfarin|와파린|와파린|リクシアナ|エドキサバン|edoxaban|イグザレルト|リバーロキサバン|rivaroxaban|エリキュース|アピキサバン|apixaban|プラザキサ|ダビガトラン|dabigatran|DOAC/i,'와파린'],
@@ -1090,11 +1090,17 @@ function billVisit(v,prev,p){
   const allRaw=v.parsed.groups.map(g=>g.raw||g.findings.join(' ')).join(' ');
   const openBefore=(p.sick||[]).filter(s=>s.start&&s.start<v.date&&!(s.outcome&&s.end&&s.end<=v.date));
   const first=!prev.length||!openBefore.length;
-  const age=ageAt(p,v.date),hard=((p.hx||{}).flags||[]).includes('hard'),ped=(age!=null&&age<6)||hard;const P=(a,b)=>ped?b:a;
-  if(ped)note(age!=null&&age<6?`만 ${age}세 → 6歳未満 점수(점수표의 괄호 안 점수)로 계산했습니다.`:'著しく歯科診療が困難な者 → 점수표의 괄호 안 점수로 계산했습니다. 歯科診療特別対応加算은 따로 확인하세요.');
+  const age=ageAt(p,v.date),hardF=((p.hx||{}).flags||[]).includes('hard');
+  const sm=allRaw.match(/特(?:別対応)?(?:加算)?\s?([123])(?![0-9])/);const spec=sm?+sm[1]:hardF?1:0;
+  const hard=hardF||spec===1||spec===2,ped=(age!=null&&age<6)||hard;const P=(a,b)=>ped?b:a;
+  const FILL=(a,b)=>spec?Math.round(a*1.6):P(a,b);
+  if(ped)note(age!=null&&age<6?`만 ${age}세 → 6歳未満 점수(점수표의 괄호 안 점수)로 계산했습니다.`:'著しく歯科診療が困難な者 → 처치는 점수표의 괄호 안 점수로 계산했습니다.');
   add(-1,first?'初診料':'再診料',first?272:59,first&&prev.length);
   if(first&&prev.length)note('이전 상병이 모두 끝나 初診으로 계산했습니다. 마지막 내원이 가까우면 再診일 수 있습니다.');
   if(age!=null&&age<6)add(-1,'乳幼児加算',first?40:10);
+  if(spec){add(-1,`歯科診療特別対応加算${spec}`,[175,250,500][spec-1],!sm);
+    if(!sm)note('著しく歯科診療が困難 체크로 特別対応加算1을 넣었습니다. 加算2·3이면 메모에 "特2"·"特3"처럼 적어 주세요.');
+    note('特別対応加算 중에는 充填이 所定点数 +60/100(괄호 점수 아님), 光学印象은 所定点数로 계산됩니다.')}
   if(cfg.bukka)add(-1,'歯科外来物価対応料',first?3:1);
   let once={};
   v.parsed.groups.forEach((g,gi)=>{
@@ -1119,7 +1125,7 @@ function billVisit(v,prev,p){
           if(ids.has('nanbatsu')&&c!=='dec')add(gi,'難抜歯加算',P(230,345))}
       }
       if(ids.has('cr')){const cx=/MOD|MO|DO|複雑|2面|隣接|복잡/i.test(raw);
-        add(gi,'即時充填形成',P(128,192));add(gi,`充填1（${cx?'複雑':'単純'}）`,cx?P(158,237):P(106,159),!/単純|複雑|MOD|MO|DO|2面|隣接/i.test(raw));add(gi,`充填用材料Ⅰ 光重合型CR（${cx?'複雑':'単純'}）`,cx?31:12)}
+        add(gi,'即時充填形成',P(128,192));add(gi,`充填1（${cx?'複雑':'単純'}）`,cx?FILL(158,237):FILL(106,159),!/単純|複雑|MOD|MO|DO|2面|隣接/i.test(raw));add(gi,`充填用材料Ⅰ 光重合型CR（${cx?'複雑':'単純'}）`,cx?31:12)}
       if(ids.has('srp')&&t&&cls(t)!=='dec'){const k=tkey(t),again=prevHas('srp',k),c=cls(t);
         add(gi,`SRP（${c==='ant'?'前歯':c==='pre'?'小臼歯':'大臼歯'}${again?'・2回目以降':''}）`,P({ant:[60,30],pre:[64,32],mol:[72,36]},{ant:[90,45],pre:[96,48],mol:[108,54]})[c][again?1:0])}
       if(ids.has('chikuzo')){if(ids.has('insho'))add(gi,'印象採得（支台築造）',P(50,75));
@@ -1137,7 +1143,7 @@ function billVisit(v,prev,p){
         else note(`${g.palmer||''} 形成: 補綴 종류(In/FMC/CAD/CAM冠)가 없어 계산하지 않았습니다.`);
         if(type)add(gi,'補綴時診断料（新製以外）',70);
       }
-      if(ids.has('insho')&&!ids.has('chikuzo')){if(/光学|スキャン|스캔/.test(raw)&&type==='cadcam')add(gi,'光学印象',P(150,225));else add(gi,'印象採得（単純）',P(32,48),!type)}
+      if(ids.has('insho')&&!ids.has('chikuzo')){if(/光学|スキャン|스캔/.test(raw)&&type==='cadcam')add(gi,'光学印象',spec?150:P(150,225));else add(gi,'印象採得（単純）',P(32,48),!type)}
       if(ids.has('bite'))add(gi,'咬合採得',P(18,27));
       if(ids.has('set')){add(gi,'装着料（歯冠修復）',P(45,68),!type);
         const c=t?cls(t):'mol';
