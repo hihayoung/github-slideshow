@@ -292,6 +292,16 @@
         }
       }
     },
+    "새 창에서 열기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in New Window"
+          }
+        }
+      }
+    },
     "소스": {
       "localizations": {
         "en": {

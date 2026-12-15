@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 /// Library list in the sidebar (iPad) or first screen (iPhone), viewer in the detail column.
 struct LibraryView: View {
     @EnvironmentObject private var store: LibraryStore
+    @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
+    @Environment(\.openWindow) private var openWindow
     @State private var selection: UUID?
     @State private var query = ""
     @State private var favoritesOnly = false
@@ -46,6 +48,12 @@ struct LibraryView: View {
                             .tint(.accentColor)
                         }
                         .contextMenu {
+                            // iPad: a second window, to see two pages side by side.
+                            if supportsMultipleWindows {
+                                Button { openWindow(id: "viewer", value: item.id) } label: {
+                                    Label("새 창에서 열기", systemImage: "macwindow.badge.plus")
+                                }
+                            }
                             Button { store.toggleFavorite(item) } label: {
                                 Label(item.isFavorite ? LocalizedStringKey("즐겨찾기 해제") : LocalizedStringKey("즐겨찾기"), systemImage: "star")
                             }
