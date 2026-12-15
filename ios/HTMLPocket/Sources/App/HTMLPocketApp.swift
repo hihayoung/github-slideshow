@@ -10,6 +10,7 @@ struct HTMLPocketApp: App {
             LibraryView()
                 .environmentObject(store)
         }
+        .commands { PocketCommands() }
         // Pick up files added, edited or deleted in the Files app while the app was away.
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { store.syncWithFiles() }

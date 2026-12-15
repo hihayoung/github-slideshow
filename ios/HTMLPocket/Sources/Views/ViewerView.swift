@@ -175,21 +175,11 @@ struct ViewerView: View {
                 .keyboardShortcut("j", modifiers: [.command, .shift])
             }
         }
-        // Shortcuts for actions that sit inside menus, where iPadOS only reads a shortcut
-        // while the menu is open. Holding ⌘ lists them with the toolbar's own.
-        .background {
-            Group {
-                Button("코드 편집") { startEditing(fileURL, page: current) }
-                    .keyboardShortcut("e", modifiers: .command)
-                Button("미리보기와 소스 전환") { showSource.toggle() }
-                    .keyboardShortcut("u", modifiers: [.command, .option])
-                Button("인쇄") { if !showSource { web.printPage(named: pdfName(current, item)) } }
-                    .keyboardShortcut("p", modifiers: .command)
-            }
-            .opacity(0)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        }
+        .focusedSceneValue(\.viewerActions, ViewerActions(
+            edit: { startEditing(fileURL, page: current) },
+            toggleSource: { showSource.toggle() },
+            print: { web.printPage(named: pdfName(current, item)) },
+            canPrint: !showSource))
         #if DEBUG
         .onAppear {
             // `-showSource YES` opens straight into the source view, for screenshots.
