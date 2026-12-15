@@ -154,6 +154,19 @@ final class HTMLPocketUITests: XCTestCase {
         XCTAssertTrue(app.webViews.links["소개"].waitForExistence(timeout: 45), "pages and links survived the round trip")
     }
 
+    func testFilesPutInDocumentsJoinTheLibrary() {
+        app.terminate()
+        app.launchArguments += ["-dropIntoDocuments"]
+        app.launch()
+        // A folder put in Documents (Files › HTML 포켓) is listed as it is, and a loose page
+        // gets a folder of its own; both open like any imported item.
+        XCTAssertTrue(app.staticTexts["dropped-site"].waitForExistence(timeout: 20), "folder from Files listed")
+        let loose = app.staticTexts["loose.html"]
+        XCTAssertTrue(loose.waitForExistence(timeout: 10), "page from Files listed")
+        loose.tap()
+        XCTAssertTrue(waitWebText("LOOSE-PAGE", timeout: 45), "page from Files opens")
+    }
+
     func testSourceViewAndFind() {
         open(todo)
         let source = app.segmentedControls.buttons["소스"]

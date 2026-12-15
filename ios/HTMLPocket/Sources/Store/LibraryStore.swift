@@ -20,29 +20,41 @@ enum PocketError: LocalizedError {
     }
 }
 
-/// Keeps the library: copies of imported files under Application Support/Library/<id>/,
-/// and an index of items in library.json beside them.
+/// Keeps the library: copies of imported files in Documents/<name>/, which the Files app
+/// shows under "HTML 포켓", and an index of items in Application Support/Library/library.json.
+/// Changes made in Files are picked up by `syncWithFiles()`.
 @MainActor
 final class LibraryStore: ObservableObject {
     @Published private(set) var items: [LibraryItem] = []
     @Published var errorMessage: String?
 
     let root: URL
+    /// The app's Documents folder, shown in the Files app.
+    let docs: URL
     private let fm = FileManager.default
     private var indexURL: URL { root.appendingPathComponent("library.json") }
 
     init() {
         let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         root = support.appendingPathComponent("Library", isDirectory: true)
+        docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
         #if DEBUG
         // UI tests start from a fresh library with the samples and default settings.
         if ProcessInfo.processInfo.arguments.contains("-resetLibrary") {
             try? fm.removeItem(at: root)
+            for url in (try? fm.contentsOfDirectory(at: docs, includingPropertiesForKeys: nil)) ?? [] {
+                try? fm.removeItem(at: url)
+            }
             for key in ["samplesInstalled", "jsEnabled", "zoom", Self.scrollKey] { UserDefaults.standard.removeObject(forKey: key) }
         }
         #endif
         try? fm.createDirectory(at: root, withIntermediateDirectories: true)
         load()
+        #if DEBUG
+        // UI tests can't use the Files app, so this puts files in Documents the way it would.
+        if ProcessInfo.processInfo.arguments.contains("-dropIntoDocuments") { dropIntoDocuments() }
+        #endif
+        syncWithFiles()
         if items.isEmpty && !UserDefaults.standard.bool(forKey: "samplesInstalled") {
             installSamples()
             UserDefaults.standard.set(true, forKey: "samplesInstalled")
@@ -98,7 +110,27 @@ final class LibraryStore: ObservableObject {
     func item(_ id: UUID) -> LibraryItem? { items.first { $0.id == id } }
 
     func folder(for item: LibraryItem) -> URL {
-        root.appendingPathComponent(item.id.uuidString, isDirectory: true)
+        if let name = item.folderName { return docs.appendingPathComponent(name, isDirectory: true) }
+        return root.appendingPathComponent(item.id.uuidString, isDirectory: true)
+    }
+
+    private func folderBase(for name: String, kind: LibraryItem.Kind) -> String {
+        var base = kind == .file && Self.isPage(name) ? (name as NSString).deletingPathExtension : name
+        base = base.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+        while base.hasPrefix(".") { base.removeFirst() }
+        base = base.precomposedStringWithCanonicalMapping.trimmingCharacters(in: .whitespaces)
+        return base.isEmpty || base == "Inbox" ? "HTML" : base
+    }
+
+    /// A folder name in Documents for `name` that no other file there uses:
+    /// "site", then "site 2", "site 3"… A one-page item drops its .html/.md extension.
+    private func freeFolderName(for name: String, kind: LibraryItem.Kind) -> String {
+        let base = folderBase(for: name, kind: kind)
+        var candidate = base, n = 2
+        while fm.fileExists(atPath: docs.appendingPathComponent(candidate).path) {
+            candidate = "\(base) \(n)"; n += 1
+        }
+        return candidate
     }
 
     func url(for item: LibraryItem, page: String? = nil) -> URL {
@@ -117,8 +149,94 @@ final class LibraryStore: ObservableObject {
     private func load() {
         guard let data = try? Data(contentsOf: indexURL),
               let decoded = try? JSONDecoder().decode([LibraryItem].self, from: data) else { return }
-        items = decoded.filter { fm.fileExists(atPath: folder(for: $0).path) }
+        var loaded = decoded.filter { fm.fileExists(atPath: folder(for: $0).path) }
+        // Move items kept inside the app before Documents was shown in Files.
+        var moved = false
+        for index in loaded.indices where loaded[index].folderName == nil {
+            let old = folder(for: loaded[index])
+            let name = freeFolderName(for: loaded[index].name, kind: loaded[index].kind)
+            if (try? fm.moveItem(at: old, to: docs.appendingPathComponent(name, isDirectory: true))) != nil {
+                loaded[index].folderName = name
+                moved = true
+            }
+        }
+        items = loaded
+        if moved { persist() }
     }
+
+    // MARK: - Files app
+
+    /// Brings the library in line with Documents after changes made in the Files app:
+    /// a folder deleted there leaves the library, an edited one is scanned again, and a
+    /// folder, page or ZIP put there is added (a page moves into a folder of its own,
+    /// and a ZIP is unpacked into one, then removed).
+    func syncWithFiles() {
+        var changed = false
+        var kept: [LibraryItem] = []
+        for var item in items {
+            guard item.folderName == nil || fm.fileExists(atPath: folder(for: item).path) else {
+                changed = true
+                continue
+            }
+            let before = item
+            if (try? scan(&item)) == nil {
+                // No pages left in it: leave the files alone, but drop it from the library.
+                changed = true
+                continue
+            }
+            if let last = item.lastPage, !item.pagePaths.contains(last) { item.lastPage = nil }
+            if item != before { changed = true }
+            kept.append(item)
+        }
+        items = kept
+
+        let claimed = Set(items.compactMap(\.folderName))
+        let found = (try? fm.contentsOfDirectory(at: docs, includingPropertiesForKeys: [.isDirectoryKey],
+                                                 options: [.skipsHiddenFiles])) ?? []
+        for url in found.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+            let name = url.lastPathComponent
+            guard !claimed.contains(name), name != "Inbox" else { continue }
+            let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+            if isDir {
+                var item = LibraryItem(id: UUID(), name: name.precomposedStringWithCanonicalMapping, kind: .folder,
+                                       entryPath: "", isFavorite: false, addedAt: .now, sourceBookmark: nil,
+                                       pagePaths: [], byteSize: 0, folderName: name)
+                if (try? scan(&item)) != nil { items.append(item); changed = true }
+            } else if Self.isPage(name) {
+                let folderName = freeFolderName(for: name, kind: .file)
+                let dest = docs.appendingPathComponent(folderName, isDirectory: true)
+                do {
+                    try fm.createDirectory(at: dest, withIntermediateDirectories: true)
+                    try fm.moveItem(at: url, to: dest.appendingPathComponent(name))
+                    var item = LibraryItem(id: UUID(), name: name.precomposedStringWithCanonicalMapping, kind: .file,
+                                           entryPath: "", isFavorite: false, addedAt: .now, sourceBookmark: nil,
+                                           pagePaths: [], byteSize: 0, folderName: folderName)
+                    try scan(&item)
+                    items.append(item)
+                    changed = true
+                } catch {
+                    errorMessage = String(localized: "“\(name)” 열기 실패: \(error.localizedDescription)")
+                }
+            } else if Self.isZip(name) {
+                if (try? importOne(url)) != nil {
+                    try? fm.removeItem(at: url)
+                    changed = true
+                } else {
+                    errorMessage = String(localized: "“\(name)” 열기 실패: \(PocketError.badZip.localizedDescription)")
+                }
+            }
+        }
+        if changed { persist() }
+    }
+
+    #if DEBUG
+    private func dropIntoDocuments() {
+        let site = docs.appendingPathComponent("dropped-site", isDirectory: true)
+        try? fm.createDirectory(at: site, withIntermediateDirectories: true)
+        try? "<h1>DROPPED-SITE</h1>".write(to: site.appendingPathComponent("index.html"), atomically: true, encoding: .utf8)
+        try? "<h1>LOOSE-PAGE</h1>".write(to: docs.appendingPathComponent("loose.html"), atomically: true, encoding: .utf8)
+    }
+    #endif
 
     private func persist() {
         if let data = try? JSONEncoder().encode(items) {
@@ -138,7 +256,17 @@ final class LibraryStore: ObservableObject {
     @discardableResult
     func importURLs(_ urls: [URL]) -> [LibraryItem] {
         var added: [LibraryItem] = []
+        let docsPath = canonicalPath(docs) + "/"
         for url in urls {
+            // A file already in the library's Documents (tapped in the Files app) opens its
+            // item instead of being copied a second time.
+            if canonicalPath(url).hasPrefix(docsPath) {
+                syncWithFiles()
+                if let owner = items.first(where: { relativePath(of: url, in: $0) != nil }) {
+                    added.append(owner)
+                    continue
+                }
+            }
             do {
                 added.append(try importOne(url))
             } catch {
@@ -153,7 +281,12 @@ final class LibraryStore: ObservableObject {
         defer { if scoped { source.stopAccessingSecurityScopedResource() } }
 
         let id = UUID()
-        let dest = root.appendingPathComponent(id.uuidString, isDirectory: true)
+        let isZipSource = Self.isZip(source.lastPathComponent)
+        let isDirSource = (try? source.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+        let folderName = freeFolderName(
+            for: isZipSource ? source.deletingPathExtension().lastPathComponent : source.lastPathComponent,
+            kind: isZipSource || isDirSource ? .folder : .file)
+        let dest = docs.appendingPathComponent(folderName, isDirectory: true)
         let isFolder = try copy(source, to: dest)
         let bookmark = try? source.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
 
@@ -165,7 +298,7 @@ final class LibraryStore: ObservableObject {
             .precomposedStringWithCanonicalMapping
         var item = LibraryItem(id: id, name: name, kind: isFolder ? .folder : .file,
                                entryPath: "", isFavorite: false, addedAt: .now,
-                               sourceBookmark: bookmark, pagePaths: [], byteSize: 0)
+                               sourceBookmark: bookmark, pagePaths: [], byteSize: 0, folderName: folderName)
         do {
             try scan(&item)
         } catch {
@@ -304,14 +437,16 @@ final class LibraryStore: ObservableObject {
 
     private func addItem(name: String, kind: LibraryItem.Kind, files: [String: String], addedAt: Date = .now, favorite: Bool = false) throws -> LibraryItem {
         let id = UUID()
-        let dest = root.appendingPathComponent(id.uuidString, isDirectory: true)
+        let folderName = freeFolderName(for: name, kind: kind)
+        let dest = docs.appendingPathComponent(folderName, isDirectory: true)
         for (path, text) in files {
             let url = dest.appendingPathComponent(path)
             try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try text.write(to: url, atomically: true, encoding: .utf8)
         }
         var item = LibraryItem(id: id, name: name, kind: kind, entryPath: "", isFavorite: favorite,
-                               addedAt: addedAt, sourceBookmark: nil, pagePaths: [], byteSize: 0)
+                               addedAt: addedAt, sourceBookmark: nil, pagePaths: [], byteSize: 0,
+                               folderName: folderName)
         try scan(&item)
         items.append(item)
         persist()
@@ -342,6 +477,13 @@ final class LibraryStore: ObservableObject {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, var current = self.item(item.id) else { return }
         current.name = trimmed.precomposedStringWithCanonicalMapping
+        // Rename its folder in Files too, when the new name is free there.
+        if let old = current.folderName, folderBase(for: current.name, kind: current.kind) != old {
+            let newFolder = freeFolderName(for: current.name, kind: current.kind)
+            if (try? fm.moveItem(at: folder(for: current), to: docs.appendingPathComponent(newFolder, isDirectory: true))) != nil {
+                current.folderName = newFolder
+            }
+        }
         update(current)
     }
 

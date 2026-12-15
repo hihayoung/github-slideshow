@@ -40,7 +40,8 @@ targets:
           - ko
           - en
         ITSAppUsesNonExemptEncryption: false
-        LSSupportsOpeningDocumentsInPlace: false
+        LSSupportsOpeningDocumentsInPlace: true
+        UIFileSharingEnabled: true
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true

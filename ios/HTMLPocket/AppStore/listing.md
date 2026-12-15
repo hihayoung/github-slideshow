@@ -52,6 +52,7 @@ HTML 포켓은 아이폰과 아이패드에서 내 HTML 파일을 열어 보는 
 • 앱의 + 버튼에서 파일 앱으로 고르기
 • 다른 앱에서 공유 → HTML 포켓으로 열기
 • 아이패드에서는 파일을 끌어다 놓기
+• 파일 앱의 "HTML 포켓" 폴더에 넣기: 앱으로 돌아오면 목록에 바로 나타나요
 
 ■ 개인정보
 HTML 포켓은 어떤 정보도 수집하지 않습니다. 파일은 기기 안에만 저장되고, 어디에도 전송되지 않습니다.
@@ -102,7 +103,7 @@ COMFORTABLE VIEWING
 • Web links open in Safari
 
 YOUR LIBRARY
-• Files are kept inside the app, so they stay readable even if the original moves.
+• Files are kept in the app's own folder in Files, so they stay readable even if the original moves, and you can browse them there too.
 • Favourites, search by name, rename, delete
 • Edited the original in another app? "Reload from source" brings in the latest version.
 • Paste HTML code to make a new file.
@@ -111,6 +112,7 @@ WAYS TO OPEN
 • The + button, from the Files app
 • Share → HTML Pocket from another app
 • Drag and drop on iPad
+• Put them in the "HTML Pocket" folder in Files: they appear in the list when you come back
 
 PRIVACY
 HTML Pocket collects no data. Your files stay on your device and are never sent anywhere.
