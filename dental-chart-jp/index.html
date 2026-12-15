@@ -458,6 +458,28 @@ const C_TEK='仮歯は外れやすいので、ガムやキャラメルなどは�
 const C_PERIO='数日間、歯ぐきから少し出血したり、しみたりすることがあります。';
 
 const TX=[
+ {id:'sokuha',re:/抜歯窩再[掻搔]爬(?:手術)?|再[掻搔]爬/g,ab:'抜歯窩再掻爬',name:'抜歯窩再掻爬手術',exp:'抜いた歯の穴の治りが悪いため、中をきれいにしました。',c:[C_ANES,C_EXT]},
+ {id:'ibutsu',re:/根管内異物除去|破折ファイル除去|異物除去/g,ab:'根管内異物除去',name:'根管内異物除去',exp:'根の中に残っていた器具の破片などを取り除きました。'},
+ {id:'hahen',re:/破折片除去/g,ab:'破折片除去',name:'歯の破折片除去',exp:'欠けた歯のかけらを取り除きました。'},
+ {id:'zankon',re:/残根削合/g,ab:'残根削合',name:'残根削合',exp:'残った歯の根を平らに整えました。'},
+ {id:'onzon',re:/歯髄温存療法|AIPC/g,ab:'歯髄温存',name:'歯髄温存療法',exp:'神経を残すため、深いむし歯の下にお薬を置いて様子を見ます。'},
+ {id:'pcapD',re:/直接覆髄|直覆|直接?PCap|直PCap/g,ab:'直PCap',name:'直接覆髄',exp:'神経が少し出たところをお薬で覆って保護しました。'},
+ {id:'pcapI',re:/間接覆髄|間覆|間接PCap|間PCap|(?<![A-Za-z])IPC(?![A-Za-z])/g,ab:'間PCap',name:'間接覆髄',exp:'神経に近い深いところをお薬で保護しました。'},
+ {id:'pulpot',re:/生活歯髄切断|断髄|치수\s?절단|pulpotomy/gi,ab:'断髄',name:'生活歯髄切断',exp:'歯の神経の上の部分だけを取り、根の神経は残しました。',c:[C_ANES]},
+ {id:'coat',re:/象牙質レジンコーティング|レジンコーティング/g,ab:'レジンコーティング',name:'象牙質レジンコーティング',exp:'削った面を薄い樹脂で覆って保護しました。'},
+ {id:'sapho',re:/サホライド|フッ化ジアンミン銀|う蝕薬物塗布/g,ab:'サホ塗布',name:'う蝕薬物塗布処置',exp:'むし歯の進行を止めるお薬を塗りました（塗った部分は黒くなります）。'},
+ {id:'sealant',re:/シーラント|早期充填処置|실란트|(?<![A-Za-z])sealant(?![A-Za-z])/gi,ab:'シーラント',name:'初期う蝕早期充填処置',exp:'奥歯の溝を樹脂でふさぎ、むし歯を予防しました。'},
+ {id:'shisei',re:/機械的歯面清掃|歯面清掃|PMTC|歯清/g,ab:'歯清',name:'機械的歯面清掃処置',exp:'専用の器械で歯の表面の汚れを落としました。'},
+ {id:'fl',re:/フッ化物歯面塗布|フッ素塗布|フッ化物塗布|F局|불소\s?도포|(?<![A-Za-z])fluoride(?![A-Za-z])/gi,ab:'F局',name:'フッ化物歯面塗布処置',exp:'むし歯予防のフッ素を塗りました。'},
+ {id:'kotei',re:/暫間固定|동요치\s?고정/g,ab:'暫間固定',name:'暫間固定',exp:'ぐらぐらする歯をとなりの歯とつないで固定しました。'},
+ {id:'splint',re:/口腔内装置|ナイトガード|スプリント|マウスピース|나이트\s?가드|스플린트|(?<![A-Za-z])splint(?![A-Za-z])/gi,ab:'口腔内装置',name:'口腔内装置',exp:'歯ぎしりやあごの負担を減らすマウスピースを作りました。'},
+ {id:'fop',re:/歯肉剥離[掻搔]爬(?:手術)?|(?<![A-Za-z])FOp(?![A-Za-z])|フラップ手術|치주\s?판막\s?수술|flap\s?surgery/gi,ab:'FOp',name:'歯肉剥離掻爬手術',exp:'歯ぐきを開いて、奥の歯石や炎症のある組織を取り除きました。',c:[C_ANES,C_PERIO]},
+ {id:'enap',re:/新付着手術|(?<![A-Za-z])ENAP(?![A-Za-z])/g,ab:'新付着',name:'新付着手術',exp:'歯ぐきの内側の炎症部分を取り除き、歯ぐきを付き直させる処置をしました。',c:[C_ANES,C_PERIO]},
+ {id:'pcur',re:/歯周ポケット[掻搔]爬(?:術)?|ポケット[掻搔]爬|(?<![A-Za-z])PCur(?![A-Za-z])/g,ab:'PCur',name:'歯周ポケット掻爬術',exp:'歯周ポケットの中の炎症のある組織を取り除きました。',c:[C_ANES,C_PERIO]},
+ {id:'gect',re:/歯肉切除(?:手術)?|(?<![A-Za-z])GEct(?![A-Za-z])|치은\s?절제/g,ab:'GEct',name:'歯肉切除手術',exp:'腫れて厚くなった歯ぐきを切り取りました。',c:[C_ANES,C_EXT]},
+ {id:'sokotsu',re:/歯槽骨整形(?:手術)?|骨瘤除去(?:手術)?/g,ab:'歯槽骨整形',name:'歯槽骨整形手術',exp:'でこぼこした骨の形を整えました。',c:[C_ANES,C_EXT]},
+ {id:'apico',re:/歯根端切除(?:手術)?|根尖切除|치근단\s?절제|apicoectomy/gi,ab:'歯根端切除',name:'歯根端切除手術',exp:'歯の根の先の病気の部分を、歯ぐきの側から取り除きました。',c:[C_ANES,C_EXT]},
+ {id:'shotai',re:/(?:頰|頬|口唇|舌)?小帯(?:形成術|形成|切除術?)|소대\s?(?:절제|성형)/g,ab:'小帯形成',name:'小帯形成術',exp:'歯ぐきや舌のすじ（小帯）を切って形を整えました。',c:[C_ANES,C_EXT]},
  {id:'hysT',re:/知覚過敏処置|Hys処置?/g,ab:'Hys処',name:'知覚過敏処置',exp:'しみる部分にお薬を塗りました。'},
  {id:'pT',re:/P処置?/g,ab:'P処',name:'歯周疾患処置',exp:'歯周ポケットにお薬を入れました。'},
  {id:'kanbatsu',re:/麻抜|抜髄|발수|pulpectomy/gi,ab:'麻抜',name:'抜髄',exp:'炎症を起こした歯の神経を、麻酔をして取り除きました。',c:[C_ANES,C_TEMP]},
@@ -486,7 +508,7 @@ const TX=[
  {id:'hogo',re:/縫合|봉합|(?<![A-Za-z])suture(?![A-Za-z])/gi,ab:'縫合',name:'縫合',exp:'傷口を縫いました。'},
  {id:'sekkai',re:/切開|절개|(?<![A-Za-z])incision(?![A-Za-z])/gi,ab:'切開',name:'切開',exp:'膿を出すために歯ぐきを切開しました。',c:[C_EXT]},
  {id:'senjo',re:/洗浄|세척|(?<![A-Za-z])irrigation(?![A-Za-z])/gi,ab:'洗浄',name:'洗浄',exp:'炎症のある部分を洗浄しました。'},
- {id:'kensa',re:/歯周基本検査|基本検査|歯周検査|치주\s?검사|perio\s?chart/gi,ab:'歯周基本検査',name:'歯周基本検査',exp:'歯ぐきの状態（歯周ポケットの深さ・出血）を検査しました。'},
+ {id:'kensa',re:/歯周基本検査|歯周精密検査|基本検査|精密検査|歯周検査|混合歯列期歯周病検査|치주\s?검사|perio\s?chart/gi,ab:'歯周基本検査',name:'歯周基本検査',exp:'歯ぐきの状態（歯周ポケットの深さ・出血）を検査しました。'},
  {id:'srp',re:/SRP|ルートプレーニング|치근\s?활택/gi,ab:'SRP',name:'スケーリング・ルートプレーニング',exp:'歯ぐきの中の歯石を取り、根の表面をなめらかにしました。',c:[C_PERIO]},
  {id:'sc',re:/(?<![A-Za-z])SC(?![A-Za-z])|スケーリング|스케일링|(?<![A-Za-z])scaling(?![A-Za-z])/gi,ab:'SC',name:'スケーリング',exp:'歯石を取りました。',c:[C_PERIO]},
  {id:'tbi',re:/TBI|ブラッシング指導|칫솔질\s?교육|구강위생\s?교육/gi,ab:'TBI',name:'ブラッシング指導',exp:'歯みがきの方法を一緒に確認しました。'},
@@ -1056,7 +1078,7 @@ function billDenture(g,gi,raw,ids,add,note,P){
       else note('국소의치 클래스프 개수가 없어 鉤 점수를 넣지 않았습니다. "クラスプ2"처럼 적어 주세요.');
       if(/バー|大連結子|바\b/.test(raw))add(gi,/屈曲/.test(raw)?'大連結子 屈曲（不銹鋼）':'大連結子 鋳造（コバルトクロム）',/屈曲/.test(raw)?298:487,true)}
   }
-  if(/調整|조정/.test(raw)&&!ids.has('set')&&!ids.has('kocho'))add(gi,'歯科口腔リハビリテーション料1（有床義歯）',114,true);
+  if(/調整|조정/.test(raw)&&!ids.has('set')&&!ids.has('kocho')){if(/新製有床義歯管理|義管/.test(raw))note('新製有床義歯管理料를 산정한 달에는 歯科口腔リハビリテーション料1을 따로 산정하지 않았습니다.');else add(gi,'歯科口腔リハビリテーション料1（有床義歯）',114,true)}
 }
 function billBridge(g,gi,raw,ids,add,note,prevHas,P,ctx){
   const T=g.teeth;if(!T.length){note('ブリッジ 부위(예: 右下5-7)가 없어 계산하지 않았습니다.');return}
@@ -1101,6 +1123,7 @@ function billBridge(g,gi,raw,ids,add,note,prevHas,P,ctx){
       note('クラウン・ブリッジ維持管理料는 환자에게 문서로 정보 제공했을 때 산정합니다.')}
   }
 }
+function toothBand(t){const m=String(t).match(/(?:現在歯|残存歯|現存歯|歯数|잔존치|현재치)\s?[:：]?\s?(\d{1,2})|(\d{1,2})\s?(?:本残存|歯残存)/);if(!m)return -1;const n=+(m[1]||m[2]);return n<10?0:n<20?1:2}
 function billVisit(v,prev,p){
   const items=[],notes=[];const cfg=billCfg();
   const add=(gi,name,pt,est)=>items.push({gi,name,pt,est:!!est});
@@ -1123,7 +1146,7 @@ function billVisit(v,prev,p){
   if(cfg.bukka)add(-1,'歯科外来物価対応料',first?3:1);
   let once={};
   v.parsed.groups.forEach((g,gi)=>{
-    const raw=g.raw||g.findings.join(' ');const ids=new Set(g.txs.map(t=>t.id));
+    const raw=g.raw||g.findings.join(' ');const ids=new Set(g.txs.map(t=>t.id));if(ids.has('splint')){ids.delete('set');ids.delete('bite')}
     const T=g.teeth.length?g.teeth:[null];const nT=g.teeth.length||1;
     const isDent=DENT_RE.test(raw),isBr=!isDent&&ids.has('br');
     if(isDent)billDenture(g,gi,raw,ids,add,note,P);
@@ -1198,25 +1221,61 @@ function billVisit(v,prev,p){
       if(!m)note('磁石構造体 개수를 몰라 1개로 계산했습니다. "磁石2"처럼 적어 주세요.');
       if(isDent&&!ids.has('set')&&!/修理/.test(raw))note('기존 의치에 磁石構造体를 붙이는 경우 有床義歯修理 등은 메모에 "修理"를 적으면 함께 계산합니다.')}
     // per site / per visit items
+    if(ids.has('splint')){ids.delete('set');ids.delete('bite');
+      const n=(raw.match(/口腔内装置\s?([1-3１-３])/)||[])[1];const k=n?'１２３'.includes(n)?'１２３'.indexOf(n)+1:+n:0;
+      const tmj=/顎関節/.test(raw),pe=/歯周/.test(raw),sas=/無呼吸|SAS/.test(raw);
+      if(sas)note('睡眠時無呼吸症候群に対する口腔内装置는 의과 의뢰가 필요해 자동 계산하지 않았습니다.');
+      else if(!k)note('口腔内装置는 1·2·3 구분(제작 방법)에 따라 점수가 다릅니다. 메모에 "口腔内装置2"처럼 적으면 계산합니다.');
+      else{const t={1:tmj?[1530,1545,'顎関節治療用装置']:[1650,1725,'歯ぎしりに対する口腔内装置'],2:tmj?[830,845,'顎関節治療用装置']:pe?[830,845,'歯周治療用装置']:[950,1025,'歯ぎしりに対する口腔内装置'],3:[800,875,'歯ぎしりに対する口腔内装置']}[k];
+        add(gi,`口腔内装置${k}（${t[2]}・装着料込み）`,P(t[0],t[1]))}}
+    if(ids.has('sokuha'))add(gi,'抜歯窩再掻爬手術',P(130,195));
+    if(ids.has('ibutsu'))for(let i=0;i<nT;i++)add(gi,'根管内異物除去'+(/顕微鏡/.test(raw)?'＋手術用顕微鏡加算':''),P(150,225)+(/顕微鏡/.test(raw)?P(400,600):0));
+    if(ids.has('hahen'))for(let i=0;i<nT;i++)add(gi,'歯の破折片除去',P(30,45));
+    if(ids.has('zankon'))for(let i=0;i<nT;i++)add(gi,'残根削合',P(18,27));
+    if(ids.has('onzon'))for(let i=0;i<nT;i++)add(gi,'歯髄保護処置（歯髄温存療法）',P(200,300));
+    if(ids.has('pcapD'))for(let i=0;i<nT;i++)add(gi,'歯髄保護処置（直接覆髄）',P(154,231));
+    if(ids.has('pcapI'))for(let i=0;i<nT;i++)add(gi,'歯髄保護処置（間接覆髄）',P(38,57));
+    if(ids.has('pulpot'))for(let i=0;i<nT;i++)add(gi,'生活歯髄切断',P(233,350));
+    if(ids.has('coat'))for(let i=0;i<nT;i++)add(gi,'象牙質レジンコーティング',P(46,69));
+    if(ids.has('sapho')&&!once.sapho){once.sapho=1;add(gi,nT>=4?'う蝕薬物塗布処置（4歯以上）':'う蝕薬物塗布処置（3歯まで）',nT>=4?P(56,84):P(46,69))}
+    if(ids.has('sealant')){const gi2=/グラスアイオノマー|(?<![A-Za-z])GI(?![A-Za-z])/i.test(raw),au=/自動練和/.test(raw);
+      for(let i=0;i<nT;i++)add(gi,`初期う蝕早期充填処置（${gi2?'グラスアイオノマー系'+(au?'・自動練和型':'・標準型'):'複合レジン系'}・材料料込み）`,gi2?(au?P(142,209):P(141,208)):P(146,213))}
+    if(ids.has('shisei')&&!once.shisei){once.shisei=1;add(gi,'機械的歯面清掃処置',P(72,108));note('機械的歯面清掃処置는 2월에 1회까지입니다.')}
+    if(ids.has('fl')&&!once.fl){once.fl=1;
+      if(age!=null&&age<16)add(gi,'フッ化物歯面塗布処置（う蝕多発傾向者）',P(110,165));
+      else if(/根面/.test(raw)&&(age==null||age>=65))add(gi,'フッ化物歯面塗布処置（初期の根面う蝕）',P(80,120),age==null);
+      else if(/エナメル|初期/.test(raw))add(gi,'フッ化物歯面塗布処置（エナメル質初期う蝕）',P(100,150));
+      else note('フッ化物歯面塗布는 16세 미만 う蝕多発傾向者·65세 이상 초기 根面う蝕·エナメル質初期う蝕일 때만 보험 청구됩니다. 해당하면 메모에 적어 주세요.')}
+    if(ids.has('kotei')){const hard=/困難/.test(raw);add(gi,`暫間固定（${hard?'困難':'簡単'}なもの）`,hard?P(500,750):P(200,300),!/簡単|困難/.test(raw))}
+    if(ids.has('fop'))for(let i=0;i<nT;i++)add(gi,'歯肉剥離掻爬手術',P(630,945));
+    if(ids.has('enap'))for(let i=0;i<nT;i++)add(gi,'新付着手術',P(160,240));
+    if(ids.has('pcur'))for(let i=0;i<nT;i++)add(gi,'歯周ポケット掻爬術',P(80,120));
+    if(ids.has('gect'))for(let i=0;i<nT;i++)add(gi,'歯肉切除手術',P(320,480));
+    if(ids.has('sokotsu'))add(gi,'歯槽骨整形手術',P(110,165));
+    if(ids.has('apico')){const ct=/CT|顕微鏡/.test(raw);for(let i=0;i<nT;i++)add(gi,`歯根端切除手術（${ct?'歯科CT・手術用顕微鏡使用':'上記以外'}）`,ct?P(2000,3000):P(1350,2025))}
+    if(ids.has('shotai'))add(gi,'頰、口唇、舌小帯形成術',P(630,945));
     if(ids.has('konkaku'))note('根管拡大은 抜髄·感根処 점수에 포함되어 따로 계산하지 않습니다.');
     if(ids.has('sekkai'))add(gi,/智歯周囲|歯肉弁/.test(raw)||g.diags.some(d=>d.id==='Perico')?'口腔内消炎手術（智歯周囲炎の歯肉弁切除等）':/骨膜下|口蓋/.test(raw)?'口腔内消炎手術（骨膜下膿瘍等）':'口腔内消炎手術（歯肉膿瘍等）',/智歯周囲|歯肉弁/.test(raw)||g.diags.some(d=>d.id==='Perico')?P(120,156):/骨膜下|口蓋/.test(raw)?P(230,345):P(180,234),true);
     if(ids.has('jokyo')){const k=/著しく/.test(raw)?2:/困難/.test(raw)?1:0;for(let i=0;i<nT;i++)add(gi,`除去（${['簡単','困難','著しく困難'][k]}）`,P([20,48,80],[30,72,120])[k],k===0)}
     if(ids.has('denma'))add(gi,'伝達麻酔',P(42,63));
-    const incl=['kanbatsu','kankon','batsu','nanbatsu','sekkai','srp','sc','keisei','cr','chikuzo'].some(x=>ids.has(x));
+    const incl=['kanbatsu','kankon','batsu','nanbatsu','sekkai','srp','sc','keisei','cr','chikuzo','sokuha','ibutsu','onzon','pcapD','pulpot','sealant','kotei','fop','enap','pcur','gect','sokotsu','apico','shotai'].some(x=>ids.has(x));
     if(ids.has('shinma')){if(incl)note('浸潤麻酔는 같은 날 手術·120点 이상 処置·形成에 포함되어 따로 계산하지 않았습니다.');else add(gi,'浸潤麻酔',P(30,45))}
     if(ids.has('sc')){const k=sextants(g),again=prevHas('sc');add(gi,`スケーリング（${k}/3顎${again?'・2回目以降':''}）`,again?P(36,54)+P(19,29)*(k-1):P(72,108)+P(38,57)*(k-1),!g.teeth.length&&!g.region)}
-    if(ids.has('kensa')){const pr=/精密/.test(raw);add(gi,pr?'歯周精密検査（20歯以上）':'歯周基本検査（20歯以上）',pr?400:200,true);note('歯周病検査는 잔존치 수(1~9 / 10~19 / 20歯以上)에 따라 다릅니다. 20歯以上으로 가정했습니다.')}
+    if(ids.has('kensa')){const pr=/精密/.test(raw),b=toothBand(allRaw),lab=['1〜9歯','10〜19歯','20歯以上'][b<0?2:b];
+      if(/混合歯列/.test(raw))add(gi,'混合歯列期歯周病検査',80);
+      else{add(gi,`${pr?'歯周精密検査':'歯周基本検査'}（${lab}）`,(pr?[100,220,400]:[50,110,200])[b<0?2:b],b<0);if(b<0)note('歯周病検査는 잔존치 수에 따라 다릅니다. 20歯以上으로 가정했습니다. 메모에 "現在歯18"처럼 적으면 바뀝니다.')}}
     if(ids.has('pano'))add(gi,'パノラマ断層撮影（デジタル）',402);
     if(ids.has('dental')){const m=raw.match(/(\d+)\s?枚/);const n=m?+m[1]:1;add(gi,`歯科X線 単純撮影（デジタル）${n}枚`,58*n,!m)}
-    if(ids.has('kocho')&&!once.kocho){once.kocho=1;add(gi,'咬合調整（1〜9歯）',P(40,60))}
+    if(ids.has('kocho')&&!once.kocho){once.kocho=1;const ten=/10歯以上|全顎/.test(raw)||g.region==='全顎'||/全顎/.test(g.palmer||'')||nT>=10;add(gi,ten?'咬合調整（10歯以上）':'咬合調整（1〜9歯）',ten?P(60,90):P(40,60))}
     if(ids.has('hysT')&&!once.hys){once.hys=1;add(gi,nT>=4?'知覚過敏処置（4歯以上）':'知覚過敏処置（3歯まで）',nT>=4?P(56,84):P(46,69))}
     if(ids.has('pT')&&!once.pt){once.pt=1;add(gi,'歯周病処置',P(14,21))}
     if((ids.has('senjo')||ids.has('basshi'))&&!once.post){once.post=1;add(gi,'口腔内外科後処置',P(22,33))}
     if(ids.has('hogo'))note('縫合은 手術 점수에 포함됩니다.');
     if(ids.has('tbi'))note('TBI는 歯科衛生士가 15분 이상 지도하면 歯科衛生実地指導料1(80)로 청구합니다. 메모에 "実地"라고 적으면 넣습니다.');
   });
-  if(/(?<![A-Za-z])SPT/.test(allRaw)){add(-1,'歯周病継続支援治療 SPT（20歯以上）',P(350,525),true)}
-  if(/歯管|歯科疾患管理/.test(allRaw))add(-1,'歯科疾患管理料',90);
+  if(/(?<![A-Za-z])SPT/.test(allRaw)){const b=toothBand(allRaw),k=b<0?2:b;add(-1,`歯周病継続支援治療 SPT（${['1〜9歯','10〜19歯','20歯以上'][k]}）`,P([170,200,350][k],[255,300,525][k]),b<0)}
+  if(/新製有床義歯管理|義管/.test(allRaw))add(-1,'新製有床義歯管理料',140);
+  if(/(?<!義)歯管|歯科疾患管理/.test(allRaw))add(-1,'歯科疾患管理料',90);
   if(/実地/.test(allRaw))add(-1,'歯科衛生実地指導料1',80);
   if(v.parsed.rx.length){const u3=age!=null&&age<3;if(cfg.rxOut)add('rx','処方箋料（6種以下）'+(u3?'＋3歳未満':''),60+(u3?3:0));else{add('rx','処方料（6種以下）'+(u3?'＋3歳未満':''),42+(u3?3:0));add('rx','調剤料（内服・頓服）',11);note('院内処方의 薬剤料는 약가에 따라 따로 계산합니다.')}}
   const total=items.reduce((s,x)=>s+x.pt,0);
@@ -1607,7 +1666,7 @@ function aiPrompt(memo,p,kinds,rec,know){
 - 傷病名は略称のみ: C1 C2 C3 C4 Pul Per P G Perico Hys WSD MT 脱離 破折 顎関節症 口内炎 インプラント周囲炎 歯周膿瘍 歯肉膿瘍 根分岐部病変 歯肉退縮 咬合性外傷 歯の亀裂 顎関節脱臼 脱臼 咬耗症 酸蝕症 エナメル質形成不全 埋伏歯 ドライソケット 蜂窩織炎 顎骨骨髄炎 顎骨壊死 歯性上顎洞炎 ヘルペス性口内炎 口腔カンジダ症 義歯不適合 褥瘡性潰瘍 粘液嚢胞 歯根嚢胞 唾石症 口腔乾燥症 白板症 口腔扁平苔癬 口角炎 口腔癌疑い 三叉神経痛 舌痛症 不正咬合
 - 症状の表現はどの言語・口語でもよい（例: 시리다=冷水痛/知覚過敏様、욱신거리다=拍動痛、씹을 때 아프다=咬合痛、붓다=腫脹、피가 나다=出血、흔들리다=動揺、입이 안 벌어진다=開口障害、턱에서 소리=関節雑音、입이 마르다=口腔乾燥、혀가 따갑다=舌の灼熱感、입 냄새=口臭）。歯科・口腔に関するあらゆる症状を所見として短い日本語に直して書く。
 - 診断名を考えるときの目安（suggest 用）: 冷水痛のみで一過性→Hys/C2、自発痛・夜間痛・温熱痛→Pul、打診痛・咬合痛・根尖部圧痛・瘻孔→Per、歯肉腫脹＋深いポケット→歯周膿瘍/P、智歯部の腫脹・開口障害→Perico、抜歯後数日の強い痛み→ドライソケット、外傷後の動揺・変位→脱臼/破折、咬合時の瞬間的な痛み→歯の亀裂、白い拭える苔→口腔カンジダ症、2週間以上治らない潰瘍・硬結→口腔癌疑い（専門医紹介）、顔面の電撃痛→三叉神経痛、開口時痛・雑音→顎関節症。リストにない病態は最も近い略称を選び、notes に正式な病名案を書く。
-- 処置は略称のみ: 浸麻 伝麻 麻抜 感根処 EMR 根拡 根貼 RCF CR In FMC CAD/CAM冠 Br 除去 築造 形成 印象 BT 咬調 TEK set 抜歯 難抜 縫合 抜糸 切開 洗浄 歯周基本検査 SC SRP TBI パノラマX-P デンタルX-P Hys処 P処
+- 処置は略称のみ: 直PCap 間PCap 断髄 シーラント 歯清 F局 暫間固定 口腔内装置 FOp PCur GEct 歯根端切除 抜歯窩再掻爬 根管内異物除去 浸麻 伝麻 麻抜 感根処 EMR 根拡 根貼 RCF CR In FMC CAD/CAM冠 Br 除去 築造 形成 印象 BT 咬調 TEK set 抜歯 難抜 縫合 抜糸 切開 洗浄 歯周基本検査 SC SRP TBI パノラマX-P デンタルX-P Hys処 P処
 - 所見（症状・検査結果）は短い日本語で「、」区切り。例: 冷水痛（＋）、打診痛（−）
 - 次回の予定は同じ行の最後に「次回 」に続けて書く。
 - 処方は部位の行とは別に、1行に1薬: 薬名 規格 1回量 用法 日数（頓用なら「頓用 N回分」）。例: ロキソニン60mg 1回1錠 頓用 5回分
