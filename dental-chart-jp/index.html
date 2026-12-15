@@ -277,6 +277,10 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
 .pl-oh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:14.5px;margin-bottom:6px}.pl-oh .dim{font-size:13px}
 .pl-n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--surface);font-size:12px;font-weight:700}
 .pl-why{font-size:13.5px;color:var(--muted);margin-top:6px}.pl-w{font-size:13.5px;color:var(--stamp);margin-top:4px}.pl-k{font-size:13px;color:var(--accent);margin-top:4px}
+.rxsug{margin:0 0 12px;border:1px solid var(--ok);border-radius:var(--r);padding:10px 12px;background:var(--surface)}.rxsug h4{margin:0 0 4px;font-size:14.5px;color:var(--ok)}
+.rs-set{border-top:1px solid var(--line);padding:8px 0 4px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.rs-h{display:flex;gap:8px;align-items:baseline;font-size:14px}.rs-h .dim{font-size:12.5px}
+.rs-l{font-family:var(--f-jp);font-size:15px;background:var(--ok-soft);color:var(--ok);border-radius:4px;padding:2px 8px}.rs-w{font-size:13px;color:var(--muted)}
 .ai-sug{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}.ai-sug h4{margin:0 0 6px;font-size:14px}.ai-sug .sg{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)}.ai-sug .sg div{flex:1;font-size:14px}.ai-sug .sg b{margin-right:6px}
 </style>
 
@@ -317,6 +321,7 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
       <div class="hxcard" id="hxcard"></div>
       <div class="safety" id="safety" hidden></div>
       <div class="plan" id="plan" hidden></div>
+      <div class="rxsug" id="rxsug" hidden></div>
       <div class="rec" id="mic">
         <button class="btn rec-btn" data-act="mic" id="btn-mic" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span id="mic-label">녹음 시작</span></button>
         <select id="mic-lang" aria-label="녹음 언어"><option value="ko">한국어</option><option value="ja">日本語</option></select>
@@ -804,11 +809,11 @@ function safety(parsed,p,memo){
   else if(has('cam')&&CAM_WARN.test(H.meds+memo))add('warn','클래리스로마이신 — CYP3A4 상호작용 많음(스타틴 · 칼슘길항제 · DOAC · 와파린 등). 복용약 확인');
   // duplicates
   if(keys.filter(k=>NSAIDS.includes(k)).length>1)add('warn','NSAIDs 2종 이상 동시 처방 — 중복');
-  if(parsed.rx.filter(r=>r.anti).length>1)add('warn','항생제 2종 이상 동시 처방 — 의도한 것인지 확인');
+  if(parsed.rx.filter(r=>r.anti&&!(r.prn&&r.times===1)).length>1)add('warn','항생제 2종 이상 동시 처방 — 의도한 것인지 확인');
   // doses
   parsed.rx.forEach(r=>{const L=LIM[r.key];if(!L||r.mg==null||r.per==null)return;
     const one=r.mg*r.per;const nm=r.gen.replace(/(錠|カプセル)$/,'');
-    if(one>L[0]&&!(r.key==='amox'&&r.prn&&one<=2000&&f.has('ie')))add('stop',`Rp${r.n} ${nm} 1회 ${one}mg — 성인 1회 상한(${L[0]}mg) 초과`);
+    if(one>L[0]&&!(r.prn&&r.times===1&&f.has('ie')&&one<=({amox:2000,cam:400,azm:500}[r.key]||0)))add('stop',`Rp${r.n} ${nm} 1회 ${one}mg — 성인 1회 상한(${L[0]}mg) 초과`);
     if(r.fN&&one*r.fN>L[1])add('stop',`Rp${r.n} ${nm} 1일 ${one*r.fN}mg — 1일 상한(${L[1]}mg) 초과`);
     if(r.key==='azm'&&(r.days||0)>3)add('warn',`Rp${r.n} 아지스로마이신 ${r.days}일분 — 보통 3일간 투여`);
     if(r.anti&&(r.days||0)>7)add('warn',`Rp${r.n} 항생제 ${r.days}일분 — 치과 통상(3~5일)보다 김. 의도 확인`);
@@ -816,6 +821,80 @@ function safety(parsed,p,memo){
   return out.sort((a,b)=>(a.lv==='stop'?0:1)-(b.lv==='stop'?0:1));
 }
 function hxSummary(p){const H=hxOf(p);const L=[...H.f].map(k=>HXL[k]).filter(Boolean);if(H.allergy.trim())L.unshift('알레르기: '+H.allergy.trim());if(H.meds.trim())L.push('복용약: '+H.meds.trim());return L}
+
+
+/* ---------- prescription set suggestions with dose auto-fill ---------- */
+const RXD={ // brand, strength(mg), unit, default dose per time, prn count / regular freq & days
+ loxo:{b:'ロキソニン',mg:60,u:'錠',per:1,prn:5,freq:'1日3回 毎食後',days:3},
+ apap:{b:'カロナール',mg:500,u:'錠',per:1,prn:5,freq:'1日3回 毎食後',days:3},
+ ibu:{b:'ブルフェン',mg:200,u:'錠',per:1,prn:5,freq:'1日3回 毎食後',days:3},
+ dclf:{b:'ボルタレン',mg:25,u:'錠',per:1,prn:5,freq:'1日3回 毎食後',days:3},
+ amox:{b:'サワシリン',mg:250,u:'カプセル',per:1,freq:'1日3回 毎食後',days:3},
+ cfpn:{b:'フロモックス',mg:100,u:'錠',per:1,freq:'1日3回 毎食後',days:3},
+ cdtr:{b:'メイアクト',mg:100,u:'錠',per:1,freq:'1日3回 毎食後',days:3},
+ cam:{b:'クラリス',mg:200,u:'錠',per:1,freq:'1日2回 朝夕食後',days:3},
+ azm:{b:'ジスロマック',mg:250,u:'錠',per:2,freq:'1日1回',days:3},
+ reba:{b:'ムコスタ',mg:100,u:'錠',per:1,freq:'1日3回 毎食後',days:3},
+};
+const rxLine=(k,o={})=>{const d=RXD[k];const mg=o.mg||d.mg,per=o.per??d.per;
+  return `${d.b}${mg}mg 1回${per}${d.u} `+(o.prn?`${o.when||'頓用'} ${o.prn}回分`:`${o.freq||d.freq} ${o.days||d.days}日分`)};
+function rxSuggest(parsed,p,memo){
+  const H=hxOf(p,memo);const f=H.f;const kg=parseFloat((p.hx||{}).kg)||0;
+  const tx=new Set(parsed.groups.flatMap(g=>g.txs.map(t=>t.id)));const dx=new Set(parsed.groups.flatMap(g=>g.diags.filter(d=>!d.inherited||g.txs.length).map(d=>d.id)));
+  const hasCat=c=>parsed.rx.some(r=>r.cat===c);const out=[];
+  // analgesic choice
+  const avoidNs=[['nsaid','NSAIDs 과민'],['preg','임신'],['ulcer','소화성 궤양'],['anticoag','항응고제'],['child','소아'],['renal','신기능 저하']].filter(([k])=>f.has(k));
+  const pain=['nanbatsu','sekkai'].some(x=>tx.has(x))?5:['batsu','kanbatsu','kankon','srp','hogo'].some(x=>tx.has(x))||['Pul','Per','Perico','PAbs','GAbs','Dry','Cell','Lux'].some(x=>dx.has(x))?(tx.has('batsu')?5:3):0;
+  const infect=['nanbatsu','sekkai'].some(x=>tx.has(x))||['Perico','PAbs','Cell','Sinus','OM','PIm'].some(x=>dx.has(x));
+  const bleed=['batsu','nanbatsu','sekkai','srp','hogo'].some(x=>tx.has(x));
+  const why=[];const notes=[];
+  if(pain&&!hasCat('痛み止め')){
+    const L=[];
+    if(f.has('child')){
+      if(kg){const per=Math.max(.5,Math.round(kg*10/200*2)/2);L.push(`カロナール200mg 1回${per}錠 頓用 ${pain}回分`);why.push(`소아 ${kg}kg → 아세트아미노펜 약 10mg/kg (1회 ${per*200}mg)`)}
+      else notes.push('소아 — 환자 주의사항에 체중(kg)을 넣으면 진통제 용량을 계산합니다');
+    }else if(avoidNs.length){
+      const mg=f.has('nsaid')?300:500;L.push(`カロナール${mg}mg 1回1錠 頓用 ${pain}回分`);
+      why.push(`NSAIDs 피함: ${avoidNs.map(x=>x[1]).join(', ')} → 아세트아미노펜${mg===300?' 300mg (아스피린 천식은 1회 300mg 이하)':''}`);
+      if(f.has('liver'))notes.push('간기능 저하 — 아세트아미노펜 1일 총량 줄이기');
+    }else{L.push(rxLine('loxo',{prn:pain}));why.push('통상 진통: 록소프로펜 60mg 頓用')}
+    if(L.length)out.push({id:'pain',title:'진통제',lines:L,why:why.splice(0)});
+  }
+  if(infect&&!hasCat('抗菌薬')){
+    const L=[];
+    if(f.has('child'))notes.push('소아 항생제 — 체중 기준 세립(예: 아모키실린 20~40mg/kg/일 분3)으로 직접 계산하세요');
+    else{
+      let k='amox',w='통상: 아모키실린 250mg 1일 3회 3일분';
+      if(f.has('pcn')){const camBad=CAM_STOP.test(H.meds+memo)||CAM_WARN.test(H.meds+memo)||f.has('preg');k=camBad?'azm':'cam';w=`페니실린 알레르기 → ${k==='cam'?'클래리스로마이신':'아지스로마이신 (클래리스로마이신 상호작용 · 임신 회피)'}`}
+      L.push(rxLine(k));
+      if(f.has('renal'))notes.push('신기능 저하 — 항생제 투여 간격 조절 여부 확인');
+      if(f.has('preg')&&f.has('pcn'))notes.push('임신 + 페니실린 알레르기 — 산과와 상의 권장');
+      out.push({id:'inf',title:'항생제',lines:L,why:[w]});
+    }
+  }
+  if(f.has('ie')&&bleed&&!f.has('child')&&!parsed.rx.some(r=>r.anti&&r.prn&&r.times===1)){
+    const L=[f.has('pcn')?'クラリス200mg 1回2錠 処置1時間前 頓用 1回分':'サワシリン250mg 1回8カプセル 処置1時間前 頓用 1回分'];
+    out.push({id:'ie',title:'심내막염 예방 (처치 1시간 전)',lines:L,why:[f.has('pcn')?'페니실린 알레르기 → 클래리스로마이신 400mg':'아모키실린 2g 1회']});
+  }
+  // gastric protection for regular NSAIDs (existing or suggested)
+  const regNs=parsed.rx.some(r=>NSAIDS.includes(r.key)&&!r.prn);
+  if(regNs&&!parsed.rx.some(r=>r.key==='reba'))out.push({id:'gi',title:'위장 보호',lines:[rxLine('reba',{days:Math.max(...parsed.rx.filter(r=>NSAIDS.includes(r.key)&&!r.prn).map(r=>r.days||3))})],why:['NSAIDs 정기 복용 → 레바미피드 병용']});
+  // fill incomplete prescriptions
+  const fills=parsed.rx.filter(r=>r.missing.length&&RXD[r.key]).map(r=>{const d=RXD[r.key];
+    const prn=r.prn||(r.fN==null&&d.prn&&!r.days);
+    const o={mg:r.mg||d.mg,per:r.per||d.per};
+    if(prn){o.prn=r.times||d.prn}else{o.freq={3:'1日3回 毎食後',2:'1日2回 朝夕食後',1:'1日1回'}[r.fN]||d.freq;o.days=r.days||d.days}
+    return{n:r.n,orig:r.orig,line:rxLine(r.key,o),miss:r.missing}});
+  return{sets:out,fills,notes};
+}
+function renderRxSug(parsed,p){
+  const memo=previewMemo!=null?previewMemo:$('memo').value;const R=rxSuggest(parsed,p,memo);const box=$('rxsug');
+  const any=R.sets.length||R.fills.length||R.notes.length;box.hidden=!any;if(!any){box.innerHTML='';return}
+  box.innerHTML=`<h4>💊 처방 추천 <span class="dim" style="font-weight:400">· 환자 주의사항 반영, 성인 통상량 기준</span></h4>`+
+   R.fills.map(x=>`<div class="rs-set"><div class="rs-h"><b>Rp${x.n} 빈 칸 채우기</b><span class="dim">${esc(x.miss.join(' · '))}</span></div><div class="rs-l">${esc(x.line)}</div><button class="btn small" data-act="rx-fill" data-orig="${esc(x.orig)}" data-line="${esc(x.line)}">이렇게 채우기</button></div>`).join('')+
+   R.sets.map(x=>`<div class="rs-set"><div class="rs-h"><b>${esc(x.title)}</b></div>${x.lines.map(l=>`<div class="rs-l">${esc(l)}</div>`).join('')}${x.why.map(w=>`<div class="rs-w">${esc(w)}</div>`).join('')}<button class="btn small" data-act="rx-add" data-lines="${esc(x.lines.join('\n'))}">메모에 넣기</button></div>`).join('')+
+   R.notes.map(n=>`<div class="pl-w">⚠ ${esc(n)}</div>`).join('');
+}
 
 /* ---------- state ---------- */
 const LS='dentalChartJP.v1';
@@ -1158,7 +1237,7 @@ function renderLive(){
   const sf=safety(parsed,p,previewMemo!=null?previewMemo:$('memo').value);lastSafety=sf;
   $('safety').hidden=!sf.length;$('safety').innerHTML=sf.length?`<h4>⚠ 안전 체크 <span class="dim" style="font-weight:400">· 환자 주의사항 기준</span></h4><ul>${sf.map(x=>`<li class="${x.lv}"><b>${x.lv==='stop'?'금기 · 중지':'주의'}</b> ${esc(x.t)}</li>`).join('')}</ul>`:'';
   $('warns').innerHTML=w.length?w.map(x=>`<li>${esc(x)}</li>`).join(''):(parsed.groups.length||parsed.rx.length?'<li class="ok">빠진 항목이 없습니다.</li>':'<li class="ok">메모를 입력하면 여기에 확인할 점이 표시됩니다.</li>');
-  renderPlan(parsed,p);renderOut(parsed,p);hydrate($('out'));
+  renderPlan(parsed,p);renderRxSug(parsed,p);renderOut(parsed,p);hydrate($('out'));
   return parsed;
 }
 
@@ -1168,11 +1247,12 @@ function renderHx(){
   $('hxcard').innerHTML=`<div class="hx-h"><b>환자 주의사항</b>${L.length?L.map(x=>`<span class="hxchip">${esc(x)}</span>`).join(''):'<span class="dim">알레르기 · 병력 · 복용약 없음 (미확인이면 입력하세요)</span>'}<button class="btn small" data-act="hx-edit">${hxOpen?'닫기':'편집'}</button></div>`+
    (hxOpen?`<div class="hx-ed"><div class="hx-grid">${HX.map(([k,l])=>`<label><input type="checkbox" data-hx="${k}" ${(h.flags||[]).includes(k)?'checked':''}> ${esc(l)}</label>`).join('')}</div>
     <label class="hx-in">알레르기 (기타) <input id="hx-allergy" value="${esc(h.allergy||'')}" placeholder="예: ペニシリン（発疹）, 라텍스"></label>
+    <label class="hx-in">체중 (kg, 소아 용량 계산용) <input id="hx-kg" inputmode="decimal" value="${esc(h.kg||'')}" placeholder="예: 20" style="max-width:8em"></label>
     <label class="hx-in">복용약 <input id="hx-meds" value="${esc(h.meds||'')}" placeholder="예: ワーファリン, プラリア, リピトール"></label>
     <p class="dim" style="margin:0;font-size:13px">복용약 이름(일본어 상품명 · 일반명)을 적으면 항응고제 · 골흡수억제제 등은 자동으로 표시됩니다.</p></div>`:'');
 }
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.hx;if(!k)return;const p=cur();p.hx=p.hx||{};const s=new Set(p.hx.flags||[]);e.target.checked?s.add(k):s.delete(k);p.hx.flags=[...s];persist();renderHx();renderLive()});
-document.addEventListener('input',e=>{if(e.target.id!=='hx-allergy'&&e.target.id!=='hx-meds')return;const p=cur();p.hx=p.hx||{};p.hx[e.target.id==='hx-meds'?'meds':'allergy']=e.target.value;persist();clearTimeout(window.__hxT);window.__hxT=setTimeout(()=>{renderLive();const sm=$('hxcard').querySelector('.hx-h');if(sm){const L=hxSummary(p);sm.innerHTML=`<b>환자 주의사항</b>${L.map(x=>`<span class="hxchip">${esc(x)}</span>`).join('')}<button class="btn small" data-act="hx-edit">닫기</button>`}},400)});
+document.addEventListener('input',e=>{if(!['hx-allergy','hx-meds','hx-kg'].includes(e.target.id))return;const p=cur();p.hx=p.hx||{};p.hx[{'hx-meds':'meds','hx-allergy':'allergy','hx-kg':'kg'}[e.target.id]]=e.target.value;persist();clearTimeout(window.__hxT);window.__hxT=setTimeout(()=>{renderLive();const sm=$('hxcard').querySelector('.hx-h');if(sm){const L=hxSummary(p);sm.innerHTML=`<b>환자 주의사항</b>${L.map(x=>`<span class="hxchip">${esc(x)}</span>`).join('')}<button class="btn small" data-act="hx-edit">닫기</button>`}},400)});
 
 function planNextInsert(gi,nx){
   const p=cur();const memo=$('memo').value;const parsed=parse(memo,p);const g=parsed.groups[gi];if(!g)return;
@@ -1213,6 +1293,10 @@ document.addEventListener('click',e=>{
   else if(act==='hx-edit'){hxOpen=!hxOpen;renderHx()}
   else if(act==='plan-pick'){p.planPick=p.planPick||{};const k=b.dataset.k;p.planPick[k]=p.planPick[k]===b.dataset.o?undefined:b.dataset.o;if(!p.planPick[k])delete p.planPick[k];persist();renderLive()}
   else if(act==='plan-next'){planNextInsert(+b.dataset.gi,b.dataset.nx)}
+  else if(act==='rx-add'){const m=$('memo').value.replace(/\s+$/,'');$('memo').value=(m?m+'\n':'')+b.dataset.lines;p.draft=$('memo').value;persist();renderLive();toast('처방을 메모에 넣었습니다. 확인 후 저장하세요')}
+  else if(act==='rx-fill'){const m=$('memo').value;const o=b.dataset.orig;const i=m.indexOf(o);if(i<0){toast('메모에서 해당 약을 찾지 못했습니다');return}
+    let e=m.indexOf('\n',i);if(e<0)e=m.length;const seg=m.slice(i,e);const st=seg.search(/[。；;]|次回/);if(st>0)e=i+st;
+    $('memo').value=m.slice(0,i)+b.dataset.line+m.slice(e);p.draft=$('memo').value;persist();renderLive();toast('용량을 채웠습니다. 확인 후 저장하세요')}
   else if(act==='save'){
     if(lastSafety.some(x=>x.lv==='stop')&&pendingConfirm!=='save'){pendingConfirm='save';toast('금기 경고가 있습니다. 확인했으면 한 번 더 저장을 누르세요');return}
     pendingConfirm=null;
