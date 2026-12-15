@@ -258,6 +258,16 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
 .lec-raw p{white-space:pre-wrap;font-size:14px;color:var(--muted);line-height:1.7;margin:8px 0 0}
 .auto-ai{display:inline-flex;align-items:center;gap:6px;cursor:pointer}.auto-ai input{width:18px;height:18px}
 .ai-tips .tip{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.55}.ai-tips .tip:last-child{border-bottom:0}.ai-tips .tsrc{display:block;font-size:12px;margin-top:2px}
+.hxcard{margin:0 0 12px;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--surface)}
+.hx-h{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:14px}.hx-h b{margin-right:4px}.hx-h .btn{margin-left:auto}
+.hxchip{font-size:13.5px;padding:2px 9px;border-radius:99px;background:var(--stamp-soft);color:var(--stamp);font-weight:600}
+.hx-ed{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.hx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 12px;font-size:14px}.hx-grid label{display:flex;gap:6px;align-items:center;cursor:pointer}.hx-grid input{width:17px;height:17px}
+.hx-in{display:flex;flex-direction:column;gap:3px;font-size:13.5px;color:var(--muted)}.hx-in input{border:1px solid var(--rule);border-radius:var(--r);padding:6px 8px;font-family:var(--f-jp);font-size:15px;background:var(--surface);color:var(--ink)}
+.safety{margin:0 0 12px;border:1.5px solid var(--stamp);border-radius:var(--r);padding:10px 12px;background:var(--surface)}.safety h4{margin:0 0 6px;font-size:14.5px;color:var(--stamp)}
+.safety ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}.safety li{font-size:14px;padding:6px 10px;border-radius:var(--r);background:var(--warn-soft);color:var(--warn);line-height:1.55}
+.safety li.stop{background:var(--stamp-soft);color:var(--stamp)}.safety li b{margin-right:6px}
+.warns li.stop{background:var(--stamp-soft);color:var(--stamp);font-weight:600}
 .ai-sug{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}.ai-sug h4{margin:0 0 6px;font-size:14px}.ai-sug .sg{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)}.ai-sug .sg div{flex:1;font-size:14px}.ai-sug .sg b{margin-right:6px}
 </style>
 
@@ -295,6 +305,8 @@ table.sheet{width:100%;border-collapse:collapse;font-family:var(--f-jp);font-siz
         <div class="who" id="who"></div>
         <label for="vdate">진료일 <input type="date" id="vdate"></label>
       </div>
+      <div class="hxcard" id="hxcard"></div>
+      <div class="safety" id="safety" hidden></div>
       <div class="rec" id="mic">
         <button class="btn rec-btn" data-act="mic" id="btn-mic" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span id="mic-label">녹음 시작</span></button>
         <select id="mic-lang" aria-label="녹음 언어"><option value="ko">한국어</option><option value="ja">日本語</option></select>
@@ -513,16 +525,16 @@ const DIAG=[
 const DIAGMAP=Object.fromEntries(DIAG.map(d=>[d.id,d]));
 
 const RX=[
- {re:/ロキソニン|ロキソプロフェン(?:Na)?|loxonin|loxoprofen|록소닌|록소프로펜/gi,gen:'ロキソプロフェンNa錠',form:'錠',cat:'痛み止め'},
- {re:/カロナール|アセトアミノフェン|acetaminophen|tylenol|타이레놀|아세트아미노펜/gi,gen:'アセトアミノフェン錠',form:'錠',cat:'痛み止め'},
- {re:/ブルフェン|イブプロフェン|ibuprofen|이부프로펜/gi,gen:'イブプロフェン錠',form:'錠',cat:'痛み止め'},
- {re:/ボルタレン|ジクロフェナク(?:Na)?|diclofenac|voltaren/gi,gen:'ジクロフェナクNa錠',form:'錠',cat:'痛み止め'},
- {re:/サワシリン|パセトシン|アモキシシリン|amoxicillin|아목시실린/gi,gen:'アモキシシリンカプセル',form:'カプセル',cat:'抗菌薬',anti:true},
- {re:/フロモックス|セフカペン(?:ピボキシル)?|cefcapene/gi,gen:'セフカペンピボキシル塩酸塩錠',form:'錠',cat:'抗菌薬',anti:true},
- {re:/メイアクト|セフジトレン(?:ピボキシル)?|cefditoren/gi,gen:'セフジトレンピボキシル錠',form:'錠',cat:'抗菌薬',anti:true},
- {re:/クラリス(?:ロマイシン)?|clarithromycin|클래리스로마이신/gi,gen:'クラリスロマイシン錠',form:'錠',cat:'抗菌薬',anti:true},
- {re:/ジスロマック|アジスロマイシン|azithromycin|아지스로마이신/gi,gen:'アジスロマイシン錠',form:'錠',cat:'抗菌薬',anti:true},
- {re:/ムコスタ|レバミピド|rebamipide|레바미피드/gi,gen:'レバミピド錠',form:'錠',cat:'胃薬'},
+ {re:/ロキソニン|ロキソプロフェン(?:Na)?|loxonin|loxoprofen|록소닌|록소프로펜/gi,key:'loxo',gen:'ロキソプロフェンNa錠',form:'錠',cat:'痛み止め'},
+ {re:/カロナール|アセトアミノフェン|acetaminophen|tylenol|타이레놀|아세트아미노펜/gi,key:'apap',gen:'アセトアミノフェン錠',form:'錠',cat:'痛み止め'},
+ {re:/ブルフェン|イブプロフェン|ibuprofen|이부프로펜/gi,key:'ibu',gen:'イブプロフェン錠',form:'錠',cat:'痛み止め'},
+ {re:/ボルタレン|ジクロフェナク(?:Na)?|diclofenac|voltaren/gi,key:'dclf',gen:'ジクロフェナクNa錠',form:'錠',cat:'痛み止め'},
+ {re:/サワシリン|パセトシン|アモキシシリン|amoxicillin|아목시실린/gi,key:'amox',gen:'アモキシシリンカプセル',form:'カプセル',cat:'抗菌薬',anti:true},
+ {re:/フロモックス|セフカペン(?:ピボキシル)?|cefcapene/gi,key:'cfpn',gen:'セフカペンピボキシル塩酸塩錠',form:'錠',cat:'抗菌薬',anti:true},
+ {re:/メイアクト|セフジトレン(?:ピボキシル)?|cefditoren/gi,key:'cdtr',gen:'セフジトレンピボキシル錠',form:'錠',cat:'抗菌薬',anti:true},
+ {re:/クラリス(?:ロマイシン)?|clarithromycin|클래리스로마이신/gi,key:'cam',gen:'クラリスロマイシン錠',form:'錠',cat:'抗菌薬',anti:true},
+ {re:/ジスロマック|アジスロマイシン|azithromycin|아지스로마이신/gi,key:'azm',gen:'アジスロマイシン錠',form:'錠',cat:'抗菌薬',anti:true},
+ {re:/ムコスタ|レバミピド|rebamipide|레바미피드/gi,key:'reba',gen:'レバミピド錠',form:'錠',cat:'胃薬'},
 ];
 const FREQ=[
  [/頓用|頓服|疼痛時|痛い時|(?<![A-Za-z])prn(?![A-Za-z])|아플\s?때|필요\s?시/i,'疼痛時 頓用',true],
@@ -618,7 +630,9 @@ function parseRx(h,clause,warnings,n){
   if(prn){line+=times?` ${times[1]}回分`:' 回数?';if(!times)missing.push('횟수')}
   else{line+=days?` ${days[1]}日分`:' 日数?';if(!days)missing.push('일수')}
   if(missing.length)warnings.push(`Rp${n} ${d.gen}: ${missing.join(' · ')}을(를) 확인하세요`);
-  return{n,gen:d.gen,cat:d.cat,anti:!!d.anti,line:`Rp${n}) ${line}`,missing,orig:h.orig};
+  const fN={'疼痛時 頓用':0,'1日3回 毎食後':3,'1日2回 朝夕食後':2,'1日1回':1}[freq];
+  const mgV=st?(+st[1])*(/^g$/i.test(st[2])?1000:1):null;
+  return{n,key:d.key,gen:d.gen,cat:d.cat,anti:!!d.anti,line:`Rp${n}) ${line}`,missing,orig:h.orig,mg:mgV,per:per?+per[1]:null,fN:fN??null,prn,days:days?+days[1]:null,times:times?+times[1]:null};
 }
 
 function toothHistory(p,keys,region){
@@ -712,6 +726,86 @@ function parse(memo,p){
   }
   return{groups,rx,warnings};
 }
+
+/* ---------- prescription & procedure safety ---------- */
+const HX=[
+ ['pcn','페니실린 알레르기'],['cep','세펨 알레르기'],['nsaid','NSAIDs 과민 · 아스피린 천식'],['la','국소마취제 알레르기'],
+ ['preg','임신 중'],['child','소아 (15세 미만)'],['asthma','천식'],['ulcer','소화성 궤양'],['renal','신기능 저하'],['liver','간기능 저하'],
+ ['anticoag','항응고제 (와파린 · DOAC)'],['antiplt','항혈소판제'],['bma','골흡수억제제 (BP · 데노수맙)'],
+ ['htn','고혈압'],['cardiac','심질환 (협심증 · 부정맥 · 심부전)'],['ie','감염성 심내막염 고위험'],['dm','당뇨']];
+const HXL=Object.fromEntries(HX);
+const MED_DETECT=[
+ ['anticoag',/ワルファリン|ワーファリン|warfarin|와파린|와파린|リクシアナ|エドキサバン|edoxaban|イグザレルト|リバーロキサバン|rivaroxaban|エリキュース|アピキサバン|apixaban|プラザキサ|ダビガトラン|dabigatran|DOAC/i,'와파린'],
+ ['antiplt',/バイアスピリン|(?<!非)アスピリン(?!喘息)|aspirin(?!\s*asthma)|아스피린(?!\s*천식)|クロピドグレル|プラビックス|clopidogrel|클로피도그렐|プラスグレル|エフィエント|prasugrel|シロスタゾール|プレタール|cilostazol|チカグレロル|ブリリンタ/i],
+ ['bma',/ビスホスホネート|ボナロン|フォサマック|アレンドロン|ベネット|アクトネル|リセドロン|ボノテオ|リカルボン|ミノドロン|ゾメタ|ゾレドロン|リクラスト|プラリア|ランマーク|デノスマブ|denosumab|alendron|risedron|zoledron|비스포스포네이트|프롤리아|데노수맙|포사맥스/i],
+];
+const CAM_STOP=/スボレキサント|ベルソムラ|ピモジド|エルゴタミン|クリアミン|アドシルカ|チカグレロル|ブリリンタ|ロミタピド|イバブラジン|コララン|ルラシドン|ラツーダ|フィネレノン|ケレンディア/;
+const CAM_WARN=/スタチン|シンバスタチン|リポバス|アトルバスタチン|リピトール|ワルファリン|ワーファリン|リクシアナ|イグザレルト|エリキュース|プラザキサ|ジゴキシン|カルバマゼピン|テグレトール|テオフィリン|テオドール|ニフェジピン|アダラート|アムロジピン|ノルバスク|トリアゾラム|ハルシオン|ミダゾラム|シクロスポリン|タクロリムス|コルヒチン|statin|warfarin/i;
+const LIM={loxo:[60,180],apap:[1000,4000],ibu:[200,600],dclf:[50,100],amox:[500,2000],cfpn:[150,450],cdtr:[200,600],cam:[200,400],azm:[500,500],reba:[100,300]};
+const NSAIDS=['loxo','ibu','dclf'];
+function hxOf(p,extra){
+  const h=p.hx||{};const f=new Set(h.flags||[]);const txt=(h.meds||'')+' '+(h.allergy||'')+' '+(extra||'');
+  MED_DETECT.forEach(([k,re])=>{if(re.test(txt))f.add(k)});
+  if(/ペニシリン|penicillin|페니실린|アモキシシリン|サワシリン|amoxicillin/i.test(h.allergy||''))f.add('pcn');
+  if(/セフェム|cephem|세펨|セフ|cef/i.test(h.allergy||''))f.add('cep');
+  if(/NSAID|ロキソ|アスピリン|イブプロフェン|ボルタレン|aspirin|아스피린|소염진통/i.test(h.allergy||''))f.add('nsaid');
+  if(/リドカイン|キシロカイン|局所麻酔|국소\s?마취|lidocaine|メピバカイン|プロピトカイン/i.test(h.allergy||''))f.add('la');
+  return{f,meds:h.meds||'',allergy:h.allergy||''};
+}
+function safety(parsed,p,memo){
+  const H=hxOf(p,memo);const f=H.f;const out=[];const add=(lv,t)=>{if(!out.some(x=>x.t===t))out.push({lv,t})};
+  const keys=parsed.rx.map(r=>r.key);const has=k=>keys.includes(k);
+  const tx=new Set(parsed.groups.flatMap(g=>g.txs.map(t=>t.id)));
+  const bleed=['batsu','nanbatsu','sekkai','srp','hogo'].filter(x=>tx.has(x));
+  const ext=['batsu','nanbatsu'].some(x=>tx.has(x));
+  // allergies
+  if(f.has('pcn')&&has('amox'))add('stop','페니실린 알레르기 환자에게 아모키실린 — 금기. 마크롤라이드(클래리스로마이신 등) 등으로 변경 검토');
+  if(f.has('pcn')&&(has('cfpn')||has('cdtr')))add('warn','페니실린 알레르기 — 세펨계는 교차 과민 가능. 알레르기 종류(아나필락시스 여부) 확인');
+  if(f.has('cep')&&(has('cfpn')||has('cdtr')))add('stop','세펨 알레르기 환자에게 세펨계 항생제 — 금기');
+  if(f.has('nsaid')&&NSAIDS.some(has))add('stop','NSAIDs 과민 · 아스피린 천식 환자에게 NSAIDs — 금기. 아세트아미노펜 저용량(1회 300mg 이하) 등 검토');
+  if(f.has('nsaid')&&has('apap'))add('warn','아스피린 천식 — 아세트아미노펜도 첨부문서상 주의 항목. 1회 300mg 이하로 신중 투여');
+  if(f.has('la')&&['shinma','denma'].some(x=>tx.has(x)))add('stop','국소마취제 알레르기 기록 — 마취 전 원인 약제(리도카인 · 메피바카인 등)와 첨가물(방부제 · 혈관수축제) 확인');
+  // conditions
+  if(f.has('preg')&&NSAIDS.some(has))add('stop','임신 중 NSAIDs — 임신 후기 금기(디클로페낙은 임부 금기), 중기에도 양수과소 주의. 아세트아미노펜 우선');
+  if(f.has('preg')&&(has('cam')))add('warn','임신 중 클래리스로마이신 — 유익성 투여. 페니실린계 · 세펨계 우선 검토');
+  if(f.has('preg')&&['pano','dental'].some(x=>tx.has(x)))add('warn','임신 중 X선 — 필요성 설명, 방호 앞치마 사용');
+  if(f.has('child')&&(has('loxo')||has('dclf')))add('warn','소아에게 록소프로펜 · 디클로페낙 — 소아 안전성 미확립. 아세트아미노펜(10~15mg/kg) 우선');
+  if(f.has('child')&&parsed.rx.length)add('warn','소아 — 항생제 · 진통제 용량은 체중(kg) 기준으로 계산했는지 확인');
+  if(f.has('asthma')&&!f.has('nsaid')&&NSAIDS.some(has))add('warn','천식 환자에게 NSAIDs — 아스피린 천식 여부 확인 후 투여');
+  if(f.has('ulcer')&&NSAIDS.some(has))add('stop','소화성 궤양 환자에게 NSAIDs — 첨부문서상 금기. 아세트아미노펜 검토');
+  if(NSAIDS.some(has)&&!has('reba')&&!f.has('ulcer')&&parsed.rx.some(r=>NSAIDS.includes(r.key)&&!r.prn&&(r.days||0)>=3))add('warn','NSAIDs 정기 복용 — 위장 보호제(레바미피드 등) 병용 고려');
+  if(f.has('renal')&&NSAIDS.some(has))add('warn','신기능 저하 + NSAIDs — 중증이면 금기. 아세트아미노펜 검토');
+  if(f.has('renal')&&parsed.rx.some(r=>r.anti))add('warn','신기능 저하 — 항생제 용량 · 투여 간격 조절 필요 여부 확인');
+  if(f.has('liver')&&has('apap'))add('warn','간기능 저하 + 아세트아미노펜 — 중증 간장애는 금기. 1일 총량 줄이기');
+  if(f.has('liver')&&has('cam'))add('warn','간기능 저하 + 클래리스로마이신 — 주의');
+  // anticoagulants / antiplatelets
+  if(f.has('anticoag')&&bleed.length)add('warn','항응고제 복용 — 일본 가이드라인상 원칙적으로 중단하지 않고 국소 지혈(봉합 · 지혈제 · 서지셀 등). 와파린은 처치 전 INR 확인(3.0 이하)');
+  if(f.has('antiplt')&&bleed.length)add('warn','항혈소판제 복용 — 원칙적으로 중단하지 않고 국소 지혈로 대응');
+  if(f.has('anticoag')&&NSAIDS.some(has))add('warn','항응고제 + NSAIDs — 출혈 위험 증가. 아세트아미노펜 검토');
+  if(f.has('anticoag')&&parsed.rx.some(r=>r.anti)&&/ワルファリン|ワーファリン|warfarin|와파린/i.test(H.meds+memo))add('warn','와파린 + 항생제 — INR 상승 가능. 처방 후 출혈 징후 · INR 주의');
+  // antiresorptives
+  if(f.has('bma')&&(ext||tx.has('sekkai')))add('stop','골흡수억제제 투여 중 발치 · 관혈 처치 — MRONJ 위험. 약 종류 · 투여 기간 · 경로(경구/주사) 확인, 처방의와 상의, 감염 관리 철저');
+  // cardiovascular / IE / DM
+  if((f.has('htn')||f.has('cardiac'))&&['shinma','denma'].some(x=>tx.has(x)))add('warn','고혈압 · 심질환 — 아드레날린 함유 국소마취제는 양 최소화, 혈압 측정. 필요하면 펠리프레신 함유 제제 검토');
+  if(f.has('ie')&&(bleed.length||tx.has('sc')||tx.has('kanbatsu')||tx.has('kankon')))add('warn','감염성 심내막염 고위험 — 출혈을 동반하는 처치 전 예방 항생제 검토 (예: 아모키실린 2g 처치 1시간 전, 페니실린 알레르기면 대체약)');
+  if(f.has('dm')&&(bleed.length))add('warn','당뇨 — 혈당 조절 상태(HbA1c) 확인, 처치 후 감염 · 치유 지연 주의');
+  // interactions
+  if(has('cam')&&CAM_STOP.test(H.meds+memo))add('stop','클래리스로마이신 — 복용약 중 병용 금기 약제가 있습니다(첨부문서 확인). 아지스로마이신 · 페니실린계로 변경 검토');
+  else if(has('cam')&&CAM_WARN.test(H.meds+memo))add('warn','클래리스로마이신 — CYP3A4 상호작용 많음(스타틴 · 칼슘길항제 · DOAC · 와파린 등). 복용약 확인');
+  // duplicates
+  if(keys.filter(k=>NSAIDS.includes(k)).length>1)add('warn','NSAIDs 2종 이상 동시 처방 — 중복');
+  if(parsed.rx.filter(r=>r.anti).length>1)add('warn','항생제 2종 이상 동시 처방 — 의도한 것인지 확인');
+  // doses
+  parsed.rx.forEach(r=>{const L=LIM[r.key];if(!L||r.mg==null||r.per==null)return;
+    const one=r.mg*r.per;const nm=r.gen.replace(/(錠|カプセル)$/,'');
+    if(one>L[0]&&!(r.key==='amox'&&r.prn&&one<=2000&&f.has('ie')))add('stop',`Rp${r.n} ${nm} 1회 ${one}mg — 성인 1회 상한(${L[0]}mg) 초과`);
+    if(r.fN&&one*r.fN>L[1])add('stop',`Rp${r.n} ${nm} 1일 ${one*r.fN}mg — 1일 상한(${L[1]}mg) 초과`);
+    if(r.key==='azm'&&(r.days||0)>3)add('warn',`Rp${r.n} 아지스로마이신 ${r.days}일분 — 보통 3일간 투여`);
+    if(r.anti&&(r.days||0)>7)add('warn',`Rp${r.n} 항생제 ${r.days}일분 — 치과 통상(3~5일)보다 김. 의도 확인`);
+  });
+  return out.sort((a,b)=>(a.lv==='stop'?0:1)-(b.lv==='stop'?0:1));
+}
+function hxSummary(p){const H=hxOf(p);const L=[...H.f].map(k=>HXL[k]).filter(Boolean);if(H.allergy.trim())L.unshift('알레르기: '+H.allergy.trim());if(H.meds.trim())L.push('복용약: '+H.meds.trim());return L}
 
 /* ---------- state ---------- */
 const LS='dentalChartJP.v1';
@@ -883,6 +977,7 @@ function renderOut(parsed,p){
   else if(tab==='rx'){
     const src=parsed.rx.length?{rx:parsed.rx,date,label:'작성 중 메모 기준'}:(()=>{const v=[...p.visits].reverse().find(v=>v.parsed.rx.length);return v?{rx:v.parsed.rx,date:v.date,label:`${md(v.date)} 기록 기준`}:null})();
     out.innerHTML=src?`<div class="out-tools"><p>${src.label}. 일반명 처방(【般】) 형식의 초안입니다.</p><button class="btn small" data-act="copy" data-what="rx">처방 복사</button></div>
+      ${lastSafety.length?`<ul class="warns" style="margin-bottom:10px">${lastSafety.map(x=>`<li class="${x.lv==='stop'?'stop':''}">${x.lv==='stop'?'⛔ ':''}${esc(x.t)}</li>`).join('')}</ul>`:''}
       <div class="rxdoc"><div class="rh"><b>処方箋</b><span>${esc(p.name)} 様　交付 ${wareki(src.date)}</span></div>
       <div class="rb">${src.rx.map(r=>`<div class="${r.missing.length?'miss':''}">${esc(r.line)}</div>`).join('')}</div>
       <div class="rf">下書き：用量・用法・日数・アレルギー・併用薬は歯科医師が最終確認すること</div></div>`
@@ -958,17 +1053,32 @@ function render(){
   $('who').innerHTML=`${esc(p.name)} <button class="btn small ghost" data-act="delpatient">${pendingConfirm==='p'+p.id?'정말 삭제':'환자 삭제'}</button>`;
   if($('memo').value!==p.draft)$('memo').value=p.draft||'';
   if($('rec-text').value!==(p.rec||''))$('rec-text').value=p.rec||'';$('recbox').hidden=!(p.rec||'').trim()&&micState==='idle';
-  renderLive();
+  renderHx();renderLive();
 }
+let lastSafety=[];
 function renderLive(){
   const p=cur();if(!p)return;
   const parsed=parse(previewMemo!=null?previewMemo:$('memo').value,p);
   $('chips').innerHTML=chipsFor(parsed);
   const w=parsed.warnings;
+  const sf=safety(parsed,p,previewMemo!=null?previewMemo:$('memo').value);lastSafety=sf;
+  $('safety').hidden=!sf.length;$('safety').innerHTML=sf.length?`<h4>⚠ 안전 체크 <span class="dim" style="font-weight:400">· 환자 주의사항 기준</span></h4><ul>${sf.map(x=>`<li class="${x.lv}"><b>${x.lv==='stop'?'금기 · 중지':'주의'}</b> ${esc(x.t)}</li>`).join('')}</ul>`:'';
   $('warns').innerHTML=w.length?w.map(x=>`<li>${esc(x)}</li>`).join(''):(parsed.groups.length||parsed.rx.length?'<li class="ok">빠진 항목이 없습니다.</li>':'<li class="ok">메모를 입력하면 여기에 확인할 점이 표시됩니다.</li>');
   renderOut(parsed,p);hydrate($('out'));
   return parsed;
 }
+
+let hxOpen=false;
+function renderHx(){
+  const p=cur();if(!p)return;const h=p.hx||{};const L=hxSummary(p);
+  $('hxcard').innerHTML=`<div class="hx-h"><b>환자 주의사항</b>${L.length?L.map(x=>`<span class="hxchip">${esc(x)}</span>`).join(''):'<span class="dim">알레르기 · 병력 · 복용약 없음 (미확인이면 입력하세요)</span>'}<button class="btn small" data-act="hx-edit">${hxOpen?'닫기':'편집'}</button></div>`+
+   (hxOpen?`<div class="hx-ed"><div class="hx-grid">${HX.map(([k,l])=>`<label><input type="checkbox" data-hx="${k}" ${(h.flags||[]).includes(k)?'checked':''}> ${esc(l)}</label>`).join('')}</div>
+    <label class="hx-in">알레르기 (기타) <input id="hx-allergy" value="${esc(h.allergy||'')}" placeholder="예: ペニシリン（発疹）, 라텍스"></label>
+    <label class="hx-in">복용약 <input id="hx-meds" value="${esc(h.meds||'')}" placeholder="예: ワーファリン, プラリア, リピトール"></label>
+    <p class="dim" style="margin:0;font-size:13px">복용약 이름(일본어 상품명 · 일반명)을 적으면 항응고제 · 골흡수억제제 등은 자동으로 표시됩니다.</p></div>`:'');
+}
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.hx;if(!k)return;const p=cur();p.hx=p.hx||{};const s=new Set(p.hx.flags||[]);e.target.checked?s.add(k):s.delete(k);p.hx.flags=[...s];persist();renderHx();renderLive()});
+document.addEventListener('input',e=>{if(e.target.id!=='hx-allergy'&&e.target.id!=='hx-meds')return;const p=cur();p.hx=p.hx||{};p.hx[e.target.id==='hx-meds'?'meds':'allergy']=e.target.value;persist();clearTimeout(window.__hxT);window.__hxT=setTimeout(()=>{renderLive();const sm=$('hxcard').querySelector('.hx-h');if(sm){const L=hxSummary(p);sm.innerHTML=`<b>환자 주의사항</b>${L.map(x=>`<span class="hxchip">${esc(x)}</span>`).join('')}<button class="btn small" data-act="hx-edit">닫기</button>`}},400)});
 
 /* ---------- copy ---------- */
 async function copyText(txt){
@@ -993,9 +1103,12 @@ function saveVisit(memo){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;
   const act=b.dataset.act;const p=cur();
-  if(!['delvisit','delpatient','import','reset','set-del','set-reset'].includes(act))pendingConfirm=null;
+  if(!['delvisit','delpatient','import','reset','set-del','set-reset','save'].includes(act))pendingConfirm=null;
   if(act==='pick'){state.cur=b.dataset.id;pendingConfirm=null;persist();render()}
+  else if(act==='hx-edit'){hxOpen=!hxOpen;renderHx()}
   else if(act==='save'){
+    if(lastSafety.some(x=>x.lv==='stop')&&pendingConfirm!=='save'){pendingConfirm='save';toast('금기 경고가 있습니다. 확인했으면 한 번 더 저장을 누르세요');return}
+    pendingConfirm=null;
     if(saveVisit($('memo').value.trim()))toast('기록을 저장했습니다');
   }
   else if(act==='clear'){(p.draftPhotos||[]).forEach(x=>dropPhoto(x.id));p.draftPhotos=[];renderDraftPhotos();p.draft='';$('memo').value='';persist();renderLive()}
@@ -1065,6 +1178,7 @@ function aiPrompt(memo,p,kinds,rec,know){
 notes には、歯科医師が確認すべき点（推測した点、空けた項目、解釈できず省いた内容）を韓国語で短く書く。なければ空配列。
 
 参考 — この患者の継続中の傷病名: ${open}
+参考 — 患者背景（アレルギー・既往・服薬）: ${hxSummary(p).join(' / ')||'記載なし'}。メモの処方や処置がこれと合わないと思われる場合は memo を変えずに notes に韓国語で書く。
 ${kinds.length?`\n添付画像: ${kinds.length}枚（${kinds.join('、')}、画像の順）。画像は参考資料にすぎない。画像から読み取れる所見（例: 根尖部透過像の疑い、二次う蝕の疑い）は memo に書かず、notes に「사진 n: …（확인 필요）」の形で韓国語で書く。画像だけを根拠に傷病名・処置を memo に加えない。メモが空なら memo は空文字でよい。`:''}
 
 ${rec?`
