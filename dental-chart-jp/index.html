@@ -1013,6 +1013,8 @@ function lutingFee(raw,resinReq){
   const pt={Ⅰ:auto?36:17,Ⅱ:auto?12:10,Ⅲ:12,Ⅳ:4}[k];
   return{name:`装着材料料 歯科用合着・接着材料${k}${k==='Ⅰ'||k==='Ⅱ'?(auto?' 自動練和型':' 標準型'):''}`,pt,est};
 }
+function hokanRedo(prev,keys,date){const t0=new Date(date)-730*864e5;
+  return prev.some(w=>new Date(w.date)>=t0&&w.parsed.groups.some(g=>g.keys.some(k=>keys.includes(k))&&g.txs.some(t=>t.id==='set')&&g.txs.some(t=>['cadcam','br','fmc'].includes(t.id))))}
 const DENT_RE=/義歯|デンチャー|(?<![A-Za-z])(?:PD|FD)(?![A-Za-z])|틀니|의치|denture/i;
 function dentClass(g,raw){
   if(/総義歯|(?<![A-Za-z])FD(?![A-Za-z])|全部床|총의치|무치악/i.test(raw))return{c:4,n:14,lab:'総義歯',est:false};
@@ -1056,7 +1058,7 @@ function billDenture(g,gi,raw,ids,add,note,P){
   }
   if(/調整|조정/.test(raw)&&!ids.has('set')&&!ids.has('kocho'))add(gi,'歯科口腔リハビリテーション料1（有床義歯）',114,true);
 }
-function billBridge(g,gi,raw,ids,add,note,prevHas,P){
+function billBridge(g,gi,raw,ids,add,note,prevHas,P,ctx){
   const T=g.teeth;if(!T.length){note('ブリッジ 부위(예: 右下5-7)가 없어 계산하지 않았습니다.');return}
   const pm=[...raw.matchAll(/(?:ポンティック|ポン|Pon|欠損|MT|폰틱|결손)\s?([1-8]+)/gi)].flatMap(m=>m[1].split(''));
   let pon;
@@ -1090,7 +1092,13 @@ function billBridge(g,gi,raw,ids,add,note,prevHas,P){
       else{n='鋳造';v=silver?542:(c==='mol'?2762:2188)}
       add(gi,`ポンティック ${n}（${t.t}・${silver?'銀合金':'金パラ'}）`,v,true)}
     {const L=lutingFee(raw,false);add(gi,`${L.name}×${abut.length}（支台歯）`,L.pt*abut.length,true)}
-    note('ブリッジ 装着材料料는 支台歯 수만큼 넣었습니다. クラウン・ブリッジ維持管理料(届出 필요)는 넣지 않았습니다.');
+    note('ブリッジ 装着材料料는 支台歯 수만큼 넣었습니다.');
+    if(ctx.ped)note('6歳未満·著しく歯科診療が困難な者는 クラウン・ブリッジ維持管理料 대상이 아닙니다.');
+    else if(T.some(t=>/[A-E]/.test(t.t)))note('乳歯 브리지는 クラウン・ブリッジ維持管理料 대상이 아닙니다.');
+    else if(/高強度/.test(raw))note('高強度硬質レジンブリッジ(金属アレルギー)는 クラウン・ブリッジ維持管理料 대상이 아닙니다.');
+    else if(hokanRedo(ctx.prev,T.map(tkey),ctx.date))note('⚠ 같은 부위에 2년 이내 만든 補綴이 있습니다. 그 재제작 비용은 이전에 산정한 クラウン・ブリッジ維持管理料에 포함되어 청구할 수 없을 수 있습니다. 이번 내역을 확인하세요.');
+    else{add(gi,`クラウン・ブリッジ維持管理料（${lab}ブリッジ）`,big?440:330);
+      note('クラウン・ブリッジ維持管理料는 환자에게 문서로 정보 제공했을 때 산정합니다.')}
   }
 }
 function billVisit(v,prev,p){
@@ -1119,7 +1127,7 @@ function billVisit(v,prev,p){
     const T=g.teeth.length?g.teeth:[null];const nT=g.teeth.length||1;
     const isDent=DENT_RE.test(raw),isBr=!isDent&&ids.has('br');
     if(isDent)billDenture(g,gi,raw,ids,add,note,P);
-    if(isBr)billBridge(g,gi,raw,ids,add,note,prevHas,P);
+    if(isBr)billBridge(g,gi,raw,ids,add,note,prevHas,P,{ped,prev,date:v.date});
     const cls=t=>t?toothCls(t):'mol';
     for(const t of T){
       const r=rootsOf(t,raw);const rl=rootLab(r.n);
@@ -1166,6 +1174,13 @@ function billVisit(v,prev,p){
         {const L=lutingFee(raw,type==='cadcam');add(gi,L.name,L.pt,L.est);
           if(L.est)note(type==='cadcam'?'CAD/CAM冠·インレー는 接着性レジンセメント(合着・接着材料Ⅰ)로 가정했습니다.':'合着材가 적혀 있지 않아 グラスアイオノマー系(合着・接着材料Ⅱ)로 가정했습니다. "レジンセメント"·"自動練和"처럼 적으면 바뀝니다.')}
         if(type)note('補綴 재료 구분은 실제 사용 재료로 확인하세요.');
+        const hk=type==='cadcam'||(type==='fmc'&&/チタン/.test(raw))||/硬質レジンジャケット/.test(raw);
+        if(hk&&t&&c!=='dec'){
+          if(ped)note('6歳未満·著しく歯科診療が困難な者는 クラウン・ブリッジ維持管理料 대상이 아닙니다.');
+          else if(hokanRedo(prev,[tkey(t)],v.date))note('⚠ 같은 부위에 2년 이내 만든 補綴이 있습니다. 그 재제작 비용은 이전에 산정한 クラウン・ブリッジ維持管理料에 포함되어 청구할 수 없을 수 있습니다. 이번 내역을 확인하세요.');
+          else{add(gi,'クラウン・ブリッジ維持管理料（歯冠補綴物）',100);
+            note('クラウン・ブリッジ維持管理料는 환자에게 문서로 정보 제공했을 때 산정합니다.')}}
+        else if(type==='fmc'||type==='inlay')note('令和8年 점수표에서 クラウン・ブリッジ維持管理料 대상 歯冠補綴物은 チタン冠·レジン前装チタン冠·硬質レジンジャケット冠·CAD/CAM冠뿐이라 넣지 않았습니다.');
       }
     }
     // per site / per visit items
