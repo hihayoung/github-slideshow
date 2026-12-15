@@ -2683,6 +2683,28 @@ function setMode(m){mode=m;$('tView').setAttribute('aria-pressed',m==='view');$(
 $('tView').onclick=()=>setMode('view');$('tSrc').onclick=()=>setMode('src');
 
 function setZoom(z){zoom=Math.min(3,Math.max(.5,Math.round(z*10)/10));$('zVal').textContent=Math.round(zoom*100)+'%';$('src').style.fontSize=13*zoom+'px';try{$('frame').contentDocument.documentElement.style.zoom=zoom}catch(e){}}
+/* keyboard shortcuts, the same as the iOS app's (⌘ on a Mac, Ctrl elsewhere) */
+const MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);
+const KEYS=[
+  ['o',{},'oFile','파일 열기'],['v',{shift:1},'oPaste','코드 붙여넣기'],
+  ['f',{},'tFind','검색'],['e',{},'mEdit','코드 편집'],['u',{alt:1},'tSwap','미리보기·소스 전환'],
+  ['=',{},'zIn','확대'],['-',{},'zOut','축소'],['0',{},'zVal','100%로'],
+  ['d',{},'vFav','즐겨찾기'],['j',{shift:1},'tJs','JavaScript 켜기·끄기']];
+const keyLabel=(k,m)=>(MAC?(m.alt?'⌥':'')+(m.shift?'⇧':'')+'⌘':'Ctrl+'+(m.shift?'Shift+':'')+(m.alt?'Alt+':''))+k.toUpperCase();
+for(const [k,m,id,name] of KEYS){const b=$(id);if(b)b.title=name+' ('+keyLabel(k,m)+')'}
+document.addEventListener('keydown',e=>{
+  if(!(MAC?e.metaKey:e.ctrlKey)||document.querySelector('dialog[open]'))return;
+  const key=e.key==='+'?'=':e.key.toLowerCase();
+  const hit=KEYS.find(([k,m])=>(k===key||(e.code==='Key'+k.toUpperCase()))&&!!m.shift===e.shiftKey&&!!m.alt===e.altKey);
+  if(!hit)return;
+  const [,,id]=hit;
+  // actions on a page need an open file
+  if(!['oFile','oPaste'].includes(id)&&!cur)return;
+  e.preventDefault();
+  if(id==='tSwap')setMode(mode==='src'?'view':'src');
+  else if(id==='mEdit'){if(page)$('mEdit').click()}
+  else $(id).click();
+});
 $('zIn').onclick=()=>setZoom(zoom+.1);$('zOut').onclick=()=>setZoom(zoom-.1);$('zVal').onclick=()=>setZoom(1);
 $('tJs').onclick=()=>{js=!js;$('tJs').textContent=js?'JS 켜짐':'JS 꺼짐';$('tJs').setAttribute('aria-pressed',js);if(cur)open(cur,page)};
 
