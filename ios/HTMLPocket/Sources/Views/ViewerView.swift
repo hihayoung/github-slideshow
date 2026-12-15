@@ -91,6 +91,22 @@ struct ViewerView: View {
                         }
                     }
                     Button {
+                        do {
+                            let pdf = try web.makePDF(named: pdfName(current, item))
+                            exportDir = pdf.deletingLastPathComponent()
+                            exportURL = ExportFile(url: pdf)
+                        } catch {
+                            store.errorMessage = String(localized: "PDF를 만들지 못했어요: \(error.localizedDescription)")
+                        }
+                    } label: {
+                        Label("PDF로 저장", systemImage: "doc.richtext")
+                    }
+                    .disabled(showSource)
+                    Button { web.printPage(named: pdfName(current, item)) } label: {
+                        Label("인쇄", systemImage: "printer")
+                    }
+                    .disabled(showSource)
+                    Button {
                         UIPasteboard.general.string = (try? String(contentsOf: fileURL, encoding: .utf8)) ?? ""
                     } label: {
                         Label("소스 복사", systemImage: "doc.on.clipboard")
@@ -163,6 +179,8 @@ struct ViewerView: View {
                     .keyboardShortcut("e", modifiers: .command)
                 Button("미리보기와 소스 전환") { showSource.toggle() }
                     .keyboardShortcut("u", modifiers: [.command, .option])
+                Button("인쇄") { if !showSource { web.printPage(named: pdfName(current, item)) } }
+                    .keyboardShortcut("p", modifiers: .command)
             }
             .opacity(0)
             .allowsHitTesting(false)
@@ -196,6 +214,12 @@ struct ViewerView: View {
             Button("취소", role: .cancel) {}
             Button("저장") { store.rename(item, to: newName) }
         }
+    }
+
+    /// "about" for a folder's about.html, or the item's name without .html for one file.
+    private func pdfName(_ page: String, _ item: LibraryItem) -> String {
+        let base = item.kind == .folder ? (page as NSString).lastPathComponent : item.name
+        return (base as NSString).deletingPathExtension
     }
 
     private func startEditing(_ fileURL: URL, page current: String) {

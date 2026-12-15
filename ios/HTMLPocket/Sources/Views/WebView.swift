@@ -13,6 +13,44 @@ final class WebController: ObservableObject {
     func reload() {
         webView?.reload()
     }
+
+    /// The page laid out on A4 pages, as print would lay it out, saved as "<name>.pdf" in a
+    /// fresh temporary folder.
+    func makePDF(named name: String) throws -> URL {
+        guard let webView else { throw PocketError.missing }
+        let renderer = UIPrintPageRenderer()
+        renderer.addPrintFormatter(webView.viewPrintFormatter(), startingAtPageAt: 0)
+        let paper = CGRect(x: 0, y: 0, width: 595.2, height: 841.8)  // A4 in points
+        // UIPrintPageRenderer reads its page size from these; there is no public setter.
+        renderer.setValue(NSValue(cgRect: paper), forKey: "paperRect")
+        renderer.setValue(NSValue(cgRect: paper.insetBy(dx: 36, dy: 36)), forKey: "printableRect")
+        let data = NSMutableData()
+        UIGraphicsBeginPDFContextToData(data, paper, nil)
+        for index in 0..<max(1, renderer.numberOfPages) {
+            UIGraphicsBeginPDFPage()
+            renderer.drawPage(at: index, in: UIGraphicsGetPDFContextBounds())
+        }
+        UIGraphicsEndPDFContext()
+
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdf-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent(name.replacingOccurrences(of: "/", with: "-") + ".pdf")
+        try data.write(to: url)
+        return url
+    }
+
+    /// Opens the system print sheet for the page.
+    func printPage(named name: String) {
+        guard let webView else { return }
+        let info = UIPrintInfo.printInfo()
+        info.jobName = name
+        info.outputType = .general
+        let controller = UIPrintInteractionController.shared
+        controller.printInfo = info
+        controller.printFormatter = webView.viewPrintFormatter()
+        controller.present(animated: true)
+    }
 }
 
 /// Renders a local HTML file. Read access covers the item's whole folder, so relative

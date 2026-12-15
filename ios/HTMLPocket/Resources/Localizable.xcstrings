@@ -82,6 +82,26 @@
         }
       }
     },
+    "PDF로 저장": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save as PDF"
+          }
+        }
+      }
+    },
+    "PDF를 만들지 못했어요: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't make the PDF: %@"
+          }
+        }
+      }
+    },
     "UTF-8 텍스트가 아닌 파일은 앱에서 편집할 수 없어요.": {
       "localizations": {
         "en": {
@@ -408,6 +428,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Previous"
+          }
+        }
+      }
+    },
+    "인쇄": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Print"
           }
         }
       }

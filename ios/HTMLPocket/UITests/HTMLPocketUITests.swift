@@ -167,6 +167,21 @@ final class HTMLPocketUITests: XCTestCase {
         XCTAssertTrue(waitWebText("LOOSE-PAGE", timeout: 45), "page from Files opens")
     }
 
+    func testSaveAsPDFOpensShareSheet() {
+        open(todo)
+        XCTAssertTrue(waitWebText("오늘 할 일", timeout: 45), "page loaded")
+        app.buttons["더보기"].tap()
+        let pdf = app.buttons["PDF로 저장"]
+        XCTAssertTrue(pdf.waitForExistence(timeout: 10))
+        pdf.tap()
+        // The PDF is made from the page and handed to the system share sheet.
+        let sheet = app.otherElements["ActivityListView"]
+        let close = app.buttons["Close"]
+        let shown = sheet.waitForExistence(timeout: 20) || close.waitForExistence(timeout: 5)
+        XCTAssertTrue(shown, "share sheet with the PDF")
+        XCTAssertFalse(app.alerts.firstMatch.exists, "no error making the PDF")
+    }
+
     func testSourceViewAndFind() {
         open(todo)
         let source = app.segmentedControls.buttons["소스"]
