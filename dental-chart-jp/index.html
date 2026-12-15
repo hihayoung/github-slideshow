@@ -1143,7 +1143,13 @@ function billVisit(v,prev,p){
         else{add(gi,`抜歯手術（${c==='dec'?'乳歯':c==='ant'?'前歯':'臼歯'}）`,c==='dec'?P(130,195):c==='ant'?P(160,240):P(270,405),!t);
           if(ids.has('nanbatsu')&&c!=='dec')add(gi,'難抜歯加算',P(230,345))}
       }
-      if(ids.has('cr')){const cx=/MOD|MO|DO|複雑|2面|隣接|복잡/i.test(raw);
+      if(ids.has('cr')&&/根面/.test(raw)&&!/根面板/.test(raw)){
+        add(gi,'窩洞形成 単純（根面被覆の根面形成）',P(60,90),true);
+        if(/グラスアイオノマー|(?<![A-Za-z])GI(?![A-Za-z])/i.test(raw))note('根面被覆 レジン充填 グラスアイオノマー系는 早見表에 점수가 없어 계산하지 않았습니다.');
+        else add(gi,'根面被覆 レジン充填（複合レジン系・材料料込み）',P(118,171));
+        note('根面被覆(レジン充填)의 형성은 근면판과 같은 窩洞形成 単純으로 추정했습니다. 청구 전 최신 통지로 확인하세요.');
+      }
+      else if(ids.has('cr')){const cx=/MOD|MO|DO|複雑|2面|隣接|복잡/i.test(raw);
         add(gi,'即時充填形成',P(128,192));add(gi,`充填1（${cx?'複雑':'単純'}）`,cx?FILL(158,237):FILL(106,159),!/単純|複雑|MOD|MO|DO|2面|隣接/i.test(raw));add(gi,`充填用材料Ⅰ 光重合型CR（${cx?'複雑':'単純'}）`,cx?31:12)}
       if(ids.has('srp')&&t&&cls(t)!=='dec'){const k=tkey(t),again=prevHas('srp',k),c=cls(t);
         add(gi,`SRP（${c==='ant'?'前歯':c==='pre'?'小臼歯':'大臼歯'}${again?'・2回目以降':''}）`,P({ant:[60,30],pre:[64,32],mol:[72,36]},{ant:[90,45],pre:[96,48],mol:[108,54]})[c][again?1:0])}
