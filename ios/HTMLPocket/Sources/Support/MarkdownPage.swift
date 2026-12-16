@@ -47,9 +47,9 @@ enum MarkdownPage {
 
     /// A plain reading style that follows the system's light or dark appearance.
     private static let css = """
-    :root{color-scheme:light dark;--fg:#1d1d1f;--muted:#6e6e73;--line:#d2d2d7;--code:#f2f2f7;--link:#c8106f}
-    @media (prefers-color-scheme:dark){:root{--fg:#f5f5f7;--muted:#a1a1a6;--line:#3a3a3c;--code:#1c1c1e;--link:#ff5aa8}}
-    body{margin:0;font:17px/1.6 -apple-system,system-ui,sans-serif;color:var(--fg);-webkit-text-size-adjust:100%}
+    :root{color-scheme:light dark;--fg:#2a2c2b;--muted:#6b6f6d;--line:#e2ded5;--code:#efece5;--link:#2f7068;--bg:#fbfaf7}
+    @media (prefers-color-scheme:dark){:root{--fg:#e7e9e8;--muted:#a3a8a6;--line:#343836;--code:#202423;--link:#7fcbc0;--bg:#151716}}
+    body{margin:0;font:17px/1.7 -apple-system,system-ui,sans-serif;color:var(--fg);background:var(--bg);-webkit-text-size-adjust:100%}
     article{max-width:760px;margin:0 auto;padding:20px 20px 48px;overflow-wrap:break-word}
     h1,h2,h3,h4{line-height:1.25;margin:1.4em 0 .5em}
     h1{font-size:1.9em;margin-top:.4em}h2{font-size:1.45em;border-bottom:1px solid var(--line);padding-bottom:.25em}
@@ -58,7 +58,8 @@ enum MarkdownPage {
     code{font:0.88em ui-monospace,Menlo,monospace;background:var(--code);padding:.15em .35em;border-radius:5px}
     pre{background:var(--code);padding:14px 16px;border-radius:10px;overflow-x:auto}
     pre code{background:none;padding:0}
-    blockquote{margin:1em 0;padding:0 1em;color:var(--muted);border-left:4px solid var(--line)}
+    blockquote{margin:1em 0;padding:.1em 1em;color:var(--muted);border-left:3px solid var(--link);background:var(--code);border-radius:0 8px 8px 0}
+    input[type=checkbox]{accent-color:var(--link)}
     table{border-collapse:collapse;display:block;overflow-x:auto}
     th,td{border:1px solid var(--line);padding:6px 12px}th{background:var(--code)}
     hr{border:0;border-top:1px solid var(--line);margin:2em 0}

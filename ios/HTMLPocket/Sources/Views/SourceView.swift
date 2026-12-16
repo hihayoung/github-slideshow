@@ -24,26 +24,28 @@ struct SourceView: View {
                         ForEach(lines.indices, id: \.self) { index in
                             HStack(alignment: .firstTextBaseline, spacing: 12) {
                                 Text("\(index + 1)")
-                                    .foregroundStyle(.tertiary)
+                                    .foregroundStyle(.quaternary)
                                     .frame(minWidth: numberWidth, alignment: .trailing)
                                 Text(lines[index])
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            .padding(.horizontal, 8)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 1.5)
                             .background(matchLines.indices.contains(current) && matchLines[current] == index
-                                        ? Color.accentColor.opacity(0.15) : .clear)
+                                        ? Color.accentColor.opacity(0.14) : .clear)
                             .id(index)
                         }
                     }
                     .font(.system(size: fontSize * zoom, design: .monospaced))
                     .textSelection(.enabled)
-                    .padding(.vertical, 8)
+                    .lineSpacing(2)
+                    .padding(.vertical, 12)
                 }
                 .onChange(of: current) { jump(proxy) }
                 .onChange(of: matchLines) { jump(proxy) }
             }
         }
-        .background(Color(.secondarySystemBackground))
+        .background(Color("Canvas"))
         .task(id: url) {
             text = (try? String(contentsOf: url, encoding: .utf8))
                 ?? (try? String(contentsOf: url, encoding: .isoLatin1)) ?? ""

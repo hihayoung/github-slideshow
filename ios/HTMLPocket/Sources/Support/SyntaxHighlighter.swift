@@ -9,10 +9,11 @@ enum SyntaxHighlighter {
         var color: Color {
             switch self {
             case .text: .primary
-            case .tag: Color(.systemBlue)
-            case .attrName: Color(.systemOrange)
-            case .attrValue: Color(.systemGreen)
-            case .comment: .secondary
+            // Muted, low-glare colours that stay readable in light and dark.
+            case .tag: Color("CodeTag")
+            case .attrName: Color("CodeAttr")
+            case .attrValue: Color("CodeValue")
+            case .comment: Color("CodeComment")
             }
         }
     }
@@ -107,7 +108,7 @@ enum SyntaxHighlighter {
         var start = text.startIndex
         while start < text.endIndex,
               let range = text[start...].range(of: query, options: .caseInsensitive) {
-            text[range].backgroundColor = Color.yellow
+            text[range].backgroundColor = Color(red: 1, green: 0.86, blue: 0.55)
             text[range].foregroundColor = Color.black
             found = true
             start = range.upperBound

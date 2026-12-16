@@ -34,6 +34,8 @@ struct LibraryView: View {
                 }
                 .pickerStyle(.segmented)
                 .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 16))
 
                 ForEach(filtered) { item in
                     ItemRow(item: item)
@@ -68,7 +70,9 @@ struct LibraryView: View {
                         }
                 }
             }
-            .listStyle(.sidebar)
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(Color("Canvas"))
             .navigationTitle("라이브러리")
             .focusedSceneValue(\.libraryActions, LibraryActions(open: { showImporter = true },
                                                                 paste: { showPaste = true }))
@@ -114,6 +118,8 @@ struct LibraryView: View {
                 } description: {
                     Text("목록에서 고르거나, HTML·Markdown 파일, 폴더, ZIP을 여기로 끌어다 놓으세요.")
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color("Canvas"))
             }
         }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.html, .markdown, .folder, .zip], allowsMultipleSelection: true) { result in
@@ -181,27 +187,27 @@ struct ItemRow: View {
     let item: LibraryItem
     @Environment(\.dynamicTypeSize) private var typeSize
     // The icon tile grows with the text so the glyph never spills out of it.
-    @ScaledMetric(relativeTo: .title3) private var tile: CGFloat = 40
+    @ScaledMetric(relativeTo: .title3) private var tile: CGFloat = 44
 
     /// At accessibility text sizes one line shows almost nothing, so let names wrap.
     private var lines: Int { typeSize.isAccessibilitySize ? 4 : 1 }
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: item.kind == .folder ? "folder.fill"
-                  : LibraryStore.isMarkdown(item.entryPath) ? "doc.text.fill" : "doc.richtext.fill")
+        HStack(spacing: 14) {
+            Image(systemName: symbol)
                 .font(.title3)
                 // Cap the icon so at the largest sizes the name keeps most of the row's width.
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .foregroundStyle(.tint)
-                .frame(width: min(tile, 56), height: min(tile, 56))
-                .background(.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
-            VStack(alignment: .leading, spacing: 2) {
+                .foregroundStyle(kindColor)
+                .frame(width: min(tile, 58), height: min(tile, 58))
+                .background(kindColor.opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            VStack(alignment: .leading, spacing: 3) {
                 Text(item.name)
-                    .font(.body.weight(.semibold))
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.primary)
                     .lineLimit(lines)
                 Text(meta)
-                    .font(.footnote)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(lines)
             }
@@ -209,11 +215,23 @@ struct ItemRow: View {
             if item.isFavorite {
                 Image(systemName: "star.fill")
                     .font(.footnote)
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(Color(red: 0.86, green: 0.62, blue: 0.22))
                     .accessibilityLabel("즐겨찾기")
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 6)
+    }
+
+    private var isMarkdown: Bool { LibraryStore.isMarkdown(item.entryPath) }
+
+    private var symbol: String {
+        item.kind == .folder ? "folder.fill" : isMarkdown ? "doc.text.fill" : "chevron.left.forwardslash.chevron.right"
+    }
+
+    /// A soft colour per kind, so files, folders and notes are told apart at a glance.
+    private var kindColor: Color {
+        item.kind == .folder ? Color(red: 0.78, green: 0.55, blue: 0.24)
+            : isMarkdown ? Color(red: 0.36, green: 0.45, blue: 0.68) : .accentColor
     }
 
     private var meta: String {

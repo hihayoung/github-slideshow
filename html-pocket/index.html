@@ -13,7 +13,7 @@
    COLOUR white / near-black grounds, ink, one magenta accent for actions and marks
    TYPE Noto Sans KR + JetBrains Mono for source
    LAYOUT laptop: 340px library sidebar + viewer; phone: library or viewer, one at a time */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1114);--side:light-dark(#f4f4f2,#16191d);--ink:light-dark(#121417,#eceef0);--mute:light-dark(#5d636b,#98a0a9);--line:light-dark(#e2e2de,#262b31);--acc:light-dark(#c8106f,#ff5aa8);--accbg:light-dark(#fbe4f0,#3a1528);--code:light-dark(#fbfbfa,#121418);--tag:light-dark(#1f5fbf,#7fb0ff);--an:light-dark(#8a4b00,#f0b56a);--av:light-dark(#0b7a4b,#6fd6a2);--cm:light-dark(#8a8f96,#6c737b)}
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#151716);--side:light-dark(#f3f1ec,#1b1e1d);--ink:light-dark(#2a2c2b,#e7e9e8);--mute:light-dark(#6b6f6d,#a3a8a6);--line:light-dark(#e2ded5,#2c302e);--acc:light-dark(#2f7068,#7fcbc0);--accbg:light-dark(#e1efec,#1f3330);--code:light-dark(#f6f4ef,#151716);--tag:light-dark(#2f6690,#8cb8e0);--an:light-dark(#8a5a1c,#e0b47a);--av:light-dark(#3f7a4a,#9ccb98);--cm:light-dark(#8a8a85,#7c807d)}
 #undo{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;display:flex;gap:14px;align-items:center;background:var(--ink);color:var(--bg);padding:10px 14px 10px 18px;border-radius:12px;box-shadow:0 6px 24px #0004;font-size:14px;max-width:calc(100vw - 32px)}#undo[hidden]{display:none}#undo button{background:none;border:0;color:var(--acc);font:inherit;font-weight:700;cursor:pointer;padding:4px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -2581,9 +2581,9 @@ function resolve(base,rel){
 function dataUrl(f){if(f.bin)return f.data;const ext=f.path.split('.').pop().toLowerCase();return 'data:'+(MIME[ext]||'text/plain')+';charset=utf-8,'+encodeURIComponent(f.data)}
 function cssUrls(css,base,map){return css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g,(m,q,u)=>{const f=map.get(resolve(base,u));return f?`url("${dataUrl(f)}")`:m})}
 /* Markdown pages: marked turns them into HTML, styled for reading in light and dark */
-const MD_CSS=`:root{color-scheme:light dark;--fg:#1d1d1f;--muted:#6e6e73;--line:#d2d2d7;--code:#f2f2f7;--link:#c8106f}
-@media (prefers-color-scheme:dark){:root{--fg:#f5f5f7;--muted:#a1a1a6;--line:#3a3a3c;--code:#1c1c1e;--link:#ff5aa8}}
-body{margin:0;font:16px/1.65 -apple-system,system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--fg)}
+const MD_CSS=`:root{color-scheme:light dark;--fg:#2a2c2b;--muted:#6b6f6d;--line:#e2ded5;--code:#efece5;--link:#2f7068;--bg:#fbfaf7}
+@media (prefers-color-scheme:dark){:root{--fg:#e7e9e8;--muted:#a3a8a6;--line:#343836;--code:#202423;--link:#7fcbc0;--bg:#151716}}
+body{margin:0;font:16px/1.7 -apple-system,system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--fg);background:var(--bg)}
 article{max-width:760px;margin:0 auto;padding:20px 22px 48px;overflow-wrap:break-word}
 h1,h2,h3,h4{line-height:1.25;margin:1.4em 0 .5em}h1{font-size:1.9em;margin-top:.4em}
 h2{font-size:1.45em;border-bottom:1px solid var(--line);padding-bottom:.25em}
