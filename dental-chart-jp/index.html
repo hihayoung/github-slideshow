@@ -1129,9 +1129,11 @@ function billVisit(v,prev,p){
   const add=(gi,name,pt,est)=>items.push({gi,name,pt,est:!!est});
   const note=t=>{if(!notes.includes(t))notes.push(t)};
   const prevHas=(id,key)=>prev.some(w=>w.parsed.groups.some(g=>g.txs.some(t=>t.id===id)&&(!key||g.keys.includes(key))));
+  const sptOn=prev.some(w=>/(?<![A-Za-z])SPT/.test(w.parsed.groups.map(g=>g.raw||'').join(' ')));
   const allRaw=v.parsed.groups.map(g=>g.raw||g.findings.join(' ')).join(' ');
   const openBefore=(p.sick||[]).filter(s=>s.start&&s.start<v.date&&!(s.outcome&&s.end&&s.end<=v.date));
   const first=!prev.length||!openBefore.length;
+  const imgKid=b=>{if(age==null||age>=6)return null;const r=age<3?50:30;return[age<3?'乳幼児加算':'幼児加算',r,Math.round(b*r/100)]};
   const age=ageAt(p,v.date),hardF=((p.hx||{}).flags||[]).includes('hard');
   const sm=allRaw.match(/特(?:別対応)?(?:加算)?\s?([123])(?![0-9])/);const spec=sm?+sm[1]:hardF?1:0;
   const hard=hardF||spec===1||spec===2,ped=(age!=null&&age<6)||hard;const P=(a,b)=>ped?b:a;
@@ -1154,11 +1156,12 @@ function billVisit(v,prev,p){
     const cls=t=>t?toothCls(t):'mol';
     for(const t of T){
       const r=rootsOf(t,raw);const rl=rootLab(r.n);
-      if(ids.has('kanbatsu'))add(gi,`抜髄（${rl}）`,R3(r.n,P([234,426,600],[304,554,900])),r.est);
+      if(ids.has('kanbatsu')){add(gi,`抜髄（${rl}）`,R3(r.n,P([234,426,600],[304,554,900])),r.est);
+        if(t&&(prevHas('onzon',tkey(t))||prevHas('pcapD',tkey(t))))note(`${g.palmer||''} 이전에 歯髄温存療法(3개월 이내)·直接覆髄(1개월 이내)를 했다면 抜髄는 감액 점수입니다(温存 후 42/234/408, 直覆 후 80/272/446). 날짜를 확인해 주세요.`)}
       if(ids.has('kankon'))add(gi,`感染根管処置（${rl}）`,R3(r.n,P([160,310,450],[208,403,675])),r.est);
       if(ids.has('kontyo'))add(gi,`根管貼薬処置（${rl}）`,R3(r.n,P([33,41,57],[50,62,86])),r.est);
       if(ids.has('rcf')){add(gi,`根管充填（${rl}）`,R3(r.n,P([72,94,122],[108,141,183])),r.est);
-        if(/加圧/.test(raw))add(gi,`加圧根管充填処置（${rl}）`,R3(r.n,P([150,180,230],[225,270,345])),r.est)}
+        if(/加圧/.test(raw)){add(gi,`加圧根管充填処置（${rl}）`,R3(r.n,P([150,180,230],[225,270,345])),r.est);if(!once.kaatsu){once.kaatsu=1;note('加圧根管充填処置는 クラウン・ブリッジ維持管理料를 届出한 의료기관만 산정할 수 있습니다(I008-2 注).')}}}
       if(ids.has('emr'))add(gi,`EMR（${r.n}根管）`,30+15*(r.n-1),r.est);
       if(ids.has('batsu')||ids.has('nanbatsu')){
         const c=cls(t);
@@ -1243,7 +1246,8 @@ function billVisit(v,prev,p){
     if(ids.has('onzon'))for(let i=0;i<nT;i++)add(gi,'歯髄保護処置（歯髄温存療法）',P(200,300));
     if(ids.has('pcapD'))for(let i=0;i<nT;i++)add(gi,'歯髄保護処置（直接覆髄）',P(154,231));
     if(ids.has('pcapI'))for(let i=0;i<nT;i++)add(gi,'歯髄保護処置（間接覆髄）',P(38,57));
-    if(ids.has('pulpot'))for(let i=0;i<nT;i++)add(gi,'生活歯髄切断',P(233,350));
+    if(ids.has('pulpot')){const T=g.teeth.length?g.teeth:Array(nT).fill(null),imm=/歯根未完成|根未完成|歯根完成期以前|미완성/.test(raw);
+      for(const t of T){const k=(t&&/[A-E]/.test(t.t))||imm;add(gi,'生活歯髄切断'+(k?'＋乳歯・歯根完成期以前加算':''),P(233,350)+(k?P(42,63):0))}}
     if(ids.has('coat'))for(let i=0;i<nT;i++)add(gi,'象牙質レジンコーティング',P(46,69));
     if(ids.has('sapho')&&!once.sapho){once.sapho=1;add(gi,nT>=4?'う蝕薬物塗布処置（4歯以上）':'う蝕薬物塗布処置（3歯まで）',nT>=4?P(56,84):P(46,69))}
     if(ids.has('sealant')){const gi2=/グラスアイオノマー|(?<![A-Za-z])GI(?![A-Za-z])/i.test(raw),au=/自動練和/.test(raw);
@@ -1266,6 +1270,7 @@ function billVisit(v,prev,p){
         note('歯周外科手術後の暫間固定は手術歯数4歯以上で困難なもの、4歯未満で簡単なものです。2回目以降は6月に1回です。'+(sm?'':' 手術歯数は書かれた歯の数で推定しました。「手術5歯」のように書くと正確になります。'))}
       else{if(!once.kotei){once.kotei=1;add(gi,'暫間固定（簡単なもの）',P(200,300))}note('歯周外科手術を行わない暫間固定は歯数にかかわらず簡単なもので、1顎単位・6月に1回です。術前/術後なら「術前」「術後」と書いてください。')}}
     if(ids.has('fop'))for(let i=0;i<nT;i++)add(gi,'歯肉剥離掻爬手術',P(630,945));
+    if(['fop','enap','pcur','gect','gtr'].some(x=>ids.has(x))&&sptOn&&!once.sptop){once.sptop=1;note('SPT 개시 후의 歯周外科手術은 所定点数의 50%로 계산합니다(J063 注). 위 점수는 100% 기준입니다.')}
     if(ids.has('enap'))for(let i=0;i<nT;i++)add(gi,'新付着手術',P(160,240));
     if(ids.has('pcur'))for(let i=0;i<nT;i++)add(gi,'歯周ポケット掻爬術',P(80,120));
     if(ids.has('gect'))for(let i=0;i<nT;i++)add(gi,'歯肉切除手術',P(320,480));
@@ -1278,12 +1283,13 @@ function billVisit(v,prev,p){
     if(ids.has('denma'))add(gi,'伝達麻酔',P(42,63));
     const incl=['kanbatsu','kankon','batsu','nanbatsu','sekkai','srp','sc','keisei','cr','chikuzo','sokuha','ibutsu','onzon','pcapD','pulpot','sealant','kotei','fop','enap','pcur','gect','sokotsu','apico','shotai'].some(x=>ids.has(x));
     if(ids.has('shinma')){if(incl)note('浸潤麻酔는 같은 날 手術·120点 이상 処置·形成에 포함되어 따로 계산하지 않았습니다.');else add(gi,'浸潤麻酔',P(30,45))}
+    if((ids.has('sc')||ids.has('srp'))&&sptOn&&!once.sptsc){once.sptsc=1;note('SPT를 시작한 뒤의 SC·SRP는 SPT에 포함되어 따로 계산할 수 없습니다(R8 告示 I011 注). 해당하면 해당 줄을 빼 주세요.')}
     if(ids.has('sc')){const k=sextants(g),again=prevHas('sc');add(gi,`スケーリング（${k}/3顎${again?'・2回目以降':''}）`,again?P(36,54)+P(19,29)*(k-1):P(72,108)+P(38,57)*(k-1),!g.teeth.length&&!g.region)}
     if(ids.has('kensa')){const pr=/精密/.test(raw),b=toothBand(allRaw),lab=['1〜9歯','10〜19歯','20歯以上'][b<0?2:b];
       if(/混合歯列/.test(raw))add(gi,'混合歯列期歯周病検査',80);
       else{add(gi,`${pr?'歯周精密検査':'歯周基本検査'}（${lab}）`,(pr?[100,220,400]:[50,110,200])[b<0?2:b],b<0);if(b<0)note('歯周病検査는 잔존치 수에 따라 다릅니다. 20歯以上으로 가정했습니다. 메모에 "現在歯18"처럼 적으면 바뀝니다.')}}
-    if(ids.has('pano'))add(gi,'パノラマ断層撮影（デジタル）',402);
-    if(ids.has('dental')){const m=raw.match(/(\d+)\s?枚/);const n=m?+m[1]:1;add(gi,`歯科X線 単純撮影（デジタル）${n}枚`,58*n,!m)}
+    if(ids.has('pano')){add(gi,'パノラマ断層撮影（デジタル）',402);const ad=imgKid(182);if(ad)add(gi,`${ad[0]}（撮影料 182×${ad[1]}%）`,ad[2])}
+    if(ids.has('dental')){const m=raw.match(/(\d+)\s?枚/);const n=m?+m[1]:1;add(gi,`歯科X線 単純撮影（デジタル）${n}枚`,58*n,!m);const ad=imgKid(28);if(ad)add(gi,`${ad[0]}（撮影料 28×${ad[1]}%）×${n}`,ad[2]*n)}
     if(ids.has('kocho')&&['kanbatsu','kankon','pulpot','batsu','nanbatsu'].some(x=>ids.has(x)))note('歯内治療·抜歯에 따른 安静 목적의 削合은 해당 처치에 포함되어 咬合調整을 따로 산정하지 않았습니다.');
     else if(ids.has('kocho')&&!once.kocho){once.kocho=1;note('咬合調整은 6개월에 1회이며, 一次性咬合性外傷·二次性咬合性外傷·歯冠形態修正 중 무엇인지 摘要에 적어야 합니다.');const ten=/10歯以上|全顎/.test(raw)||g.region==='全顎'||/全顎/.test(g.palmer||'')||nT>=10||v.parsed.groups.some(x=>x.region==='全顎'&&!(x.txs||[]).length);add(gi,ten?'咬合調整（10歯以上）':'咬合調整（1〜9歯）',ten?P(60,90):P(40,60))}
     if(ids.has('hysT')&&!once.hys){once.hys=1;add(gi,nT>=4?'知覚過敏処置（4歯以上）':'知覚過敏処置（3歯まで）',nT>=4?P(56,84):P(46,69))}
