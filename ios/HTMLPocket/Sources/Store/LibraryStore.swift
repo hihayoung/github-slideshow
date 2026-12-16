@@ -69,17 +69,10 @@ final class LibraryStore: ObservableObject {
             importURLs([zip])
             try? fm.removeItem(at: zip.deletingLastPathComponent())
         }
-        if ProcessInfo.processInfo.arguments.contains("-addMarkdownSample") {
-            _ = try? addItem(name: "notes.md", kind: .file, files: ["notes.md": """
-                # 회의 메모
-
-                - **결정**: 출시일 확정
-                - 할 일 정리
-
-                | 항목 | 담당 |
-                |---|---|
-                | 디자인 | 하늘 |
-                """])
+        // Adds a Markdown page once (screenshots relaunch the app several times).
+        if ProcessInfo.processInfo.arguments.contains("-addMarkdownSample"),
+           !items.contains(where: { $0.name == "notes.md" }) {
+            _ = try? addItem(name: "notes.md", kind: .file, files: ["notes.md": SampleContent.notesForCurrentLanguage])
         }
         #endif
     }

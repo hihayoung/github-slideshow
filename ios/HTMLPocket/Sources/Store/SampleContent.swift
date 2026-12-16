@@ -17,6 +17,57 @@ enum SampleContent {
         return Samples(todoName: "Sample · Today's tasks.html", todo: todoEnglish, portfolioName: "Sample · portfolio", portfolio: portfolioEnglish)
     }
 
+    /// A Markdown page, for the Markdown test and the App Store screenshots.
+    static var notesForCurrentLanguage: String {
+        Bundle.main.preferredLocalizations.first == "ko" ? notes : notesEnglish
+    }
+
+    static let notes = """
+    # 회의 메모
+
+    > 12월 16일 · 제품 회의
+
+    ## 결정한 것
+    - **결정**: 출시일 확정
+    - 할 일 정리
+    - [ ] 앱스토어 문구 다듬기
+    - [x] 아이콘 확정
+
+    ## 담당
+    | 항목 | 담당 | 상태 |
+    |---|---|---|
+    | 디자인 | 하늘 | 완료 |
+    | 개발 | 바다 | 진행 중 |
+    | 출시 | 산 | 예정 |
+
+    ```swift
+    let release = "다음 주 화요일"
+    ```
+    """
+
+    static let notesEnglish = """
+    # Meeting notes
+
+    > December 16 · Product meeting
+
+    ## Decisions
+    - **Decided**: launch date set
+    - Tidy up the to-do list
+    - [ ] Polish the App Store text
+    - [x] Final icon
+
+    ## Owners
+    | Item | Owner | Status |
+    |---|---|---|
+    | Design | Sky | Done |
+    | Build | Sea | In progress |
+    | Launch | Hill | Planned |
+
+    ```swift
+    let release = "next Tuesday"
+    ```
+    """
+
     static let todo = """
     <!DOCTYPE html>
     <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>오늘 할 일</title>

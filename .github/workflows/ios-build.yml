@@ -124,10 +124,14 @@ jobs:
                 shoot "$UDID" $lang/iphone-2-viewer $L -openItem $TODO
                 shoot "$UDID" $lang/iphone-3-folder $L -openItem portfolio
                 shoot "$UDID" $lang/iphone-4-source $L -openItem $TODO -showSource YES
+                shoot "$UDID" $lang/iphone-5-markdown $L -addMarkdownSample -openItem notes
+                shoot "$UDID" $lang/iphone-6-dark $L -openItem portfolio -darkPages YES
               else
                 shoot "$UDID" $lang/ipad-1-viewer $L -resetLibrary -openItem $TODO
                 shoot "$UDID" $lang/ipad-2-folder $L -openItem portfolio
                 shoot "$UDID" $lang/ipad-3-source $L -openItem $TODO -showSource YES
+                shoot "$UDID" $lang/ipad-4-markdown $L -addMarkdownSample -openItem notes
+                shoot "$UDID" $lang/ipad-5-dark $L -openItem portfolio -darkPages YES
               fi
             done
             if [ $kind = iphone ]; then

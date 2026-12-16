@@ -140,8 +140,8 @@ html,viewer,webpage,source,code,offline,website,preview,htm,css,javascript,devel
 
 `screenshots/appstore/ko/`(한국어)와 `screenshots/appstore/en/`(영어)에 앱스토어 규격 크기로 들어 있습니다. CI가 실제 시뮬레이터에서 각 언어로 앱을 실행해 찍습니다.
 
-- iPhone 6.9형 (1320 × 2868): `iphone-1-library`, `iphone-2-viewer`, `iphone-3-folder`, `iphone-4-source`
-- iPad 13형 (2064 × 2752): `ipad-1-viewer`, `ipad-2-folder`, `ipad-3-source`
+- iPhone 6.9형 (1320 × 2868): `iphone-1-library`, `iphone-2-viewer`, `iphone-3-folder`, `iphone-4-source`, `iphone-5-markdown`, `iphone-6-dark`
+- iPad 13형 (2064 × 2752): `ipad-1-viewer`, `ipad-2-folder`, `ipad-3-source`, `ipad-4-markdown`, `ipad-5-dark`
 
 ## 앱 언어
 
