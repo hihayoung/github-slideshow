@@ -1078,7 +1078,7 @@ function billDenture(g,gi,raw,ids,add,note,P){
       else note('국소의치 클래스프 개수가 없어 鉤 점수를 넣지 않았습니다. "クラスプ2"처럼 적어 주세요.');
       if(/バー|大連結子|바\b/.test(raw))add(gi,/屈曲/.test(raw)?'大連結子 屈曲（不銹鋼）':'大連結子 鋳造（コバルトクロム）',/屈曲/.test(raw)?298:487,true)}
   }
-  if(/調整|조정/.test(raw)&&!ids.has('set')&&!ids.has('kocho')){if(/新製有床義歯管理|義管/.test(raw))note('新製有床義歯管理料를 산정한 달에는 歯科口腔リハビリテーション料1을 따로 산정하지 않았습니다.');else add(gi,'歯科口腔リハビリテーション料1（有床義歯）',114,true)}
+  if(/調整|조정/.test(raw)&&!ids.has('set')&&!ids.has('kocho'))add(gi,'歯科口腔リハビリテーション料1（有床義歯）',114,true);
 }
 function billBridge(g,gi,raw,ids,add,note,prevHas,P,ctx){
   const T=g.teeth;if(!T.length){note('ブリッジ 부위(예: 右下5-7)가 없어 계산하지 않았습니다.');return}
@@ -1146,7 +1146,7 @@ function billVisit(v,prev,p){
   if(cfg.bukka)add(-1,'歯科外来物価対応料',first?3:1);
   let once={};
   v.parsed.groups.forEach((g,gi)=>{
-    const raw=g.raw||g.findings.join(' ');const ids=new Set(g.txs.map(t=>t.id));if(ids.has('splint')){ids.delete('set');ids.delete('bite')}
+    const raw=g.raw||g.findings.join(' ');const ids=new Set(g.txs.map(t=>t.id));const spl=ids.has('splint')?{set:ids.has('set'),bite:ids.has('bite'),insho:ids.has('insho')}:null;if(spl){ids.delete('set');ids.delete('bite');ids.delete('insho')}
     const T=g.teeth.length?g.teeth:[null];const nT=g.teeth.length||1;
     const isDent=DENT_RE.test(raw),isBr=!isDent&&ids.has('br');
     if(isDent)billDenture(g,gi,raw,ids,add,note,P);
@@ -1167,10 +1167,9 @@ function billVisit(v,prev,p){
           if(ids.has('nanbatsu')&&c!=='dec')add(gi,'難抜歯加算',P(230,345))}
       }
       if(ids.has('cr')&&/根面/.test(raw)&&!/根面板/.test(raw)){
-        add(gi,'窩洞形成 単純（根面被覆の根面形成）',P(60,90),true);
+        add(gi,'歯冠形成 3のイ 単純なもの（根面被覆）',P(60,90));
         if(/グラスアイオノマー|(?<![A-Za-z])GI(?![A-Za-z])/i.test(raw))note('根面被覆 レジン充填 グラスアイオノマー系는 早見表에 점수가 없어 계산하지 않았습니다.');
         else add(gi,'根面被覆 レジン充填（複合レジン系・材料料込み）',P(118,171));
-        note('根面被覆(レジン充填)의 형성은 근면판과 같은 窩洞形成 単純으로 추정했습니다. 청구 전 최신 통지로 확인하세요.');
       }
       else if(ids.has('cr')){const cx=/MOD|MO|DO|複雑|2面|隣接|복잡/i.test(raw);
         add(gi,'即時充填形成',P(128,192));add(gi,`充填1（${cx?'複雑':'単純'}）`,cx?FILL(158,237):FILL(106,159),!/単純|複雑|MOD|MO|DO|2面|隣接/i.test(raw));add(gi,`充填用材料Ⅰ 光重合型CR（${cx?'複雑':'単純'}）`,cx?31:12)}
@@ -1188,7 +1187,7 @@ function billVisit(v,prev,p){
         if(type==='inlay')add(gi,'インレー修復形成',P(120,180));
         else if(type==='fmc')add(gi,`歯冠形成 FMC（${vital?'生PZ':'失PZ'}）`,vital?P(306,459):P(166,249),true);
         else if(type==='cadcam')add(gi,`歯冠形成 CAD/CAM冠（${vital?'生PZ':'失PZ'}）`,vital?P(796,1194):P(636,954),true);
-        else if(type==='keeper'||type==='konmen')add(gi,`窩洞形成 単純（${type==='keeper'?'キーパー付根面板':'根面板'}の根面形成）`,P(60,90));
+        else if(type==='keeper'||type==='konmen')add(gi,`歯冠形成 3のイ 単純なもの（${type==='keeper'?'キーパー付根面板':'根面板'}）`,P(60,90));
         else note(`${g.palmer||''} 形成: 補綴 종류(In/FMC/CAD/CAM冠)가 없어 계산하지 않았습니다.`);
         if(type&&type!=='keeper'&&type!=='konmen')add(gi,'補綴時診断料（新製以外）',70);
       }
@@ -1221,13 +1220,22 @@ function billVisit(v,prev,p){
       if(!m)note('磁石構造体 개수를 몰라 1개로 계산했습니다. "磁石2"처럼 적어 주세요.');
       if(isDent&&!ids.has('set')&&!/修理/.test(raw))note('기존 의치에 磁石構造体를 붙이는 경우 有床義歯修理 등은 메모에 "修理"를 적으면 함께 계산합니다.')}
     // per site / per visit items
-    if(ids.has('splint')){ids.delete('set');ids.delete('bite');
-      const n=(raw.match(/口腔内装置\s?([1-3１-３])/)||[])[1];const k=n?'１２３'.includes(n)?'１２３'.indexOf(n)+1:+n:0;
-      const tmj=/顎関節/.test(raw),pe=/歯周/.test(raw),sas=/無呼吸|SAS/.test(raw);
+    if(spl){
+      const n=(raw.match(/口腔内装置\s?([1-3１-３])/)||[])[1];
+      let k=n?('１２３'.includes(n)?'１２３'.indexOf(n)+1:+n):/アクリル|レジン床|義歯床用/.test(raw)?1:/咬合(?:関係)?(?:なし|無し|付与なし)/.test(raw)?3:/咬合(?:関係)?(?:付与|あり|有り)/.test(raw)?2:0;
+      const tmj=/顎関節/.test(raw),pe=/歯周治療用/.test(raw),sas=/無呼吸|SAS/.test(raw),brux=!tmj&&!pe;
       if(sas)note('睡眠時無呼吸症候群に対する口腔内装置는 의과 의뢰가 필요해 자동 계산하지 않았습니다.');
-      else if(!k)note('口腔内装置는 1·2·3 구분(제작 방법)에 따라 점수가 다릅니다. 메모에 "口腔内装置2"처럼 적으면 계산합니다.');
-      else{const t={1:tmj?[1530,1545,'顎関節治療用装置']:[1650,1725,'歯ぎしりに対する口腔内装置'],2:tmj?[830,845,'顎関節治療用装置']:pe?[830,845,'歯周治療用装置']:[950,1025,'歯ぎしりに対する口腔内装置'],3:[800,875,'歯ぎしりに対する口腔内装置']}[k];
-        add(gi,`口腔内装置${k}（${t[2]}・装着料込み）`,P(t[0],t[1]))}}
+      else{
+        if(spl.insho)add(gi,'印象採得（口腔内装置等）',P(42,63));
+        if(spl.bite&&k===1)add(gi,'咬合採得（多数歯欠損に準じる）',P(187,281));
+        if(spl.bite&&k>1)note('口腔内装置2·3의 咬合採得은 所定点数에 포함됩니다.');
+        const deliver=spl.set||(!spl.insho&&!spl.bite);
+        if(deliver){
+          if(!k)note('口腔内装置는 제작 방법으로 1(義歯床用アクリリック樹脂)·2(熱可塑性シート 등, 咬合付与)·3(咬合付与なし)로 나뉩니다. 메모에 "口腔内装置2"나 "アクリル"·"咬合付与"처럼 적으면 계산합니다.');
+          else if(tmj&&k===3)note('顎関節治療用装置는 口腔内装置1 또는 2로만 산정합니다.');
+          else{add(gi,`口腔内装置${k}（${tmj?'顎関節治療用装置':pe?'歯周治療用装置':brux?'歯ぎしりに対する口腔内装置':''}）`,[0,1500,800,650][k]);
+            if(brux)add(gi,'装着（歯ぎしりに対する口腔内装置）',P(150,225));else add(gi,'装着（口腔内装置等）',P(30,45));
+            if(brux&&k<3)note('歯ぎしり用 口腔内装置1·2는 장착 후 조정 시 口腔内装置調整2(120)로 산정합니다.')}}}}
     if(ids.has('sokuha'))add(gi,'抜歯窩再掻爬手術',P(130,195));
     if(ids.has('ibutsu'))for(let i=0;i<nT;i++)add(gi,'根管内異物除去'+(/顕微鏡/.test(raw)?'＋手術用顕微鏡加算':''),P(150,225)+(/顕微鏡/.test(raw)?P(400,600):0));
     if(ids.has('hahen'))for(let i=0;i<nT;i++)add(gi,'歯の破折片除去',P(30,45));
@@ -1241,20 +1249,22 @@ function billVisit(v,prev,p){
     if(ids.has('sealant')){const gi2=/グラスアイオノマー|(?<![A-Za-z])GI(?![A-Za-z])/i.test(raw),au=/自動練和/.test(raw);
       for(let i=0;i<nT;i++)add(gi,`初期う蝕早期充填処置（${gi2?'グラスアイオノマー系'+(au?'・自動練和型':'・標準型'):'複合レジン系'}・材料料込み）`,gi2?(au?P(142,209):P(141,208)):P(146,213))}
     if(ids.has('shisei')&&!once.shisei){once.shisei=1;add(gi,'機械的歯面清掃処置',P(72,108));note('機械的歯面清掃処置는 2월에 1회까지입니다.')}
-    if(ids.has('fl')&&!once.fl){once.fl=1;
+    if(ids.has('fl')&&!once.fl){once.fl=1;note('フッ化物歯面塗布는 관리료(う蝕多発傾向者=歯科疾患管理料, 根面う蝕=根面う蝕管理料, エナメル質初期う蝕=エナメル質初期う蝕管理料)를 산정한 환자만 가능하며, 2회째부터는 3개월 간격입니다.');
       if(age!=null&&age<16)add(gi,'フッ化物歯面塗布処置（う蝕多発傾向者）',P(110,165));
       else if(/根面/.test(raw)&&(age==null||age>=65))add(gi,'フッ化物歯面塗布処置（初期の根面う蝕）',P(80,120),age==null);
       else if(/エナメル|初期/.test(raw))add(gi,'フッ化物歯面塗布処置（エナメル質初期う蝕）',P(100,150));
       else note('フッ化物歯面塗布는 16세 미만 う蝕多発傾向者·65세 이상 초기 根面う蝕·エナメル質初期う蝕일 때만 보험 청구됩니다. 해당하면 메모에 적어 주세요.')}
     if(ids.has('kotei')){
-      const surg=['fop','enap','pcur','gect'].some(x=>ids.has(x))||/歯周外科|術後/.test(raw),trauma=/脱臼|再植|移植|외상|탈구/.test(raw)||g.diags.some(d=>d.id==='Lux');
+      const post=/術後|術前/.test(raw);if(post)['fop','enap','pcur','gect'].forEach(x=>ids.delete(x));
+      const sameDay=!post&&['fop','enap','pcur','gect'].some(x=>ids.has(x)),trauma=/脱臼|再植|移植|외상|탈구/.test(raw)||g.diags.some(d=>d.id==='Lux');
       const nm=raw.match(/(\d{1,2})\s?歯(?:の)?固定|固定\s?(\d{1,2})\s?歯/);const n=nm?+(nm[1]||nm[2]):Math.max(nT-2,1);
-      if(trauma)add(gi,'暫間固定（困難なもの・外傷）',P(500,750));
-      else if(surg&&n<4)note('歯周外科手術에 따른 4歯 미만 暫間固定은 手術 점수에 포함되어 따로 계산하지 않았습니다.');
-      else if(surg)add(gi,'暫間固定（困難なもの）',P(500,750),!nm);
-      else if(!once.kotei){once.kotei=1;add(gi,'暫間固定（簡単なもの）',P(200,300),!nm)}
-      if(!nm&&!trauma)note(`暫間固定의 치수는 固定源(양 끝 치아)을 빼고 ${n}歯로 계산했습니다. 다르면 "固定3歯"처럼 적어 주세요.`);
-      if(!surg&&!trauma&&n>=4)note('歯周外科手術이 없는 暫間固定은 4歯 이상이어도 簡単なもの입니다.');}
+      const sm=raw.match(/(?:手術|FOp|フラップ)\s?(\d{1,2})\s?歯|(\d{1,2})\s?歯(?:の)?(?:手術|FOp)/);const st=sm?+(sm[1]||sm[2]):nT;
+      if(trauma)add(gi,'暫間固定（困難なもの・外傷/再植/移植）',P(500,750));
+      else if(sameDay){if(st>=4&&n>=4)add(gi,'暫間固定（困難なもの・歯周外科手術と同時）',P(500,750),!nm);else note('歯周外科手術と同時の暫間固定「簡単なもの」は手術の所定点数に含まれ、別に算定しませんでした（手術4歯以上かつ固定4歯以上なら困難なもの）。')}
+      else if(/術前/.test(raw)){if(!once.kotei){once.kotei=1;add(gi,'暫間固定（簡単なもの・歯周外科手術前）',P(200,300))}note('歯周外科手術前の暫間固定は歯数にかかわらず簡単なもので、術前期間中1顎1回に限ります。')}
+      else if(/術後/.test(raw)){const hard=st>=4&&n>=4;if(hard)add(gi,'暫間固定（困難なもの・歯周外科手術後）',P(500,750),!sm||!nm);else if(!once.kotei){once.kotei=1;add(gi,'暫間固定（簡単なもの・歯周外科手術後）',P(200,300),!sm)}
+        note('歯周外科手術後の暫間固定は手術歯数4歯以上で困難なもの、4歯未満で簡単なものです。2回目以降は6月に1回です。'+(sm?'':' 手術歯数は書かれた歯の数で推定しました。「手術5歯」のように書くと正確になります。'))}
+      else{if(!once.kotei){once.kotei=1;add(gi,'暫間固定（簡単なもの）',P(200,300))}note('歯周外科手術を行わない暫間固定は歯数にかかわらず簡単なもので、1顎単位・6月に1回です。術前/術後なら「術前」「術後」と書いてください。')}}
     if(ids.has('fop'))for(let i=0;i<nT;i++)add(gi,'歯肉剥離掻爬手術',P(630,945));
     if(ids.has('enap'))for(let i=0;i<nT;i++)add(gi,'新付着手術',P(160,240));
     if(ids.has('pcur'))for(let i=0;i<nT;i++)add(gi,'歯周ポケット掻爬術',P(80,120));
@@ -1274,7 +1284,8 @@ function billVisit(v,prev,p){
       else{add(gi,`${pr?'歯周精密検査':'歯周基本検査'}（${lab}）`,(pr?[100,220,400]:[50,110,200])[b<0?2:b],b<0);if(b<0)note('歯周病検査는 잔존치 수에 따라 다릅니다. 20歯以上으로 가정했습니다. 메모에 "現在歯18"처럼 적으면 바뀝니다.')}}
     if(ids.has('pano'))add(gi,'パノラマ断層撮影（デジタル）',402);
     if(ids.has('dental')){const m=raw.match(/(\d+)\s?枚/);const n=m?+m[1]:1;add(gi,`歯科X線 単純撮影（デジタル）${n}枚`,58*n,!m)}
-    if(ids.has('kocho')&&!once.kocho){once.kocho=1;const ten=/10歯以上|全顎/.test(raw)||g.region==='全顎'||/全顎/.test(g.palmer||'')||nT>=10||v.parsed.groups.some(x=>x.region==='全顎'&&!(x.txs||[]).length);add(gi,ten?'咬合調整（10歯以上）':'咬合調整（1〜9歯）',ten?P(60,90):P(40,60))}
+    if(ids.has('kocho')&&['kanbatsu','kankon','pulpot','batsu','nanbatsu'].some(x=>ids.has(x)))note('歯内治療·抜歯에 따른 安静 목적의 削合은 해당 처치에 포함되어 咬合調整을 따로 산정하지 않았습니다.');
+    else if(ids.has('kocho')&&!once.kocho){once.kocho=1;note('咬合調整은 6개월에 1회이며, 一次性咬合性外傷·二次性咬合性外傷·歯冠形態修正 중 무엇인지 摘要에 적어야 합니다.');const ten=/10歯以上|全顎/.test(raw)||g.region==='全顎'||/全顎/.test(g.palmer||'')||nT>=10||v.parsed.groups.some(x=>x.region==='全顎'&&!(x.txs||[]).length);add(gi,ten?'咬合調整（10歯以上）':'咬合調整（1〜9歯）',ten?P(60,90):P(40,60))}
     if(ids.has('hysT')&&!once.hys){once.hys=1;add(gi,nT>=4?'知覚過敏処置（4歯以上）':'知覚過敏処置（3歯まで）',nT>=4?P(56,84):P(46,69))}
     if(ids.has('pT')&&!once.pt){once.pt=1;add(gi,'歯周病処置',P(14,21))}
     if((ids.has('senjo')||ids.has('basshi'))&&!once.post){once.post=1;add(gi,'口腔内外科後処置',P(22,33))}
