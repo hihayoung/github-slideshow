@@ -237,6 +237,9 @@ final class HTMLPocketUITests: XCTestCase {
         app.segmentedControls.buttons["전체"].tap()
         app.staticTexts[portfolio].swipeLeft()
         app.buttons["삭제"].tap()
+        let confirm = app.buttons["삭제하기"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "delete asks first")
+        confirm.tap()
         XCTAssertFalse(app.staticTexts[portfolio].waitForExistence(timeout: 2), "deleted item gone")
         XCTAssertTrue(app.staticTexts[todo].exists)
     }

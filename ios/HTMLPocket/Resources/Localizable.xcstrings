@@ -142,6 +142,16 @@
         }
       }
     },
+    "“%@”을(를) 삭제할까요?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete “%@”?"
+          }
+        }
+      }
+    },
     "계속 편집": {
       "localizations": {
         "en": {
@@ -288,6 +298,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This file was deleted"
+          }
+        }
+      }
+    },
+    "삭제하기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
           }
         }
       }
@@ -568,6 +588,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Edit Code"
+          }
+        }
+      }
+    },
+    "파일 앱의 HTML 포켓 폴더에서도 지워져요.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is also removed from the HTML Pocket folder in the Files app."
           }
         }
       }

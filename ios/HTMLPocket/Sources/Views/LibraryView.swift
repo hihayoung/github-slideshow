@@ -15,6 +15,8 @@ struct LibraryView: View {
     @State private var newName = ""
     /// Item made in the paste sheet, opened once the sheet has finished closing.
     @State private var pastedID: UUID?
+    /// Item waiting for the user to confirm its deletion.
+    @State private var deleting: LibraryItem?
 
     private var filtered: [LibraryItem] {
         store.items
@@ -37,7 +39,7 @@ struct LibraryView: View {
                     ItemRow(item: item)
                         .tag(item.id)
                         .swipeActions(edge: .trailing) {
-                            Button(role: .destructive) { delete(item) } label: {
+                            Button(role: .destructive) { deleting = item } label: {
                                 Label("삭제", systemImage: "trash")
                             }
                         }
@@ -60,7 +62,7 @@ struct LibraryView: View {
                             Button { newName = item.name; renaming = item } label: {
                                 Label("이름 바꾸기", systemImage: "pencil")
                             }
-                            Button(role: .destructive) { delete(item) } label: {
+                            Button(role: .destructive) { deleting = item } label: {
                                 Label("삭제", systemImage: "trash")
                             }
                         }
@@ -144,6 +146,16 @@ struct LibraryView: View {
             TextField("이름", text: $newName)
             Button("취소", role: .cancel) {}
             Button("저장") { if let item = renaming { store.rename(item, to: newName) } }
+        }
+        .confirmationDialog(
+            Text("“\(deleting?.name ?? "")”을(를) 삭제할까요?"),
+            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("삭제하기", role: .destructive) { if let item = deleting { delete(item) } }
+            Button("취소", role: .cancel) {}
+        } message: {
+            Text("파일 앱의 HTML 포켓 폴더에서도 지워져요.")
         }
         .alert("열 수 없어요", isPresented: Binding(get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } })) {
             Button("확인", role: .cancel) {}

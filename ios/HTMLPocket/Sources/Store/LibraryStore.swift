@@ -45,7 +45,7 @@ final class LibraryStore: ObservableObject {
             for url in (try? fm.contentsOfDirectory(at: docs, includingPropertiesForKeys: nil)) ?? [] {
                 try? fm.removeItem(at: url)
             }
-            for key in ["samplesInstalled", "jsEnabled", "zoom", Self.scrollKey] { UserDefaults.standard.removeObject(forKey: key) }
+            for key in ["samplesInstalled", "jsEnabled", "zoom", Self.scrollKey, Self.failedZipsKey] { UserDefaults.standard.removeObject(forKey: key) }
         }
         #endif
         try? fm.createDirectory(at: root, withIntermediateDirectories: true)
@@ -179,11 +179,9 @@ final class LibraryStore: ObservableObject {
                 continue
             }
             let before = item
-            if (try? scan(&item)) == nil {
-                // No pages left in it: leave the files alone, but drop it from the library.
-                changed = true
-                continue
-            }
+            // A folder with no pages right now (say, a page being replaced in Files) keeps
+            // its item, with its favourite and history, until the folder itself is gone.
+            if (try? scan(&item)) == nil { item = before }
             if let last = item.lastPage, !item.pagePaths.contains(last) { item.lastPage = nil }
             if item != before { changed = true }
             kept.append(item)
@@ -218,16 +216,26 @@ final class LibraryStore: ObservableObject {
                     errorMessage = String(localized: "“\(name)” 열기 실패: \(error.localizedDescription)")
                 }
             } else if Self.isZip(name) {
-                if (try? importOne(url)) != nil {
+                // A ZIP that failed once is reported once, not on every return to the app.
+                let date = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+                let key = name + "|" + String(date?.timeIntervalSince1970 ?? 0)
+                var failed = UserDefaults.standard.stringArray(forKey: Self.failedZipsKey) ?? []
+                guard !failed.contains(key) else { continue }
+                do {
+                    _ = try importOne(url)
                     try? fm.removeItem(at: url)
                     changed = true
-                } else {
-                    errorMessage = String(localized: "“\(name)” 열기 실패: \(PocketError.badZip.localizedDescription)")
+                } catch {
+                    failed.append(key)
+                    UserDefaults.standard.set(failed, forKey: Self.failedZipsKey)
+                    errorMessage = String(localized: "“\(name)” 열기 실패: \(error.localizedDescription)")
                 }
             }
         }
         if changed { persist() }
     }
+
+    private static let failedZipsKey = "failedZips"
 
     #if DEBUG
     private func dropIntoDocuments() {
@@ -488,7 +496,12 @@ final class LibraryStore: ObservableObject {
     }
 
     func delete(_ item: LibraryItem) {
-        try? fm.removeItem(at: folder(for: item))
+        // The folder may be the user's only copy (put in through the Files app), so it goes
+        // to Files' Recently Deleted where possible rather than being erased.
+        let target = folder(for: item)
+        if (try? fm.trashItem(at: target, resultingItemURL: nil)) == nil {
+            try? fm.removeItem(at: target)
+        }
         items.removeAll { $0.id == item.id }
         persist()
         var positions = scrollPositions
