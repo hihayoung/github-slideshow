@@ -1025,6 +1025,10 @@ function rootsOf(t,raw){const m=raw.match(/([1-4])\s?(?:根|근)/);if(m)return{n
 function sextants(g){if(g.region==='全顎')return 6;if(g.region)return 3;
   const s=new Set(g.teeth.map(t=>t.q[0]+(/[A-E]/.test(t.t)?'ABC'.includes(t.t):+t.t<=3?'A':t.q)));return Math.max(1,s.size)}
 function ageAt(p,date){const b=(p.hx||{}).birth;if(!b||!/^\d{4}-\d{2}-\d{2}$/.test(b))return null;const [y,m,d]=b.split('-').map(Number),[Y,M,D]=date.split('-').map(Number);return Y-y-((M<m||(M===m&&D<d))?1:0)}
+/* 金属材料料: 令和8年保医発0305第2号 別紙1 の点数(金パラ 4,779円/g・銀合金第2種 287円/g 時点)を
+   最新の告示価格で比例換算。令和8年11月30日 厚生労働省告示第403号(12月1日施行): 金パラ 4,900円/g, 銀合金第2種 346円/g */
+const METAL={date:'2026-12-01',kp:4900,kpBase:4779,ag:346,agBase:287};
+const mK=v=>Math.round(v*METAL.kp/METAL.kpBase),mA=v=>Math.round(v*METAL.ag/METAL.agBase),mtl=(silver,k,a)=>silver?mA(a):mK(k);
 /* 装着材料料 (1歯につき): 歯科用合着・接着材料 Ⅰ標準17/自動練和36, Ⅱ標準10/自動練和12, Ⅲ12, Ⅳ又は即時硬化レジン4, 仮着用セメント4 */
 function lutingFee(raw,resinReq){
   if(/仮着/.test(raw))return{name:'装着材料料 仮着用セメント',pt:4,est:false};
@@ -1105,13 +1109,13 @@ function billBridge(g,gi,raw,ids,add,note,prevHas,P,ctx){
   if(ids.has('set')){
     add(gi,`ブリッジ 装着料（${lab}）`,big?P(300,450):P(150,225),E);
     for(const t of abut){const c=toothCls(t);
-      if(c==='ant')add(gi,`支台 レジン前装金属冠 Br支台（${t.t}・${silver?'銀合金':'金パラ'}）`,silver?1404:2977,true);
-      else if(c==='pre'&&fac)add(gi,`支台 レジン前装金属冠（${t.t}・${silver?'銀合金':'金パラ'}）`,silver?1330:2903,true);
-      else add(gi,`支台 FMC（${t.t}・${silver?'銀合金':'金パラ'}）`,silver?(c==='mol'?601:563):(c==='mol'?2482:1907),true)}
+      if(c==='ant')add(gi,`支台 レジン前装金属冠 Br支台（${t.t}・${silver?'銀合金':'金パラ'}）`,1174+mtl(silver,1500,159),true);
+      else if(c==='pre'&&fac)add(gi,`支台 レジン前装金属冠（${t.t}・${silver?'銀合金':'金パラ'}）`,1100+mtl(silver,1500,159),true);
+      else add(gi,`支台 FMC（${t.t}・${silver?'銀合金':'金パラ'}）`,459+(c==='mol'?mtl(silver,1682,99):mtl(silver,1204,72)),true)}
     for(const t of pon){const c=toothCls(t);let n,v;
-      if(c==='ant'){n='レジン前装金属';v=silver?1318:2579}
-      else if(fac){n='レジン前装金属';v=silver?(c==='mol'?632:772):(c==='mol'?2822:2388)}
-      else{n='鋳造';v=silver?542:(c==='mol'?2762:2188)}
+      if(c==='ant'){n='レジン前装金属';v=434+746+mtl(silver,1164,97)}
+      else if(fac){n='レジン前装金属';v=434+(c==='mol'?60:200)+mtl(silver,c==='mol'?1936:1459,97)}
+      else{n='鋳造';v=434+mtl(silver,c==='mol'?1936:1459,76)}
       add(gi,`ポンティック ${n}（${t.t}・${silver?'銀合金':'金パラ'}）`,v,true)}
     {const L=lutingFee(raw,false);add(gi,`${L.name}×${abut.length}（支台歯）`,L.pt*abut.length,true)}
     note('ブリッジ 装着材料料는 支台歯 수만큼 넣었습니다.');
@@ -1199,11 +1203,11 @@ function billVisit(v,prev,p){
       if(!ids.has('set')&&type&&/仮着/.test(raw))add(gi,'装着材料料 仮着用セメント',4);
       if(ids.has('set')){add(gi,'装着料（歯冠修復）',P(45,68),!type);
         const c=t?cls(t):'mol';
-        if(type==='konmen'&&c!=='dec')add(gi,`根面被覆 根面板（${silver?'銀合金':'金パラ'}・${c==='mol'?'大臼歯':'前歯・小臼歯'}）`,silver?(c==='mol'?276:257):(c==='mol'?916:695),!/金パラ|銀/.test(raw));
-        if(type==='keeper'&&c!=='dec')add(gi,`磁性アタッチメント キーパー付根面板（${silver?'銀合金':'金パラ'}・${c==='mol'?'大臼歯':'前歯・小臼歯'}）`,silver?(c==='mol'?902:879):(c==='mol'?2090:1748),!/金パラ|銀/.test(raw));
+        if(type==='konmen'&&c!=='dec')add(gi,`根面被覆 根面板（${silver?'銀合金':'金パラ'}・${c==='mol'?'大臼歯':'前歯・小臼歯'}）`,225+(c==='mol'?mtl(silver,574,36):mtl(silver,391,22)),!/金パラ|銀/.test(raw));
+        if(type==='keeper'&&c!=='dec')add(gi,`磁性アタッチメント キーパー付根面板（${silver?'銀合金':'金パラ'}・${c==='mol'?'大臼歯':'前歯・小臼歯'}）`,580+233+(c==='mol'?mtl(silver,1062,62):mtl(silver,778,46)),!/金パラ|銀/.test(raw));
         if(type==='cadcam'){add(gi,'内面処理加算1',P(55,83));const m=c==='ant'?['Ⅳ',1528]:c==='pre'?['Ⅰ',1369]:['Ⅲ',1473];add(gi,`CAD/CAM冠（材料${m[0]}）`,m[1],true)}
-        else if(type==='fmc'&&c!=='ant'&&c!=='dec')add(gi,`FMC ${silver?'銀合金':'金パラ'}（${c==='pre'?'小臼歯':'大臼歯'}）`,silver?(c==='pre'?563:601):(c==='pre'?1907:2482),true);
-        else if(type==='inlay'&&c!=='dec'){const cx=/複雑|MOD|MO|DO|2面|복잡/i.test(raw);const tb=silver?{pre:[224,353],ant:[224,353],mol:[243,376]}:{pre:[662,1222],ant:[662,1222],mol:[883,1564]};
+        else if(type==='fmc'&&c!=='ant'&&c!=='dec')add(gi,`FMC ${silver?'銀合金':'金パラ'}（${c==='pre'?'小臼歯':'大臼歯'}）`,459+(c==='pre'?mtl(silver,1204,72):mtl(silver,1682,99)),true);
+        else if(type==='inlay'&&c!=='dec'){const cx=/複雑|MOD|MO|DO|2面|복잡/i.test(raw);const ms=c==='mol'?(silver?[36,62]:[574,1062]):(silver?[22,46]:[391,778]),tb={[c]:[192+(silver?mA(ms[0]):mK(ms[0])),287+(silver?mA(ms[1]):mK(ms[1]))]};
           add(gi,`インレー ${silver?'銀合金':'金パラ'}（${cx?'複雑':'単純'}）`,tb[c][cx?1:0],true)}
         {const L=lutingFee(raw,type==='cadcam');add(gi,L.name,L.pt,L.est);
           if(L.est)note(type==='cadcam'?'CAD/CAM冠·インレー는 接着性レジンセメント(合着・接着材料Ⅰ)로 가정했습니다.':'合着材가 적혀 있지 않아 グラスアイオノマー系(合着・接着材料Ⅱ)로 가정했습니다. "レジンセメント"·"自動練和"처럼 적으면 바뀝니다.')}
@@ -1304,6 +1308,7 @@ function billVisit(v,prev,p){
   if(/実地/.test(allRaw))add(-1,'歯科衛生実地指導料1',80);
   if(v.parsed.rx.length){const u3=age!=null&&age<3;if(cfg.rxOut)add('rx','処方箋料（6種以下）'+(u3?'＋3歳未満':''),60+(u3?3:0));else{add('rx','処方料（6種以下）'+(u3?'＋3歳未満':''),42+(u3?3:0));add('rx','調剤料（内服・頓服）',11);note('院内処方의 薬剤料는 약가에 따라 따로 계산합니다.')}}
   const total=items.reduce((s,x)=>s+x.pt,0);
+  if(items.some(x=>/金パラ|銀合金/.test(x.name)))note(`金属 재료료는 ${METAL.date} 시행 告示 가격(金パラ ${METAL.kp.toLocaleString()}円/g · 銀合金 ${METAL.ag}円/g)으로 환산했습니다. 공식 재료료 점수표와 1~2점 차이가 날 수 있고, 金パラ는 3·6·9·12월에 가격이 바뀝니다.`);
   return{items,notes,total,first,est:items.some(x=>x.est)};
 }
 function billFor(v,p){const i=p.visits.indexOf(v);const prev=i>=0?p.visits.slice(0,i):p.visits.slice();return billVisit(v,prev,p)}
