@@ -1246,7 +1246,15 @@ function billVisit(v,prev,p){
       else if(/根面/.test(raw)&&(age==null||age>=65))add(gi,'フッ化物歯面塗布処置（初期の根面う蝕）',P(80,120),age==null);
       else if(/エナメル|初期/.test(raw))add(gi,'フッ化物歯面塗布処置（エナメル質初期う蝕）',P(100,150));
       else note('フッ化物歯面塗布는 16세 미만 う蝕多発傾向者·65세 이상 초기 根面う蝕·エナメル質初期う蝕일 때만 보험 청구됩니다. 해당하면 메모에 적어 주세요.')}
-    if(ids.has('kotei')){const hard=/困難/.test(raw);add(gi,`暫間固定（${hard?'困難':'簡単'}なもの）`,hard?P(500,750):P(200,300),!/簡単|困難/.test(raw))}
+    if(ids.has('kotei')){
+      const surg=['fop','enap','pcur','gect'].some(x=>ids.has(x))||/歯周外科|術後/.test(raw),trauma=/脱臼|再植|移植|외상|탈구/.test(raw)||g.diags.some(d=>d.id==='Lux');
+      const nm=raw.match(/(\d{1,2})\s?歯(?:の)?固定|固定\s?(\d{1,2})\s?歯/);const n=nm?+(nm[1]||nm[2]):Math.max(nT-2,1);
+      if(trauma)add(gi,'暫間固定（困難なもの・外傷）',P(500,750));
+      else if(surg&&n<4)note('歯周外科手術에 따른 4歯 미만 暫間固定은 手術 점수에 포함되어 따로 계산하지 않았습니다.');
+      else if(surg)add(gi,'暫間固定（困難なもの）',P(500,750),!nm);
+      else if(!once.kotei){once.kotei=1;add(gi,'暫間固定（簡単なもの）',P(200,300),!nm)}
+      if(!nm&&!trauma)note(`暫間固定의 치수는 固定源(양 끝 치아)을 빼고 ${n}歯로 계산했습니다. 다르면 "固定3歯"처럼 적어 주세요.`);
+      if(!surg&&!trauma&&n>=4)note('歯周外科手術이 없는 暫間固定은 4歯 이상이어도 簡単なもの입니다.');}
     if(ids.has('fop'))for(let i=0;i<nT;i++)add(gi,'歯肉剥離掻爬手術',P(630,945));
     if(ids.has('enap'))for(let i=0;i<nT;i++)add(gi,'新付着手術',P(160,240));
     if(ids.has('pcur'))for(let i=0;i<nT;i++)add(gi,'歯周ポケット掻爬術',P(80,120));
@@ -1266,7 +1274,7 @@ function billVisit(v,prev,p){
       else{add(gi,`${pr?'歯周精密検査':'歯周基本検査'}（${lab}）`,(pr?[100,220,400]:[50,110,200])[b<0?2:b],b<0);if(b<0)note('歯周病検査는 잔존치 수에 따라 다릅니다. 20歯以上으로 가정했습니다. 메모에 "現在歯18"처럼 적으면 바뀝니다.')}}
     if(ids.has('pano'))add(gi,'パノラマ断層撮影（デジタル）',402);
     if(ids.has('dental')){const m=raw.match(/(\d+)\s?枚/);const n=m?+m[1]:1;add(gi,`歯科X線 単純撮影（デジタル）${n}枚`,58*n,!m)}
-    if(ids.has('kocho')&&!once.kocho){once.kocho=1;const ten=/10歯以上|全顎/.test(raw)||g.region==='全顎'||/全顎/.test(g.palmer||'')||nT>=10;add(gi,ten?'咬合調整（10歯以上）':'咬合調整（1〜9歯）',ten?P(60,90):P(40,60))}
+    if(ids.has('kocho')&&!once.kocho){once.kocho=1;const ten=/10歯以上|全顎/.test(raw)||g.region==='全顎'||/全顎/.test(g.palmer||'')||nT>=10||v.parsed.groups.some(x=>x.region==='全顎'&&!(x.txs||[]).length);add(gi,ten?'咬合調整（10歯以上）':'咬合調整（1〜9歯）',ten?P(60,90):P(40,60))}
     if(ids.has('hysT')&&!once.hys){once.hys=1;add(gi,nT>=4?'知覚過敏処置（4歯以上）':'知覚過敏処置（3歯まで）',nT>=4?P(56,84):P(46,69))}
     if(ids.has('pT')&&!once.pt){once.pt=1;add(gi,'歯周病処置',P(14,21))}
     if((ids.has('senjo')||ids.has('basshi'))&&!once.post){once.post=1;add(gi,'口腔内外科後処置',P(22,33))}
