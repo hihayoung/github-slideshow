@@ -74,7 +74,23 @@ jobs:
 
       - name: Take App Store screenshots in simulators
         if: success()
+        timeout-minutes: 120
         run: |
+          # The Intel runner's simulator sometimes never finishes booting
+          # ("Waiting on System App"). Give each boot 10 minutes, then wipe
+          # the simulator and try again, up to three times.
+          boot() {
+            for try in 1 2 3; do
+              xcrun simctl boot "$1" 2>/dev/null || true
+              xcrun simctl bootstatus "$1" -b & local p=$!
+              ( sleep 600; kill $p 2>/dev/null ) & local w=$!
+              if wait $p; then kill $w 2>/dev/null; return 0; fi
+              echo "boot $try of $1 did not finish; erasing and retrying"
+              xcrun simctl shutdown "$1" 2>/dev/null || true
+              xcrun simctl erase "$1" || true
+            done
+            return 1
+          }
           mkdir -p shots
           APP=build/Build/Products/Debug-iphonesimulator/HTMLPocket.app
           pick() {
@@ -109,8 +125,7 @@ jobs:
           }
           for kind in iphone ipad; do
             if [ $kind = iphone ]; then UDID=$(pick "Pro Max" iPhone); else UDID=$(pick "iPad Pro 13" iPad); fi
-            xcrun simctl boot "$UDID"
-            xcrun simctl bootstatus "$UDID" -b
+            boot "$UDID"
             xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 \
               --wifiBars 3 --cellularMode active --cellularBars 4 || true
             xcrun simctl install "$UDID" "$APP"
