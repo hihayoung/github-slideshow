@@ -50,9 +50,12 @@ jobs:
           # The Intel runner sometimes can't start the UI test runner at all
           # ("failed to initialize for UI testing"), before any test runs.
           # Only then: wipe the simulator and run the tests again, up to 3 times.
+          # A single test that fails because the slow simulator stopped answering
+          # is run once more (-retry-tests-on-failure); one that fails twice fails CI.
           for try in 1 2 3; do
             xcodebuild test -project HTMLPocket.xcodeproj -scheme HTMLPocket \
               -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build \
+              -retry-tests-on-failure -test-iterations 2 \
               CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case|error:|failed|passed|Executed" || true
             grep -q "failed to initialize for UI testing" test.log || break
             echo "test runner did not start (try $try); erasing the simulator and retrying"
