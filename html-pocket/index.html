@@ -14,6 +14,7 @@
    TYPE Noto Sans KR + JetBrains Mono for source
    LAYOUT laptop: 340px library sidebar + viewer; phone: library or viewer, one at a time */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1114);--side:light-dark(#f4f4f2,#16191d);--ink:light-dark(#121417,#eceef0);--mute:light-dark(#5d636b,#98a0a9);--line:light-dark(#e2e2de,#262b31);--acc:light-dark(#c8106f,#ff5aa8);--accbg:light-dark(#fbe4f0,#3a1528);--code:light-dark(#fbfbfa,#121418);--tag:light-dark(#1f5fbf,#7fb0ff);--an:light-dark(#8a4b00,#f0b56a);--av:light-dark(#0b7a4b,#6fd6a2);--cm:light-dark(#8a8f96,#6c737b)}
+#undo{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;display:flex;gap:14px;align-items:center;background:var(--ink);color:var(--bg);padding:10px 14px 10px 18px;border-radius:12px;box-shadow:0 6px 24px #0004;font-size:14px;max-width:calc(100vw - 32px)}#undo[hidden]{display:none}#undo button{background:none;border:0;color:var(--acc);font:inherit;font-weight:700;cursor:pointer;padding:4px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -142,6 +143,7 @@ dialog textarea{min-height:200px;font:13px/1.5 "JetBrains Mono",monospace;resize
 </div>
 <div class="drop">여기에 놓아서 열기</div>
 
+<div id="undo" role="status" hidden><span id="undoMsg"></span><button type="button" id="undoBtn">되돌리기</button></div>
 <dialog id="dPaste">
   <h2>HTML 코드 붙여넣기</h2>
   <input id="pName" type="text" placeholder="파일 이름 (예: 메모.html)" autocomplete="off">
@@ -2538,6 +2540,10 @@ async function addZip(z){
 
 // names from Mac files can carry Korean as split jamo (NFD); keep them composed
 async function save(it){it.name=it.name.normalize('NFC');items.push(it);await put(it);renderList();open(it)}
+let undoTimer;
+// Deleting can't lose pasted or edited code for good: the item comes back with 되돌리기 for a few seconds.
+function showUndo(it){$('undoMsg').textContent=`“${it.name}” 삭제됨`;$('undo').hidden=false;clearTimeout(undoTimer);undoTimer=setTimeout(()=>{$('undo').hidden=true},8000);
+  $('undoBtn').onclick=async()=>{clearTimeout(undoTimer);$('undo').hidden=true;if(!items.some(i=>i.id===it.id)){items.push(it);await put(it)}renderList();open(it)}}
 function alertBox(msg){$('vSub').textContent=msg}
 
 $('oFile').onclick=()=>{pendingUpdate=null;$('pickF').click()};
@@ -2714,7 +2720,7 @@ $('tJs').onclick=()=>{js=!js;$('tJs').textContent=js?'JS 켜짐':'JS 꺼짐';$('
 $('vMore').onclick=()=>{if(!cur)return;$('mTitle').textContent=cur.name;$('mNote').textContent=`${cur.files.length}개 파일 · ${fmtSize(size(cur))} · ${new Date(cur.at).toLocaleString('ko')}`;$('mUpdate').hidden=cur.kind!=='file';$('mExport').textContent=cur.kind==='folder'?'폴더를 ZIP으로 내려받기':'내려받기';$('dMore').showModal()};
 $('mClose').onclick=()=>$('dMore').close();
 $('mCopy').onclick=async()=>{try{await navigator.clipboard.writeText(curSrc());$('mNote').textContent='소스를 복사했어요.'}catch(e){$('mNote').textContent='복사가 막혔어요. 소스 보기에서 직접 선택해 주세요.'}};
-$('mDel').onclick=async()=>{const id=cur.id;items=items.filter(i=>i.id!==id);await del(id);cur=null;$('dMore').close();$('frame').srcdoc='';$('src').innerHTML='';$('blank').style.display='grid';$('vName').textContent='파일을 골라 주세요';$('vSub').textContent='';$('pages').classList.remove('on');document.body.classList.remove('viewing');renderList()};
+$('mDel').onclick=async()=>{const id=cur.id,gone=cur;showUndo(gone);items=items.filter(i=>i.id!==id);await del(id);cur=null;$('dMore').close();$('frame').srcdoc='';$('src').innerHTML='';$('blank').style.display='grid';$('vName').textContent='파일을 골라 주세요';$('vSub').textContent='';$('pages').classList.remove('on');document.body.classList.remove('viewing');renderList()};
 $('mUpdate').onclick=()=>{pendingUpdate=cur;$('dMore').close();$('pickF').click()};
 /* export: a file as itself, a folder as a ZIP (stored entries, so no compressor is needed) */
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
