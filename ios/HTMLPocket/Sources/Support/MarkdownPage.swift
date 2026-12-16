@@ -63,5 +63,9 @@ enum MarkdownPage {
     th,td{border:1px solid var(--line);padding:6px 12px}th{background:var(--code)}
     hr{border:0;border-top:1px solid var(--line);margin:2em 0}
     li+li{margin-top:.25em}
+    li>p{margin:0}
+    li:has(>input[type=checkbox]){list-style:none}
+    li>input[type=checkbox]{margin:0 .5em 0 -1.4em;vertical-align:-.1em}
+    li>input[type=checkbox]+p{display:inline}
     """
 }
