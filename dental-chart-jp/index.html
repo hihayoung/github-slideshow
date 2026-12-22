@@ -364,6 +364,11 @@ i.est{font-style:normal;font-size:11px;color:#b45309;border:1px solid currentCol
 .d3-spt button:disabled{color:var(--muted);cursor:default}
 .d3-spt input{width:100%;min-width:0}
 .d3-ald b{font-family:var(--f-mono);font-size:22px;font-weight:500}
+.d3-shn{display:grid;gap:6px;width:100%;font-size:14.5px}
+.d3-shn textarea{width:100%;border:1px solid var(--rule);border-radius:var(--r);background:var(--surface);color:var(--ink);padding:8px 10px;font:inherit;font-family:var(--f-jp);resize:vertical}
+.d3-paper{width:100%;min-width:0;background:#fff;border:1px solid var(--rule);padding:16px}
+#print-sheet{display:none}
+@media print{html.sheet-print,html.sheet-print body{background:#fff;margin:0;padding:0}html.sheet-print body>*{display:none!important}html.sheet-print body>#print-sheet{display:block!important}@page{size:A4;margin:14mm}}
 </style>
 
 <header class="top"><div class="in">
@@ -1480,7 +1485,7 @@ const D3=(()=>{
   function speeStep(v){sk.push(v);pts=sk.filter(Boolean);if(sk.length<SPEE.length)return;
     const A=sk[0].p,I=sk[5].p,B=sk[10].p,n=I.clone().sub(A).cross(B.clone().sub(A)).normalize();if(n.dot(upLocal())<0)n.negate();
     const side=ix=>ix.reduce((m,i)=>{if(!sk[i])return m;const d=-sk[i].p.clone().sub(A).dot(n);return!m||d>m.d?{d,at:SPEE[i][0]}:m},null),R=side([1,2,3,4]),L=side([6,7,8,9]),f=x=>x?sgn(x.d).replace('+',''):'–';
-    meas.push({spee:true,pts,ref:[sk[0],sk[5],sk[10]],R,L,mm:0,txt:`R${f(R)} L${f(L)}mm`});sk=[];pts=[];measuring=''}
+    meas.push({spee:true,pts,ref:[sk[0],sk[5],sk[10]],R,L,mm:0,txt:`R${f(R)} L${f(L)}mm`});const d=spData(),keep=x=>x?{d:Math.round(x.d*100)/100,at:x.at}:null;d.spee={R:keep(R),L:keep(L)};spSave(d);sk=[];pts=[];measuring='';spUI()}
   function measDone(){const arch=measuring==='arch';if(pts.length<(arch?3:2))return;const m=calc({arch,pts});meas.push(m);if(arch&&pts[0].k!=='X'){const d=spData();d[pts[0].k].arch=Math.round(m.mm*100)/100;spSave(d)}pts=[];if(arch)spUI()}
   function tag(txt){const c=document.createElement('canvas');const x=c.getContext('2d'),F='600 50px "IBM Plex Mono",monospace';x.font=F;const w=x.measureText(txt).width+36,W=c.width=Math.max(320,Math.ceil(w)+8);c.height=96;x.font=F;x.textAlign='center';x.textBaseline='middle';x.fillStyle=cssv('--accent');x.fillRect((W-w)/2,12,w,72);x.fillStyle=cssv('--surface');x.fillText(txt,W/2,50);
     const s=new T.Sprite(new T.SpriteMaterial({map:Object.assign(new T.CanvasTexture(c),{encoding:T.sRGBEncoding}),transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));s.renderOrder=22;s.userData.wide=W/320;return s}
@@ -1511,7 +1516,7 @@ const D3=(()=>{
      p.space = {U:{w:{UR5:mm,…},arch:mm}, L:{…}, mixed:bool}. Widths use the occlusal projection, like the arch length.
      Mixed dentition: Tanaka & Johnston (1974), canine + premolars per side = lower incisor sum / 2 + 11.0 (upper) or 10.5 (lower). */
   let spJaw='U',spBolt=false,spTooth=null,spWipe=false;
-  const spData=()=>{const p=last[0],d=p.space||{};return{mixed:!!d.mixed,U:{w:{},...d.U},L:{w:{},...d.L}}},spSave=d=>{last[0].space=d;persist()};
+  const spData=()=>{const p=last[0],d=p.space||{};return{...d,mixed:!!d.mixed,U:{w:{},...d.U},L:{w:{},...d.L}}},spSave=d=>{last[0].space=d;persist()};
   const spKeys=(j,mixed)=>{const n=mixed?['2','1']:['5','4','3','2','1'];return[...n.map(t=>j+'R'+t),...n.slice().reverse().map(t=>j+'L'+t)]};
   function spCalc(j){
     const d=spData(),miss=[],sum=(jj,m)=>spKeys(jj,m).reduce((a,k)=>{const v=d[jj].w[k];if(!v){miss.push(k);return a}return a+v},0);let need=sum(j,d.mixed),pred=null;
@@ -1536,8 +1541,35 @@ const D3=(()=>{
     const R=BOLT.map(b=>[b,boCalc(b[4],b[5],b[6])]);
     host.querySelector('.d3-bor').innerHTML=R.map(([b,c])=>c.miss.length?`<div><p><b>${b[1]}</b> <span class="dim">${b[2]}</span></p><p>폭 ${c.miss.length}개가 더 필요합니다: ${c.miss.map(siteText).join(', ')}</p></div>`
       :`<div><p class="d3-ald"><span>${b[1]}</span> <b>${c.ratio.toFixed(1)}%</b> <span>${Math.abs(c.z)<=1?'기준 범위 안':Math.abs(c.z)<=2?'기준에서 조금 벗어남':'기준에서 많이 벗어남'}</span></p><p class="dim">기준 ${b[5]} ± ${b[6]}% · 아래 ${c.L.toFixed(1)}mm ÷ 위 ${c.U.toFixed(1)}mm</p>${c.ex>=.05?`<p>평균 비율과 비교하면 ${c.low?'아래턱':'위턱'} 치아가 합쳐서 ${c.ex.toFixed(1)}mm 큽니다.</p>`:''}</div>`).join('');
-    host.querySelector('[data-d3="bomemo:1"]').hidden=!R.some(([,c])=>!c.miss.length);
+    host.querySelector('[data-d3="bomemo:1"]').hidden=!R.some(([,c])=>!c.miss.length);shUI();
   }
+  /* ----- orthodontic analysis sheet: one A4 page in Japanese, built only from saved values; blanks stay 未計測 ----- */
+  const SHCSS=`*{box-sizing:border-box}.pg{width:100%;max-width:182mm;margin:0 auto;background:#fff;color:#16202f;font:13px/1.55 "Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif}.pg h1{font-size:20px;margin:0;letter-spacing:.06em}.pg h2{font-size:14px;margin:16px 0 5px}.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 20px;border-bottom:2px solid #16202f;padding-bottom:7px}.hd p,.nt{margin:0}.nt{font-size:11.5px;color:#4b586b;margin-top:4px}.tw{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid #9aa7b8;padding:4px 6px;text-align:center;font-variant-numeric:tabular-nums}th{font-weight:500;background:#eef2f7}.w td,.w th{padding:4px 2px;font-size:12px}.w .mid{border-left:2px solid #16202f}.v{font-size:15px;font-weight:700}.no{color:#6b7788;font-weight:400;font-size:12px}td svg{display:block;width:100%;min-width:120px;height:26px}.fr{border:1px solid #9aa7b8;min-height:32mm;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}.sg{text-align:right;margin:14px 0 0}.sg span{display:inline-block;width:52mm;border-bottom:1px solid #16202f}@media print{@page{size:A4;margin:14mm}th,.g{-webkit-print-color-adjust:exact;print-color-adjust:exact}table,.fr{break-inside:avoid}}`;
+  const jpT=k=>siteText(k);
+  function sheetBody(){
+    const p=last[0],d=spData(),date=$('vdate').value||today(),age=ageAt(p,date),no=t=>`<span class="no">${t||'未計測'}</span>`,f=v=>v.toFixed(1),col=[6,5,4,3,2,1];
+    const wr=j=>`<tr><th>${j==='U'?'上顎':'下顎'}</th>${['R','L'].map(q=>(q==='R'?col:col.slice().reverse()).map((n,i)=>{const v=d[j].w[j+q+n];return`<td${q==='L'&&!i?' class="mid"':''}>${v?f(v):'–'}</td>`}).join('')).join('')}</tr>`;
+    const al=j=>{const c=spCalc(j),ok=!c.miss.length;return`<tr><th>${j==='U'?'上顎':'下顎'}</th><td>${c.arch?f(c.arch):no()}</td><td>${ok?f(c.need)+(c.pred?`<br><span class="no">側方歯群 予測 片側 ${f(c.pred)}</span>`:''):no(`幅径 ${c.miss.length}歯 未計測`)}</td><td>${ok&&c.arch?`<span class="v">${sgn(c.ald)}</span> ${c.ald<=-.05?'不足':c.ald>=.05?'余剰':''}`:no('算出不可')}</td></tr>`};
+    const gauge=(z)=>{const x=Math.max(3,Math.min(117,60+z*15));return`<svg viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"><rect class="g" x="45" y="7" width="30" height="12" fill="#cfdcee"/><path d="M3 13H117M60 5V21" stroke="#6b7788" stroke-width="1" fill="none"/><rect class="g" x="${x-1.5}" y="3" width="3" height="20" fill="#bf3a2b"/></svg>`};
+    const bo=BOLT.map(b=>{const c=d.mixed?null:boCalc(b[4],b[5],b[6]);return`<tr><th>${b[3]}</th><td>${b[5]} ± ${b[6]}</td>${!c?`<td colspan="3">${no('混合歯列のため対象外')}</td>`:c.miss.length?`<td colspan="3">${no(`幅径 ${c.miss.length}歯 未計測`)}</td>`:`<td class="v">${f(c.ratio)}</td><td style="width:32%">${gauge(c.z)}</td><td>${c.ex>=.05?`${c.low?'下顎':'上顎'}歯が ${f(c.ex)}mm 大`:'差なし'}</td>`}</tr>`}).join('');
+    const sp=d.spee||{},sd=x=>x&&typeof x.d==='number'?`<span class="v">${sgn(x.d).replace('+','')}</span>${x.at&&x.d>.05?` <span class="no">最深部 ${jpT('L'+x.at)}</span>`:''}`:no();
+    return`<div class="pg"><div class="hd"><h1>矯正分析表</h1><p>${esc(p.name)} 様${p.sample?'（仮想症例）':''}${age!=null?`　${age}歳`:''}</p><p>作成日 ${esc(wareki(date))}</p></div>
+      <h2>1. 歯冠近遠心幅径 (mm)</h2><div class="tw"><table class="w"><tr><th></th>${['R','L'].map(q=>(q==='R'?col:col.slice().reverse()).map((n,i)=>`<th${q==='L'&&!i?' class="mid"':''}>${q==='R'?'右':'左'}${n}</th>`).join('')).join('')}</tr>${wr('U')}${wr('L')}</table></div>
+      <h2>2. アーチレングスディスクレパンシー (mm)</h2><table><tr><th></th><th>歯列弓長</th><th>必要長</th><th>ALD</th></tr>${al('U')}${al('L')}</table>${d.mixed?'<p class="nt">混合歯列：側方歯群は Tanaka-Johnston 法による予測値です。</p>':''}
+      <h2>3. Bolton 分析 (%)</h2><table><tr><th></th><th>基準値</th><th>計測値</th><th>基準との差</th><th>歯の大きさ</th></tr>${bo}</table>${d.mixed?'':'<p class="nt">青い帯は基準値 ± 1SD、赤い線が計測値。基準値は Bolton (1958)。</p>'}
+      <h2>4. Spee 彎曲の深さ (mm)</h2><table><tr><th>右側</th><th>左側</th></tr><tr><td>${sd(sp.R)}</td><td>${sd(sp.L)}</td></tr></table>
+      <h2>5. 所見・治療方針</h2><div class="fr">${esc(d.note||'')}</div><p class="nt">ALD に Spee 彎曲の平坦化、前歯の傾斜、側貌は含まれていません。計測値は参考値であり、診断と治療方針は担当医が判断します。</p><p class="sg">担当医 <span></span></p></div>`;
+  }
+  const sheetDoc=()=>`<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>矯正分析表</title><style>body{margin:16px;background:#fff}@media print{body{margin:0}}${SHCSS}</style></head><body>${sheetBody()}</body></html>`;
+  const shInto=el=>{(el.shadowRoot||el.attachShadow({mode:'open'})).innerHTML=`<style>${SHCSS}</style>${sheetBody()}`};
+  function shUI(){const q=x=>host.querySelector(x),d=spData(),A=document.activeElement;if(!q('.d3-sh').open)return;
+    for(const k of'RL'){const i=q(`[data-spee="${k}"]`),x=(d.spee||{})[k];if(i!==A)i.value=x?+x.d.toFixed(2):''}const n=q('[data-shnote]');if(n!==A)n.value=d.note||'';shInto(q('.d3-paper'))}
+  function shInput(e){const t=e.target,d=spData();if(t.dataset.spee){const v=parseFloat(t.value);d.spee={...d.spee,[t.dataset.spee]:isFinite(v)&&Math.abs(v)<20?{d:v}:null}}else if('shnote'in t.dataset)d.note=t.value;else return;spSave(d);shUI()}
+  function shPrint(){let el=$('print-sheet');if(!el){el=document.createElement('div');el.id='print-sheet';document.body.append(el)}shInto(el);
+    let seen=false;const on=()=>{seen=true},R=document.documentElement;addEventListener('beforeprint',on);R.classList.add('sheet-print');const done=()=>{R.classList.remove('sheet-print');removeEventListener('beforeprint',on);removeEventListener('afterprint',done)};addEventListener('afterprint',done);
+    try{window.print()}catch(e){}setTimeout(()=>{if(!seen){done();toast('여기서는 인쇄 창을 열 수 없습니다. 파일로 저장한 뒤 열어서 인쇄하세요')}},600)}
+  let dl=null;const dlReady=()=>{if(dl!==null)return;dl=false;(async()=>{const x=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(x&&host){dl=x;host.querySelector('[data-d3="shsave:1"]').hidden=false}})().catch(()=>{})};
+  function shSave(){if(!dl)return;const date=$('vdate').value||today();dl.save({filename:`矯正分析表_${date}.html`,data:sheetDoc()}).then(()=>toast('분석표를 저장했습니다. 파일을 열어 인쇄하세요'),e=>{const c=e&&e.code;if(c==='declined')return;toast(c==='rate_limited'?'잠시 뒤 다시 눌러 주세요':'이 화면에서는 저장할 수 없습니다. 컴퓨터 브라우저에서 열어 주세요')})}
   const boMissing=()=>{const d=spData();return['U','L'].flatMap(j=>boKeys(j,6).filter(k=>!d[j].w[k]&&meshes.some(m=>m.kind===j)))};
   function boUI(){
     const d=spData(),mode6=measuring==='tooth'&&spBolt;
@@ -1565,6 +1597,8 @@ const D3=(()=>{
     else if(n==='spgo'){if(measuring==='tooth'&&!spBolt){measuring='';pts=[];drawMeas();measUI();spUI()}else{spBolt=false;const d=spData(),k=spKeys(spJaw,d.mixed);spStart(k.find(x=>!d[spJaw].w[x])||k[0])}}
     else if(n==='sparchgo'){measuring='arch';pts=[];measMsg='';const w=spJaw==='U'?'upper':'lower';if(view!==w)setView(w);drawMeas();measUI();spUI();host.querySelector('.d3-view').scrollIntoView({block:'nearest'})}
     else if(n==='spwipe'){if(!spWipe){spWipe=true;return spUI()}spWipe=false;const d=spData();d[spJaw]={w:{}};spSave(d);meas=meas.filter(m=>!m.tooth||m.tooth[0]!==spJaw);drawMeas();spUI()}
+    else if(n==='shprint')shPrint();
+    else if(n==='shsave')shSave();
     else if(n==='bogo'){if(measuring==='tooth'&&spBolt){measuring='';pts=[];drawMeas();measUI();spUI()}else{const k=boMissing()[0];if(k){spBolt=true;spStart(k)}}}
     else if(n==='bomemo'){const x=BOLT.map(b=>[b,boCalc(b[4],b[5],b[6])]).filter(([,c])=>!c.miss.length).map(([b,c])=>`${b[3]} ${c.ratio.toFixed(1)}%（基準${b[5]}±${b[6]}${c.ex>=.05?`、${c.low?'下の歯':'上の歯'}が${c.ex.toFixed(1)}mm大`:''}）`).join('、');toMemo('全顎 Bolton '+x)}
     else if(n==='spmemo'){const c=spCalc(spJaw);toMemo(`${spJaw==='U'?'上顎':'下顎'} ALD ${sgn(c.ald)}mm（歯列弓長 ${c.arch.toFixed(1)}mm、必要 ${c.need.toFixed(1)}mm${c.d.mixed?'、混合歯列予測':''}）`)}
@@ -1580,7 +1614,7 @@ const D3=(()=>{
       <div class="d3-zoom"><button type="button" data-d3="zoom:in" aria-label="확대">＋</button><button type="button" data-d3="zoom:out" aria-label="축소">−</button></div></div>
     <div class="d3-under"><label class="d3-open">입 벌림 <input type="range" min="0" max="100" value="${open*100}" data-d3open></label><label>치아 선택 <select data-d3sel></select></label></div>
     <div class="d3-scan" hidden><ul class="d3-files"></ul><p class="d3-smsg" role="status"></p><label class="d3-tint" hidden><input type="checkbox" data-d3tint> 스캐너가 기록한 색으로 보기</label>
-      <div class="d3-meas" hidden><button type="button" class="btn small" data-d3="measure:dist" aria-pressed="false">거리 재기</button><button type="button" class="btn small" data-d3="measure:arch" aria-pressed="false">치열궁 길이</button><button type="button" class="btn small" data-d3="measure:spee" aria-pressed="false">스피 만곡</button><button type="button" class="btn small" data-d3="mskip:1" hidden>이 치아 건너뛰기</button><button type="button" class="btn small" data-d3="mundo:1" hidden>마지막 점 취소</button><button type="button" class="btn small" data-d3="mdone:1" hidden>완료</button><span class="d3-mhelp" role="status"></span><ul class="d3-mlist"></ul><p class="d3-mnote" hidden>거리는 두 점 사이의 직선이고, 치열궁 길이는 찍은 점들을 위에서 내려다본 평면(교합면)에 놓고 이은 직선의 합입니다. 방향이 비뚤면 값이 달라지니 정면이 맞는지 먼저 확인하세요. 스캔 오차와 점 찍는 위치에 따라 달라지는 참고값이며, 저장되지 않습니다.</p></div>
+      <div class="d3-meas" hidden><button type="button" class="btn small" data-d3="measure:dist" aria-pressed="false">거리 재기</button><button type="button" class="btn small" data-d3="measure:arch" aria-pressed="false">치열궁 길이</button><button type="button" class="btn small" data-d3="measure:spee" aria-pressed="false">스피 만곡</button><button type="button" class="btn small" data-d3="mskip:1" hidden>이 치아 건너뛰기</button><button type="button" class="btn small" data-d3="mundo:1" hidden>마지막 점 취소</button><button type="button" class="btn small" data-d3="mdone:1" hidden>완료</button><span class="d3-mhelp" role="status"></span><ul class="d3-mlist"></ul><p class="d3-mnote" hidden>거리는 두 점 사이의 직선이고, 치열궁 길이는 찍은 점들을 위에서 내려다본 평면(교합면)에 놓고 이은 직선의 합입니다. 방향이 비뚤면 값이 달라지니 정면이 맞는지 먼저 확인하세요. 스캔 오차와 점 찍는 위치에 따라 달라지는 참고값입니다. 화면의 선은 저장되지 않고, 마지막으로 잰 치열궁 길이와 스피 만곡 값만 아래 분석에 저장됩니다.</p></div>
       <details class="d3-sp"><summary>공간 분석 (ALD)</summary><div class="d3-spb">
         <div class="d3-seg" role="group" aria-label="분석할 턱"><button type="button" data-d3="spjaw:U">위턱</button><button type="button" data-d3="spjaw:L">아래턱</button></div>
         <label class="d3-tint"><input type="checkbox" data-spmixed> 3·4·5번이 아직 안 난 혼합치열 (아래 앞니 4개로 예측)</label>
@@ -1595,6 +1629,12 @@ const D3=(()=>{
         <div class="d3-spt four d3-bot"></div><div class="d3-bor" aria-live="polite"></div>
         <button type="button" class="btn small" data-d3="bomemo:1" hidden>결과를 메모에 넣기</button>
         <p class="d3-note2">영구치 기준이며 유치에는 쓰지 않습니다. 기준값은 Bolton(1958)이 교합이 좋은 55증례에서 구한 것이라 일본인·한국인 평균과 다를 수 있습니다. 어느 턱 치아가 실제로 크거나 작은지(왜소치 등), 삭제나 수복을 할지는 직접 보고 판단하세요.</p></div></details>
+      <details class="d3-sp d3-sh"><summary>교정 분석표 (인쇄용)</summary><div class="d3-spb">
+        <p>위에서 잰 값을 일본어 A4 한 장으로 모읍니다. 재지 않은 항목은 未計測으로 나옵니다.</p>
+        <div class="d3-spa"><span>스피 만곡 깊이</span><label>오른쪽 <input type="number" inputmode="decimal" step="0.1" data-spee="R"> mm</label><label>왼쪽 <input type="number" inputmode="decimal" step="0.1" data-spee="L"> mm</label></div>
+        <label class="d3-shn">소견 · 치료방침 <textarea rows="3" data-shnote></textarea></label>
+        <div class="d3-spa"><button type="button" class="btn small" data-d3="shprint:1">인쇄</button><button type="button" class="btn small" data-d3="shsave:1" hidden>파일로 저장</button></div>
+        <div class="d3-paper"></div></div></details>
       <div class="d3-turn" hidden><span>방향 보정</span><button type="button" class="btn small" data-d3="turn:x">앞뒤로 90°</button><button type="button" class="btn small" data-d3="turn:y">좌우로 90°</button><button type="button" class="btn small" data-d3="turn:z">옆으로 90°</button><button type="button" class="btn small" data-d3="turn:auto">자동으로 되돌리기</button></div>
       <div class="d3-turn"><label class="btn d3-add">STL · PLY 파일 넣기<input type="file" accept=".stl,.ply,model/stl" multiple data-d3file></label><button type="button" class="btn" data-d3="sample:1">예시 스캔 보기</button></div>
       <p class="d3-note2">스캔은 이 브라우저에만 저장되고 밖으로 보내지 않습니다. 데이터 내보내기에는 들어가지 않으니 원본 파일을 따로 보관하세요. 앞니가 정면을 향하는지 확인하고, 다르면 방향 보정을 누르세요.</p></div>
@@ -1631,7 +1671,7 @@ const D3=(()=>{
     else if(n==='mundo'){if(measuring==='spee'){sk.pop();pts=sk.filter(Boolean)}else pts.pop();measMsg='';drawMeas();measUI()}
     else if(n==='mdone'){measDone();measMsg='';drawMeas();measUI()}
     else if(n==='measure'){measuring=measuring===v?'':v;pts=[];sk=[];if(measuring==='spee'&&view!=='lower')setView('lower');measMsg='';drawMeas();measUI();spUI()}
-    else if(/^(sp|bo)/.test(n))spAct(n,v);
+    else if(/^(sp|bo|sh)/.test(n))spAct(n,v);
     else if(n==='mdel'){meas.splice(meas.indexOf(meas.filter(m=>!m.tooth)[+v]),1);drawMeas();measUI()}
     else if(n==='sample')addScans(sampleFiles());
     else if(n==='sdel'){const p=last[0];if(scanDel!==v){scanDel=v;scanUI();return}scanDel=null;dropPhoto(v);p.scans=p.scans.filter(s=>s.id!==v);if(!p.scans.length)delete p.scanRot;persist();loadScans()}
@@ -1654,7 +1694,7 @@ const D3=(()=>{
       host.addEventListener('click',act);host.querySelector('[data-d3open]').addEventListener('input',e=>{open=e.target.value/100;paint()});host.querySelector('[data-d3sel]').addEventListener('change',e=>pickTooth(e.target.value||null));options();resize();
       host.querySelector('[data-d3file]').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';addScans(f)});
       host.querySelector('.d3-files').addEventListener('change',e=>{const s=(last[0].scans||[]).find(x=>x.id===e.target.dataset.scankind);if(s){s.kind=e.target.value;persist();loadScans()}});
-      host.querySelectorAll('.d3-sp').forEach(x=>x.addEventListener('input',spInput));host.querySelector('[data-spmixed]').addEventListener('change',e=>{const d=spData();d.mixed=e.target.checked;spSave(d);if(measuring==='tooth'){measuring='';pts=[];drawMeas();measUI()}spUI()});
+      host.querySelectorAll('.d3-sp').forEach(x=>x.addEventListener('input',spInput));{const h=host.querySelector('.d3-sh');h.addEventListener('input',shInput);h.addEventListener('toggle',()=>{shUI();dlReady()})}host.querySelector('[data-spmixed]').addEventListener('change',e=>{const d=spData();d.mixed=e.target.checked;spSave(d);if(measuring==='tooth'){measuring='';pts=[];drawMeas();measUI()}spUI()});
       host.querySelector('[data-d3tint]').addEventListener('change',e=>{tint=e.target.checked;applyTint();paint()});
       const vw=host.querySelector('.d3-view');vw.addEventListener('dragover',e=>{e.preventDefault();vw.classList.add('over')});vw.addEventListener('dragleave',()=>vw.classList.remove('over'));vw.addEventListener('drop',e=>{e.preventDefault();vw.classList.remove('over');const f=[...e.dataTransfer.files];if(f.length){setMode3('scan');addScans(f)}});
     }else if(host.parentNode!==out){out.replaceChildren(host);resize()}
