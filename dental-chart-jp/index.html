@@ -337,6 +337,16 @@ i.est{font-style:normal;font-size:11px;color:#b45309;border:1px solid currentCol
 .d3-note2{font-size:13.5px;color:var(--muted)}
 .d3-tint{display:flex;gap:8px;align-items:center;font-size:14.5px}
 .d3-tint input{accent-color:var(--accent)}
+.d3-meas{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;width:100%;font-size:14.5px}
+.d3-meas [aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.d3-mhelp{color:var(--accent)}
+.d3-mlist{list-style:none;margin:0;padding:0;width:100%}
+.d3-mlist:empty{display:none}
+.d3-mlist li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 0}
+.d3-mlist b{font-family:var(--f-mono);font-weight:500}
+.d3-mlist button{margin-left:auto}
+.d3-mnote{width:100%;font-size:13.5px;color:var(--muted)}
+.d3-view canvas.meas{cursor:crosshair!important}
 </style>
 
 <header class="top"><div class="in">
@@ -1227,11 +1237,11 @@ const D3=(()=>{
 
   /* ----- camera ----- */
   const VIEWS={front:[0,.06,96,0],right:[-1.22,.06,104,0],left:[1.22,.06,104,0],upper:[0,-1.5,112,1],lower:[0,1.5,112,-1]};
-  function setView(v,now){view=v;const c=S.cam3;[c.ty,c.tp,c.td]=VIEWS[v];if(now){c.y=c.ty;c.p=c.tp;c.d=c.td}applyVis();paint();sync()}
+  function setView(v,now){view=v;const c=S.cam3;[c.ty,c.tp,c.td]=VIEWS[v];S.pan=[0,0];if(now){c.y=c.ty;c.p=c.tp;c.d=c.td}applyVis();paint();sync()}
   function place(){
     const{c,cam3,cv}=S,asp=c.aspect||1,fit=Math.max(1,1.42/asp),d=cam3.d*fit*(mode==='scan'&&meshes.length?S.scanR/68:1),mid=mode==='scan'||dent==='perm'?24:13,occ=view==='upper'||view==='lower';
-    const cy=occ?0:0,cz=mid;const cp=Math.cos(cam3.p);
-    c.position.set(d*Math.sin(cam3.y)*cp,cy+d*Math.sin(cam3.p),cz+d*Math.cos(cam3.y)*cp);c.up.set(0,1,0);c.lookAt(0,cy,cz);
+    const cy=occ?0:0,cz=mid;const cp=Math.cos(cam3.p),far=Math.max(d,70*(mode==='scan'&&meshes.length?S.scanR/68:1));c.zoom=far/d;c.updateProjectionMatrix();const px=2*far*Math.tan(c.fov*Math.PI/360)/c.zoom/(S.wrap.clientHeight||1);S.px=px;
+    c.position.set(far*Math.sin(cam3.y)*cp,cy+far*Math.sin(cam3.p),cz+far*Math.cos(cam3.y)*cp);c.up.set(0,1,0);c.lookAt(0,cy,cz);c.translateX(S.pan[0]);c.translateY(S.pan[1]);
     if(mode==='scan'){const a=S.openNow*.42,h=-S.scanR*.6;S.scan.L.rotation.x=a;S.scan.L.position.set(0,-S.openNow*4+h*Math.sin(a),24+h-h*Math.cos(a))}
     const o=S.openNow,sc=dent==='perm'?1:.8;S.jaw.L.rotation.x=o*.42;S.jaw.L.position.set(0,-o*4,0);const pv=-12*sc;S.jaw.L.position.z=pv-(pv*Math.cos(o*.42));S.jaw.L.position.y=-o*4+pv*Math.sin(o*.42);
     for(const l of S.labels){const[nx,nz]=l.userData.n;l.visible=Math.abs(cam3.p)>.9||nx*(c.position.x-l.position.x)+nz*(c.position.z-l.position.z)>0}
@@ -1240,7 +1250,7 @@ const D3=(()=>{
   function paint(){if(!S||S.raf)return;S.raf=requestAnimationFrame(()=>{S.raf=0;if(!S||!host.isConnected)return;const c=S.cam3,slow=matchMedia('(prefers-reduced-motion:reduce)').matches?1:.2;let more=false;
     for(const[a,b]of[['y','ty'],['p','tp'],['d','td']]){const e=c[b]-c[a];if(Math.abs(e)>.002*(a==='d'?20:1)){c[a]+=e*slow;more=true}else c[a]=c[b]}
     const e=open-S.openNow;if(Math.abs(e)>.003){S.openNow+=e*slow;more=true}else S.openNow=open;
-    place();S.r.render(S.scene,S.c);if(more)paint()})}
+    place();S.scene.updateMatrixWorld();S.c.updateMatrixWorld();placeMeas(S.px);S.r.render(S.scene,S.c);if(more)paint()})}
   function resize(){if(!S||!host.isConnected)return;const w=S.wrap.clientWidth,h=S.wrap.clientHeight;if(!w||!h)return;S.r.setPixelRatio(Math.min(2,devicePixelRatio||1));S.r.setSize(w,h,false);S.c.aspect=w/h;S.c.updateProjectionMatrix();paint()}
 
   function init(){
@@ -1250,25 +1260,29 @@ const D3=(()=>{
     const hemi=new T.HemisphereLight(0xffffff,0xb9aca8,.95);scene.add(hemi);const key=new T.DirectionalLight(0xfff6ea,1.15);scene.add(key);const rim=new T.DirectionalLight(0xdfe9ff,.35);rim.position.set(60,20,-60);scene.add(rim);
     const jaw={U:new T.Group(),L:new T.Group()};scene.add(jaw.U,jaw.L);
     const scan={};for(const k of['U','L','X']){scan[k]=new T.Group();scan[k].add(new T.Group());scan[k].position.z=24;scene.add(scan[k])}
-    S={r,scene,c,key,hemi,jaw,scan,scanR:68,apart:false,cv,wrap,pick:[],byKey:{},labels:[],cam3:{y:-.5,p:.18,d:96,ty:-.5,tp:.18,td:96},openNow:open,raf:0,hover:null};
+    const marks=new T.Group();scene.add(marks);
+    S={r,scene,marks,pan:[0,0],c,key,hemi,jaw,scan,scanR:68,apart:false,cv,wrap,pick:[],byKey:{},labels:[],cam3:{y:-.5,p:.18,d:96,ty:-.5,tp:.18,td:96},openNow:open,raf:0,hover:null};
     const ray=new T.Raycaster(),hit=e=>{const b=cv.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),c);const m=ray.intersectObjects(S.pick.filter(o=>S.jaw[o.userData.key[0]].visible),false)[0];return m?m.object.userData.key:null};
     const pts=new Map();let moved=0,pinch=0;
-    cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)moved=0;pinch=0});
+    cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)moved=0;else moved=99;pinch=0});
     cv.addEventListener('pointermove',e=>{const o=pts.get(e.pointerId),k=S.cam3;
       if(!o){if(e.pointerType==='mouse'){const h=hit(e);if(h!==S.hover){S.hover=h;cv.style.cursor=h?'pointer':'grab';host.querySelector('.d3-tip').textContent=h?`${siteText(h)} · #${fdi({q:h.slice(0,2),t:h.slice(2)})}`:'';applySel();paint()}}return}
-      const dx=e.clientX-o[0],dy=e.clientY-o[1];pts.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
-      if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(pinch/d,true);pinch=d;return}
-      k.ty=k.y=k.y-dx*.008;k.tp=k.p=Math.max(-1.52,Math.min(1.52,k.p+dy*.008));if(moved>6&&view!=='free'&&view!=='upper'&&view!=='lower'){view='free';sync()}paint()});
-    const up=e=>{const was=pts.delete(e.pointerId);pinch=0;if(was&&e.type==='pointerup'&&!pts.size&&moved<7){if(mode==='model')pickTooth(hit(e))}};
+      const dx=e.clientX-o[0],dy=e.clientY-o[1],pan=f=>{S.pan[0]-=dx*S.px*f;S.pan[1]+=dy*S.px*f;S.pan=S.pan.map(v=>Math.max(-60,Math.min(60,v)))};pts.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
+      if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);pan(.5);if(pinch)zoom(pinch/d,true);pinch=d;paint();return}
+      if(e.shiftKey||e.buttons&2){pan(1);paint();return}
+      const sl=Math.min(1,k.d/70);
+      k.ty=k.y=k.y-dx*.008*sl;k.tp=k.p=Math.max(-1.52,Math.min(1.52,k.p+dy*.008*sl));if(moved>6&&view!=='free'&&view!=='upper'&&view!=='lower'){view='free';sync()}paint()});
+    const up=e=>{const was=pts.delete(e.pointerId);pinch=0;if(was&&e.type==='pointerup'&&!pts.size&&moved<7){if(mode==='model')pickTooth(hit(e));else if(measuring)measPoint(e)}};
     cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
     cv.addEventListener('pointerleave',()=>{if(S.hover){S.hover=null;host.querySelector('.d3-tip').textContent='';applySel();paint()}});
+    cv.addEventListener('contextmenu',e=>e.preventDefault());
     cv.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoom(Math.exp(e.deltaY*.01),true)},{passive:false});
     cv.addEventListener('keydown',e=>{const k=S.cam3,m={ArrowLeft:['ty',.2],ArrowRight:['ty',-.2],ArrowUp:['tp',-.15],ArrowDown:['tp',.15]}[e.key];if(m){e.preventDefault();k[m[0]]+=m[1];k.tp=Math.max(-1.52,Math.min(1.52,k.tp));paint()}else if(e.key==='+'||e.key==='=')zoom(.85);else if(e.key==='-')zoom(1.18)});
     cv.addEventListener('webglcontextlost',e=>{e.preventDefault()});cv.addEventListener('webglcontextrestored',()=>{lastSig='';if(last)update(...last)});
     new ResizeObserver(resize).observe(wrap);
     const theme=()=>{lastSig='';if(last&&host.isConnected)update(...last)};matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   }
-  function zoom(f,now){const k=S.cam3;k.td=Math.max(34,Math.min(170,k.td*f));if(now)k.d=k.td;paint()}
+  function zoom(f,now){const k=S.cam3;k.td=Math.max(9,Math.min(170,k.td*f));if(now)k.d=k.td;paint()}
   function pickTooth(k){sel=k;applySel();paint();detail()}
 
   /* ----- patient scan (STL / PLY) -----
@@ -1362,7 +1376,7 @@ const D3=(()=>{
     if(apart){place(['U','X'],3);place(['L'],-3)}else place(['U','L','X']);
     const all=box(['U','L','X']),sz=all.getSize(new T.Vector3());S.scanR=Math.max(sz.x,sz.y*1.25,sz.z,8);S.apart=apart;
     meshes.forEach((m,i)=>S.scan[m.kind].children[0].add(new T.Mesh(geo[i],new T.MeshPhysicalMaterial({roughness:.55,clearcoat:.25,clearcoatRoughness:.5,side:T.DoubleSide}))));
-    applyRot();applyTint();
+    applyRot();applyTint();clearMeas();
   }
   function applyTint(){for(const[k,g]of Object.entries(S.scan))g.children[0].children.forEach(o=>{const c=tint&&!!o.geometry.attributes.color;o.material.vertexColors=c;if(c)o.material.color.set(0xffffff);else o.material.color.set(k==='X'?0xb9a488:0xdfcfae).convertSRGBToLinear();o.material.needsUpdate=true})}
   function applyRot(){const r=last[0].scanRot;for(const g of Object.values(S.scan))r?g.children[0].quaternion.fromArray(r):g.children[0].quaternion.set(0,0,0,1)}
@@ -1370,7 +1384,7 @@ const D3=(()=>{
     S.scan.U.visible=!m&&!(view==='lower'&&hasL);S.scan.L.visible=!m&&!(view==='upper'&&hasU);S.scan.X.visible=!m&&!(view==='lower'&&hasL||view==='upper'&&hasU)}
   async function loadScans(){
     const p=last[0],list=p.scans||[],key=p.id+list.map(s=>s.id+s.kind).join();if(key===scanKey)return;scanKey=key;const job=++scanJob,old=new Map(meshes.map(m=>[m.id,m]));
-    meshes=[];for(const g of Object.values(S.scan))clearGroup(g.children[0]);scanMsg=list.length?'스캔 파일을 읽는 중입니다…':'';scanUI();paint();const out=[],bad=[];
+    meshes=[];clearMeas();for(const g of Object.values(S.scan))clearGroup(g.children[0]);scanMsg=list.length?'스캔 파일을 읽는 중입니다…':'';scanUI();paint();const out=[],bad=[];
     for(const s of list){let m=old.get(s.id);if(!m){await new Promise(r=>setTimeout(r,20));try{const b=await photoGet(s.id);if(!b)throw 0;m=parseScan(await b.arrayBuffer())}catch(e){bad.push(s.name)}if(job!==scanJob)return}if(m){m.id=s.id;m.kind=s.kind;out.push(m)}}
     meshes=out;if(meshes.length)layout();scanMsg=bad.length?`이 브라우저에서 파일을 찾거나 읽을 수 없습니다: ${bad.join(', ')}. 삭제 후 다시 넣어 주세요.`:'';applyVis();scanUI();paint();
   }
@@ -1392,10 +1406,10 @@ const D3=(()=>{
     const p=last[0],list=p.scans||[],on=mode==='scan',q=x=>host.querySelector(x);
     q('.d3-scan').hidden=!on;q('.d3-legend').hidden=on;q('.d3-note').hidden=on;for(const n of['gum','dent'])q(`[aria-label="${n}"]`).hidden=on;
     q('[data-d3="mode:scan"]').textContent='환자 스캔'+(list.length?` (${list.length})`:'');q('.d3-drop').hidden=!(on&&!meshes.length);q('.d3-drop p').textContent=scanMsg||'이 환자의 STL·PLY 파일을 여기에 끌어다 놓거나 아래에서 고르세요.';
-    if(!on)return;
+    measUI();if(!on)return;
     q('.d3-files').innerHTML=list.map(s=>`<li><span class="d3-fn">${esc(s.name)} <small>${(s.size/1048576).toFixed(1)}MB</small></span><select data-scankind="${s.id}" aria-label="${esc(s.name)} 부위">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}" ${s.kind===k?'selected':''}>${l}</option>`).join('')}</select><button type="button" class="btn small danger" data-d3="sdel:${s.id}">${scanDel===s.id?'정말 삭제':'삭제'}</button></li>`).join('');
     q('.d3-turn').hidden=!meshes.length;q('.d3-tint').hidden=!meshes.some(m=>m.col);q('.d3-tint input').checked=tint;q('[data-d3="sample:1"]').hidden=!!list.length;
-    q('.d3-smsg').textContent=[meshes.length?scanMsg:'',meshes.length&&S.apart?'위턱과 아래턱 파일의 좌표가 서로 달라 따로 놓았습니다. 두 턱의 간격과 교합은 실제와 다릅니다.':''].filter(Boolean).join(' ');
+    q('.d3-smsg').textContent=[meshes.length?scanMsg:'',meshes.length&&(S.scanR<20||S.scanR>250)?'크기로 보아 파일 단위가 mm가 아닐 수 있습니다. 거리 재기 값은 믿지 마세요.':'',meshes.length&&S.apart?'위턱과 아래턱 파일의 좌표가 서로 달라 따로 놓았습니다. 두 턱의 간격과 교합은 실제와 다릅니다.':''].filter(Boolean).join(' ');
   }
   function setMode3(m){mode=m;scanDel=null;if(m==='scan')loadScans();applyVis();scanUI();sync();detail();paint()}
   /* fictional example: the generic dentition with mild crowding, a crown preparation (LR6), a missing tooth (LL6) and a palate */
@@ -1415,6 +1429,40 @@ const D3=(()=>{
         return new File([B],j==='U'?'sample_UpperJaw.ply':'sample_LowerJaw.ply')})
     }finally{jit=false;dent=keep;lastSig='';update(...last)}
     return out}
+  /* ----- distance (straight line, mm) -----
+     Points are kept in the jaw's own coordinates, so they follow the jaw and a cross-jaw distance is always the closed-bite one. */
+  let measuring=false,meas=[],first=null,measMsg='';
+  function scanHit(e){
+    const b=S.cv.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),S.c);let best=null;
+    for(const[k,g]of Object.entries(S.scan)){if(!g.visible)continue;g.updateMatrixWorld(true);for(const h of ray.intersectObjects(g.children[0].children,false))if(!best||h.distance<best.distance)best={distance:h.distance,k,p:g.children[0].worldToLocal(h.point.clone())}}
+    return best&&{k:best.k,p:best.p};
+  }
+  function measPoint(e){
+    const h=scanHit(e);measMsg='';if(!h){measMsg='스캔 표면을 눌러 주세요.';return measUI()}
+    if(!first)first=h;
+    else if(S.apart&&(first.k==='L')!==(h.k==='L'))measMsg='위아래 파일의 좌표가 서로 달라 두 턱 사이 거리는 잴 수 없습니다. 같은 턱에서 두 번째 점을 누르세요.';
+    else{meas.push({a:first,b:h,mm:first.p.distanceTo(h.p)});first=null}
+    drawMeas();measUI();
+  }
+  function tag(txt){const c=document.createElement('canvas');c.width=320;c.height=96;const x=c.getContext('2d');x.font='600 50px "IBM Plex Mono",monospace';x.textAlign='center';x.textBaseline='middle';const w=x.measureText(txt).width+36;x.fillStyle=cssv('--accent');x.fillRect(160-w/2,12,w,72);x.fillStyle=cssv('--surface');x.fillText(txt,160,50);
+    const s=new T.Sprite(new T.SpriteMaterial({map:Object.assign(new T.CanvasTexture(c),{encoding:T.sRGBEncoding}),transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));s.renderOrder=22;return s}
+  function drawMeas(){
+    clearGroup(S.marks);const col=new T.Color(cssv('--accent')).convertSRGBToLinear(),mat=()=>new T.MeshBasicMaterial({color:col,depthTest:false,transparent:true,toneMapped:false}),dot=()=>{const m=new T.Mesh(new T.SphereGeometry(1,16,12),mat());m.renderOrder=21;return m};
+    const list=[...meas];if(first)list.push({a:first});
+    list.forEach((m,i)=>{const g=new T.Group();g.userData=m;g.add(dot());if(m.b){const l=new T.Mesh(new T.CylinderGeometry(1,1,1,10),mat());l.renderOrder=20;g.add(dot(),l,tag(`${i+1}: ${m.mm.toFixed(2)}mm`))}S.marks.add(g)});paint();
+  }
+  function placeMeas(px){/* px = world size of one screen pixel */
+    S.marks.visible=mode==='scan';if(!S.marks.children.length)return;for(const g of Object.values(S.scan))g.updateMatrixWorld(true);const w=q=>S.scan[q.k].children[0].localToWorld(q.p.clone());
+    for(const g of S.marks.children){const m=g.userData,a=w(m.a),[d1,d2,line,t]=g.children;g.visible=S.scan[m.a.k].visible&&(!m.b||S.scan[m.b.k].visible);d1.position.copy(a);d1.scale.setScalar(px*4.5);if(!m.b)continue;const b=w(m.b),v=b.clone().sub(a),n=v.length()||1e-6;d2.position.copy(b);d2.scale.setScalar(px*4.5);line.position.copy(a).addScaledVector(v,.5);line.scale.set(px*1.3,n,px*1.3);line.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.divideScalar(n));t.position.copy(line.position).addScaledVector(S.c.up.clone().applyQuaternion(S.c.quaternion),px*24);t.scale.set(px*110,px*33,1)}
+  }
+  function measUI(){
+    const q=x=>host.querySelector(x),on=mode==='scan'&&meshes.length>0;if(!on)measuring=false;q('.d3-meas').hidden=!on;S.cv.classList.toggle('meas',measuring);const b=q('[data-d3="measure:toggle"]');b.setAttribute('aria-pressed',String(measuring));b.textContent=measuring?'거리 재기 끝내기':'거리 재기';
+    q('.d3-mhelp').textContent=!measuring?'':measMsg||(first?'두 번째 점을 누르세요.':'첫 번째 점을 누르세요. 돌리거나 확대해서 맞춘 뒤 누르면 정확합니다.');
+    q('.d3-tip').textContent=measuring?measMsg||(first?'두 번째 점을 누르세요':'첫 번째 점을 누르세요'):'';
+    q('.d3-mlist').innerHTML=meas.map((m,i)=>`<li><b>${i+1}: ${m.mm.toFixed(2)}mm</b> <span class="dim">${m.a.k===m.b.k?KINDS[m.a.k]:KINDS[m.a.k]+' ↔ '+KINDS[m.b.k]+' (다문 상태)'}</span><button type="button" class="btn small" data-d3="mdel:${i}" aria-label="${i+1}번 측정 지우기">지우기</button></li>`).join('');
+    q('.d3-mnote').hidden=!measuring&&!meas.length;
+  }
+  function clearMeas(){meas=[];first=null;measMsg='';drawMeas();measUI()}
   const dropScans=p=>(p.scans||[]).forEach(s=>dropPhoto(s.id));
 
   /* ----- markup ----- */
@@ -1425,6 +1473,7 @@ const D3=(()=>{
       <div class="d3-zoom"><button type="button" data-d3="zoom:in" aria-label="확대">＋</button><button type="button" data-d3="zoom:out" aria-label="축소">−</button></div></div>
     <div class="d3-under"><label class="d3-open">입 벌림 <input type="range" min="0" max="100" value="${open*100}" data-d3open></label><label>치아 선택 <select data-d3sel></select></label></div>
     <div class="d3-scan" hidden><ul class="d3-files"></ul><p class="d3-smsg" role="status"></p><label class="d3-tint" hidden><input type="checkbox" data-d3tint> 스캐너가 기록한 색으로 보기</label>
+      <div class="d3-meas" hidden><button type="button" class="btn small" data-d3="measure:toggle" aria-pressed="false">거리 재기</button><span class="d3-mhelp" role="status"></span><ul class="d3-mlist"></ul><p class="d3-mnote" hidden>두 점 사이의 직선거리입니다(치열궁을 따라 잰 길이가 아님). 스캔 오차와 점 찍는 위치에 따라 달라지는 참고값이며, 저장되지 않습니다.</p></div>
       <div class="d3-turn" hidden><span>방향 보정</span><button type="button" class="btn small" data-d3="turn:x">앞뒤로 90°</button><button type="button" class="btn small" data-d3="turn:y">좌우로 90°</button><button type="button" class="btn small" data-d3="turn:z">옆으로 90°</button><button type="button" class="btn small" data-d3="turn:auto">자동으로 되돌리기</button></div>
       <div class="d3-turn"><label class="btn d3-add">STL · PLY 파일 넣기<input type="file" accept=".stl,.ply,model/stl" multiple data-d3file></label><button type="button" class="btn" data-d3="sample:1">예시 스캔 보기</button></div>
       <p class="d3-note2">스캔은 이 브라우저에만 저장되고 밖으로 보내지 않습니다. 데이터 내보내기에는 들어가지 않으니 원본 파일을 따로 보관하세요. 앞니가 정면을 향하는지 확인하고, 다르면 방향 보정을 누르세요.</p></div>
@@ -1456,6 +1505,8 @@ const D3=(()=>{
     if(n==='view')setView(v);
     else if(n==='mode')setMode3(v);
     else if(n==='turn')turn(v);
+    else if(n==='measure'){measuring=!measuring;first=null;measMsg='';drawMeas();measUI()}
+    else if(n==='mdel'){meas.splice(+v,1);drawMeas();measUI()}
     else if(n==='sample')addScans(sampleFiles());
     else if(n==='sdel'){const p=last[0];if(scanDel!==v){scanDel=v;scanUI();return}scanDel=null;dropPhoto(v);p.scans=p.scans.filter(s=>s.id!==v);if(!p.scans.length)delete p.scanRot;persist();loadScans()}
     else if(n==='gum'){gum=v;applyGum();paint();sync()}
