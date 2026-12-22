@@ -1035,7 +1035,7 @@ const D3=(()=>{
   const TEETH={perm:['1','2','3','4','5','6','7','8'],dec:['A','B','C','D','E']};
   const QS=['UR','UL','LR','LL'];
   const ENDO=['kanbatsu','kankon','konkaku','kontyo','pulpot'];
-  let T=null,loading=null,failed='',host=null,S=null,dent=null,dentFor=null,sel=null,gum='half',view='free',open=0,lastSig='',last=null;
+  let T=null,loading=null,failed='',host=null,S=null,dent=null,dentFor=null,sel=null,jit=false,gum='half',view='free',open=0,lastSig='',last=null;
 
   const kind=t=>{const n=tIndex(t);if(/[A-E]/.test(t))return n<=2?'inc':n===3?'can':'mol';return n<=2?'inc':n===3?'can':n<=5?'pre':'mol'};
   const siteText=k=>QJP[k.slice(0,2)]+k.slice(2);
@@ -1181,7 +1181,7 @@ const D3=(()=>{
           const tilt=(k==='inc'?(up?.20:.14):k==='can'?.07:k==='mol'?(up?.05:-.10):0);
           const O=new T.Vector3(0,-dy,0),Bv=new T.Vector3(c.nx,0,c.nz),Mv=new T.Vector3(-c.tx,0,-c.tz);
           const O2=O.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(Bv,Math.sin(tilt)),B2=Bv.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(O,-Math.sin(tilt));
-          const M=new T.Matrix4().makeBasis(Mv,O2,B2);M.setPosition(c.x,yc,c.z);const flip=M.determinant()<0;
+          const M=new T.Matrix4().makeBasis(Mv,O2,B2);M.setPosition(c.x,yc,c.z);if(jit)sampleShift(M,key);const flip=M.determinant()<0;
           const G=new T.Group();G.userData.key=key;S.byKey[key]=G;J.add(G);
           const lab=label(stt.gone&&!stt.crown?'欠':t,stt.draft?accent:stt.hist.length||stt.dx.length?ink:muted,stt.draft||stt.hist.length||stt.dx.length);
           const lo=d[3]/2+(k==='inc'||k==='can'?6.5:5.5);lab.position.set(c.x+c.nx*lo,yc+(-dy)*(d[0]*.0)-dy*-3.2,c.z+c.nz*lo);lab.renderOrder=5;lab.userData.n=[c.nx,c.nz];S.labels.push(lab);J.add(lab);
@@ -1205,7 +1205,7 @@ const D3=(()=>{
   function gumMesh(path,prof,up){
     prof.sort((a,b)=>a.s-b.s);const a=prof[0].s-prof[0].w/2-3.5,b=prof[prof.length-1].s+prof[prof.length-1].w/2+3.5,dy=up?1:-1;
     const near=s=>{let i=0;for(let j=0;j<prof.length;j++)if(Math.abs(prof[j].s-s)<Math.abs(prof[i].s-s))i=j;return i};
-    const D=dent==='perm'?16:12;
+    const D=jit?9:dent==='perm'?16:12;
     const smooth=(s,f)=>{let W=0,V=0;for(const p of prof){const w=Math.exp(-((p.s-s)**2)/22);W+=w;V+=w*f(p)}return V/(W||1)};
     const surf=surface(260,34,(u,w)=>{
       const s=a+(b-a)*u,c=path(s),p=prof[near(s)],x=Math.min(1,Math.abs(s-p.s)/(p.w/2)),end=Math.min(1,Math.min(s-a,b-s)/3.5);
@@ -1362,10 +1362,25 @@ const D3=(()=>{
     q('[data-d3="mode:scan"]').textContent='환자 스캔'+(list.length?` (${list.length})`:'');q('.d3-drop').hidden=!(on&&!meshes.length);q('.d3-drop p').textContent=scanMsg||'이 환자의 STL 파일을 여기에 끌어다 놓거나 아래에서 고르세요.';
     if(!on)return;
     q('.d3-files').innerHTML=list.map(s=>`<li><span class="d3-fn">${esc(s.name)} <small>${(s.size/1048576).toFixed(1)}MB</small></span><select data-scankind="${s.id}" aria-label="${esc(s.name)} 부위">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}" ${s.kind===k?'selected':''}>${l}</option>`).join('')}</select><button type="button" class="btn small danger" data-d3="sdel:${s.id}">${scanDel===s.id?'정말 삭제':'삭제'}</button></li>`).join('');
-    q('.d3-turn').hidden=!meshes.length;
+    q('.d3-turn').hidden=!meshes.length;q('[data-d3="sample:1"]').hidden=!!list.length;
     q('.d3-smsg').textContent=[meshes.length?scanMsg:'',meshes.length&&S.apart?'위턱과 아래턱 파일의 좌표가 서로 달라 따로 놓았습니다. 두 턱의 간격과 교합은 실제와 다릅니다.':''].filter(Boolean).join(' ');
   }
   function setMode3(m){mode=m;scanDel=null;if(m==='scan')loadScans();applyVis();scanUI();sync();detail();paint()}
+  /* fictional example: the generic dentition with mild crowding, a crown preparation (LR6), a missing tooth (LL6) and a palate */
+  function sampleShift(M,key){const f=n=>{const v=Math.sin([...key].reduce((a,c)=>a*31+c.charCodeAt(0),n)*12.9898)*43758.5;return(v-Math.floor(v))*2-1},big={UR2:.34,UL2:-.12,LL2:.30,LR1:-.26,LR3:.16}[key]||0;
+    M.multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(f(1)*.05,f(2)*.06+big,f(3)*.05)));M.multiply(new T.Matrix4().makeTranslation(0,f(4)*.25,f(5)*.35+(big?big*2.2:0)));
+    if(key==='LR6')M.multiply(new T.Matrix4().makeScale(.80,.70,.80))}
+  function palate(){const path=archPath('perm',true);const g=toGeo(surface(70,60,(u,t)=>{const q=2+u*50,a=path(-q),b=path(q),k=3.2,x0=a.x-a.nx*k,x1=b.x-b.nx*k,z=a.z-a.nz*k,H=10*Math.min(1,u*2.2)*(1-.15*u),rug=u<.4?.35*Math.sin(u*75)*Math.sin(Math.PI*t):0,e=Math.pow(Math.sin(Math.PI*t),.6);
+    return[x0+(x1-x0)*t,9.5+H*e+rug,z]},false),new T.Matrix4(),false);const n=g.attributes.normal;if(n.getY(35*61+30)>0){const ix=g.index.array;for(let i=0;i<ix.length;i+=3){const v=ix[i];ix[i]=ix[i+1];ix[i+1]=v}}return g}
+  function sampleFiles(){
+    const keep=dent;let out;jit=true;dent='perm';
+    try{build({LL6:{k:'LL6',gone:true,hist:[],dx:[]}});
+      out=['U','L'].map(j=>{const gs=[];S.jaw[j].traverse(o=>{if(o.isMesh&&(o.userData.part==='crown'||o.userData.part==='gum'))gs.push(o.geometry)});if(j==='U')gs.push(palate());
+        const n=gs.reduce((a,g)=>a+g.index.count/3,0),B=new ArrayBuffer(84+n*50),d=new DataView(B);d.setUint32(80,n,true);let k=0;
+        for(const g of gs){const p=g.attributes.position.array,ix=g.index.array;for(let i=0;i<ix.length;i+=3,k++)for(let v=0;v<3;v++)for(let c=0;c<3;c++)d.setFloat32(96+k*50+v*12+c*4,p[ix[i+v]*3+c],true)}
+        return new File([B],j==='U'?'sample_UpperJaw.stl':'sample_LowerJaw.stl')})
+    }finally{jit=false;dent=keep;lastSig='';update(...last)}
+    return out}
   const dropScans=p=>(p.scans||[]).forEach(s=>dropPhoto(s.id));
 
   /* ----- markup ----- */
@@ -1377,7 +1392,7 @@ const D3=(()=>{
     <div class="d3-under"><label class="d3-open">입 벌림 <input type="range" min="0" max="100" value="${open*100}" data-d3open></label><label>치아 선택 <select data-d3sel></select></label></div>
     <div class="d3-scan" hidden><ul class="d3-files"></ul><p class="d3-smsg" role="status"></p>
       <div class="d3-turn" hidden><span>방향 보정</span><button type="button" class="btn small" data-d3="turn:x">앞뒤로 90°</button><button type="button" class="btn small" data-d3="turn:y">좌우로 90°</button><button type="button" class="btn small" data-d3="turn:z">옆으로 90°</button><button type="button" class="btn small" data-d3="turn:auto">자동으로 되돌리기</button></div>
-      <label class="btn d3-add">STL 파일 넣기<input type="file" accept=".stl,model/stl" multiple data-d3file></label>
+      <div class="d3-turn"><label class="btn d3-add">STL 파일 넣기<input type="file" accept=".stl,model/stl" multiple data-d3file></label><button type="button" class="btn" data-d3="sample:1">예시 스캔 보기</button></div>
       <p class="d3-note2">스캔은 이 브라우저에만 저장되고 밖으로 보내지 않습니다. 데이터 내보내기에는 들어가지 않으니 원본 파일을 따로 보관하세요. 앞니가 정면을 향하는지 확인하고, 다르면 방향 보정을 누르세요.</p></div>
     <div class="d3-detail" aria-live="polite"></div>
     <div class="d3-legend">${[['#3a2314','충치'],['#5c9eeb','CR'],['#cc9e40','인레이'],['#9ea6b0','금속관'],['#ccdef7','CAD/CAM관'],['#d8283a','치수염'],['#3f7fe0','근관치료 중'],['#f0873c','근관충전'],['#8e1f2c','근단병소'],['#dc3340','치주염·치은염']].map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>
@@ -1407,6 +1422,7 @@ const D3=(()=>{
     if(n==='view')setView(v);
     else if(n==='mode')setMode3(v);
     else if(n==='turn')turn(v);
+    else if(n==='sample')addScans(sampleFiles());
     else if(n==='sdel'){const p=last[0];if(scanDel!==v){scanDel=v;scanUI();return}scanDel=null;dropPhoto(v);p.scans=p.scans.filter(s=>s.id!==v);if(!p.scans.length)delete p.scanRot;persist();loadScans()}
     else if(n==='gum'){gum=v;applyGum();paint();sync()}
     else if(n==='dent'){dent=v;sel=null;options();update(...last);sync()}
@@ -1431,7 +1447,7 @@ const D3=(()=>{
     }else if(host.parentNode!==out){out.replaceChildren(host);resize()}
     update(p,parsed);
   }
-  return{show,dropScans,get state(){return{S,meshes,sel,dent,view}},pick:pickTooth};
+  return{show,dropScans,sampleFiles,get state(){return{S,meshes,sel,dent,view}},pick:pickTooth};
 })();
 let tab='s2';try{tab=localStorage.getItem(LS+'.tab')||'s2'}catch(e){}
 let pendingConfirm=null;
