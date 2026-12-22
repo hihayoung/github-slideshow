@@ -1401,7 +1401,7 @@ const D3=(()=>{
     if(n)persist();scanMsg='';if(last[0]!==p){if(n)toast(`${p.name} 환자에 스캔 ${n}개를 저장했습니다`);return}
     scanKey='';await loadScans();if(err.length){scanMsg=err.join(' / ');scanUI()}
   }
-  function turn(a){const p=last[0],q=new T.Quaternion();if(a==='auto')delete p.scanRot;else{const v={x:[1,0,0],y:[0,1,0],z:[0,0,1]}[a];if(p.scanRot)q.fromArray(p.scanRot);q.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(...v),Math.PI/2)).normalize();p.scanRot=q.toArray()}persist();applyRot();paint()}
+  function turn(a){const p=last[0],q=new T.Quaternion();if(a==='auto')delete p.scanRot;else{const v={x:[1,0,0],y:[0,1,0],z:[0,0,1]}[a];if(p.scanRot)q.fromArray(p.scanRot);q.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(...v),Math.PI/2)).normalize();p.scanRot=q.toArray()}persist();applyRot();meas.forEach(calc);drawMeas();measUI()}
   function scanUI(){
     const p=last[0],list=p.scans||[],on=mode==='scan',q=x=>host.querySelector(x);
     q('.d3-scan').hidden=!on;q('.d3-legend').hidden=on;q('.d3-note').hidden=on;for(const n of['gum','dent'])q(`[aria-label="${n}"]`).hidden=on;
@@ -1429,40 +1429,54 @@ const D3=(()=>{
         return new File([B],j==='U'?'sample_UpperJaw.ply':'sample_LowerJaw.ply')})
     }finally{jit=false;dent=keep;lastSig='';update(...last)}
     return out}
-  /* ----- distance (straight line, mm) -----
+  /* ----- distance and arch length (mm) -----
+     m = {arch, pts:[{k:jaw,p:point}], mm, curve, solid}
+     Arch length is measured on the occlusal plane (points projected along the vertical axis), otherwise uneven point heights inflate it;
+     solid = the same path without projection.
      Points are kept in the jaw's own coordinates, so they follow the jaw and a cross-jaw distance is always the closed-bite one. */
-  let measuring=false,meas=[],first=null,measMsg='';
+  let measuring='',meas=[],pts=[],measMsg='';
   function scanHit(e){
     const b=S.cv.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),S.c);let best=null;
     for(const[k,g]of Object.entries(S.scan)){if(!g.visible)continue;g.updateMatrixWorld(true);for(const h of ray.intersectObjects(g.children[0].children,false))if(!best||h.distance<best.distance)best={distance:h.distance,k,p:g.children[0].worldToLocal(h.point.clone())}}
     return best&&{k:best.k,p:best.p};
   }
+  const segSum=q=>q.reduce((a,x,i)=>i?a+x.p.distanceTo(q[i-1].p):0,0);
   function measPoint(e){
-    const h=scanHit(e);measMsg='';if(!h){measMsg='스캔 표면을 눌러 주세요.';return measUI()}
-    if(!first)first=h;
-    else if(S.apart&&(first.k==='L')!==(h.k==='L'))measMsg='위아래 파일의 좌표가 서로 달라 두 턱 사이 거리는 잴 수 없습니다. 같은 턱에서 두 번째 점을 누르세요.';
-    else{meas.push({a:first,b:h,mm:first.p.distanceTo(h.p)});first=null}
+    const h=scanHit(e),arch=measuring==='arch',a=pts[0];measMsg='';
+    if(!h)measMsg='스캔 표면을 눌러 주세요';
+    else if(a&&arch&&a.k!==h.k)measMsg='치열궁 길이는 한 턱에서만 잽니다. 같은 턱을 누르세요';
+    else if(a&&S.apart&&(a.k==='L')!==(h.k==='L'))measMsg='위아래 파일의 좌표가 서로 달라 두 턱 사이 거리는 잴 수 없습니다. 같은 턱에서 두 번째 점을 누르세요';
+    else{pts.push(h);if(!arch&&pts.length===2)measDone()}
     drawMeas();measUI();
   }
+  const flat=q=>{const u=new T.Vector3(0,1,0).applyQuaternion(S.scan.U.children[0].quaternion.clone().invert());return q.map(x=>({p:x.p.clone().addScaledVector(u,-x.p.dot(u))}))};
+  function calc(m){if(!m.arch){m.mm=segSum(m.pts);return m}const f=flat(m.pts);m.mm=segSum(f);m.solid=segSum(m.pts);m.curve=new T.CatmullRomCurve3(f.map(q=>q.p),false,'centripetal').getLength();return m}
+  function measDone(){const arch=measuring==='arch';if(pts.length<(arch?3:2))return;meas.push(calc({arch,pts}));pts=[]}
   function tag(txt){const c=document.createElement('canvas');c.width=320;c.height=96;const x=c.getContext('2d');x.font='600 50px "IBM Plex Mono",monospace';x.textAlign='center';x.textBaseline='middle';const w=x.measureText(txt).width+36;x.fillStyle=cssv('--accent');x.fillRect(160-w/2,12,w,72);x.fillStyle=cssv('--surface');x.fillText(txt,160,50);
     const s=new T.Sprite(new T.SpriteMaterial({map:Object.assign(new T.CanvasTexture(c),{encoding:T.sRGBEncoding}),transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));s.renderOrder=22;return s}
   function drawMeas(){
-    clearGroup(S.marks);const col=new T.Color(cssv('--accent')).convertSRGBToLinear(),mat=()=>new T.MeshBasicMaterial({color:col,depthTest:false,transparent:true,toneMapped:false}),dot=()=>{const m=new T.Mesh(new T.SphereGeometry(1,16,12),mat());m.renderOrder=21;return m};
-    const list=[...meas];if(first)list.push({a:first});
-    list.forEach((m,i)=>{const g=new T.Group();g.userData=m;g.add(dot());if(m.b){const l=new T.Mesh(new T.CylinderGeometry(1,1,1,10),mat());l.renderOrder=20;g.add(dot(),l,tag(`${i+1}: ${m.mm.toFixed(2)}mm`))}S.marks.add(g)});paint();
+    clearGroup(S.marks);const col=new T.Color(cssv('--accent')).convertSRGBToLinear(),mat=()=>new T.MeshBasicMaterial({color:col,depthTest:false,transparent:true,toneMapped:false}),
+      dot=()=>{const m=new T.Mesh(new T.SphereGeometry(1,16,12),mat());m.renderOrder=21;return m},bar=()=>{const m=new T.Mesh(new T.CylinderGeometry(1,1,1,10),mat());m.renderOrder=20;return m};
+    [...meas,...(pts.length?[{pts}]:[])].forEach((m,i)=>{const g=new T.Group(),u=g.userData={m,dots:m.pts.map(dot),bars:m.pts.slice(1).map(bar),tag:m.mm?tag(`${i+1}: ${m.mm.toFixed(2)}mm`):null};g.add(...u.dots,...u.bars);if(u.tag)g.add(u.tag);S.marks.add(g)});paint();
   }
   function placeMeas(px){/* px = world size of one screen pixel */
-    S.marks.visible=mode==='scan';if(!S.marks.children.length)return;for(const g of Object.values(S.scan))g.updateMatrixWorld(true);const w=q=>S.scan[q.k].children[0].localToWorld(q.p.clone());
-    for(const g of S.marks.children){const m=g.userData,a=w(m.a),[d1,d2,line,t]=g.children;g.visible=S.scan[m.a.k].visible&&(!m.b||S.scan[m.b.k].visible);d1.position.copy(a);d1.scale.setScalar(px*4.5);if(!m.b)continue;const b=w(m.b),v=b.clone().sub(a),n=v.length()||1e-6;d2.position.copy(b);d2.scale.setScalar(px*4.5);line.position.copy(a).addScaledVector(v,.5);line.scale.set(px*1.3,n,px*1.3);line.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.divideScalar(n));t.position.copy(line.position).addScaledVector(S.c.up.clone().applyQuaternion(S.c.quaternion),px*24);t.scale.set(px*110,px*33,1)}
+    S.marks.visible=mode==='scan';if(!S.marks.children.length)return;for(const g of Object.values(S.scan))g.updateMatrixWorld(true);const up=S.c.up.clone().applyQuaternion(S.c.quaternion),Y=new T.Vector3(0,1,0);
+    for(const g of S.marks.children){const{m,dots,bars,tag:t}=g.userData,W=m.pts.map(q=>S.scan[q.k].children[0].localToWorld(q.p.clone()));g.visible=m.pts.every(q=>S.scan[q.k].visible);
+      dots.forEach((d,i)=>{d.position.copy(W[i]);d.scale.setScalar(px*(m.arch||W.length>2?3.6:4.5))});
+      bars.forEach((l,i)=>{const v=W[i+1].clone().sub(W[i]),n=v.length()||1e-6;l.position.copy(W[i]).addScaledVector(v,.5);l.scale.set(px*1.3,n,px*1.3);l.quaternion.setFromUnitVectors(Y,v.divideScalar(n))});
+      if(t){t.position.copy(W[0]).add(W[W.length-1]).multiplyScalar(.5).addScaledVector(up,px*24);t.scale.set(px*110,px*33,1)}}
   }
   function measUI(){
-    const q=x=>host.querySelector(x),on=mode==='scan'&&meshes.length>0;if(!on)measuring=false;q('.d3-meas').hidden=!on;S.cv.classList.toggle('meas',measuring);const b=q('[data-d3="measure:toggle"]');b.setAttribute('aria-pressed',String(measuring));b.textContent=measuring?'거리 재기 끝내기':'거리 재기';
-    q('.d3-mhelp').textContent=!measuring?'':measMsg||(first?'두 번째 점을 누르세요.':'첫 번째 점을 누르세요. 돌리거나 확대해서 맞춘 뒤 누르면 정확합니다.');
-    q('.d3-tip').textContent=measuring?measMsg||(first?'두 번째 점을 누르세요':'첫 번째 점을 누르세요'):'';
-    q('.d3-mlist').innerHTML=meas.map((m,i)=>`<li><b>${i+1}: ${m.mm.toFixed(2)}mm</b> <span class="dim">${m.a.k===m.b.k?KINDS[m.a.k]:KINDS[m.a.k]+' ↔ '+KINDS[m.b.k]+' (다문 상태)'}</span><button type="button" class="btn small" data-d3="mdel:${i}" aria-label="${i+1}번 측정 지우기">지우기</button></li>`).join('');
+    const q=x=>host.querySelector(x),on=mode==='scan'&&meshes.length>0,n=pts.length;if(!on){measuring='';if(n){pts=[];drawMeas()}}const arch=measuring==='arch';q('.d3-meas').hidden=!on;S.cv.classList.toggle('meas',!!measuring);
+    for(const[k,l]of[['dist','거리 재기'],['arch','치열궁 길이']]){const b=q(`[data-d3="measure:${k}"]`),y=measuring===k;b.setAttribute('aria-pressed',String(y));b.textContent=y?l+' 끝내기':l}
+    q('[data-d3="mundo:1"]').hidden=!arch||!n;q('[data-d3="mdone:1"]').hidden=!arch||n<3;
+    const step=!measuring?'':measMsg||(arch?(n?`${n}개 찍음 · ${segSum(flat(pts)).toFixed(2)}mm`:'한쪽 끝 점부터 차례로 누르세요'):n?'두 번째 점을 누르세요':'첫 번째 점을 누르세요');
+    q('.d3-tip').textContent=step;
+    q('.d3-mhelp').textContent=!measuring?'':arch?(n<3?'한쪽 제1대구치 앞(근심) 접촉점에서 시작해, 치아 사이 접촉점을 따라 반대쪽까지 찍으세요.':'반대쪽 끝까지 찍었으면 완료를 누르세요.'):'돌리거나 확대해서 맞춘 뒤 누르면 정확합니다.';
+    q('.d3-mlist').innerHTML=meas.map((m,i)=>{const a=m.pts[0].k,b=m.pts[m.pts.length-1].k;return`<li><b>${i+1}: ${m.mm.toFixed(2)}mm</b> <span class="dim">${m.arch?`${KINDS[a]} 치열궁 길이 · ${m.pts.length-1}구간 합 (곡선 ${m.curve.toFixed(2)}mm · 높이 차 포함 ${m.solid.toFixed(2)}mm)`:a===b?KINDS[a]:KINDS[a]+' ↔ '+KINDS[b]+' (다문 상태)'}</span><button type="button" class="btn small" data-d3="mdel:${i}" aria-label="${i+1}번 측정 지우기">지우기</button></li>`}).join('');
     q('.d3-mnote').hidden=!measuring&&!meas.length;
   }
-  function clearMeas(){meas=[];first=null;measMsg='';drawMeas();measUI()}
+  function clearMeas(){meas=[];pts=[];measMsg='';drawMeas();measUI()}
   const dropScans=p=>(p.scans||[]).forEach(s=>dropPhoto(s.id));
 
   /* ----- markup ----- */
@@ -1473,7 +1487,7 @@ const D3=(()=>{
       <div class="d3-zoom"><button type="button" data-d3="zoom:in" aria-label="확대">＋</button><button type="button" data-d3="zoom:out" aria-label="축소">−</button></div></div>
     <div class="d3-under"><label class="d3-open">입 벌림 <input type="range" min="0" max="100" value="${open*100}" data-d3open></label><label>치아 선택 <select data-d3sel></select></label></div>
     <div class="d3-scan" hidden><ul class="d3-files"></ul><p class="d3-smsg" role="status"></p><label class="d3-tint" hidden><input type="checkbox" data-d3tint> 스캐너가 기록한 색으로 보기</label>
-      <div class="d3-meas" hidden><button type="button" class="btn small" data-d3="measure:toggle" aria-pressed="false">거리 재기</button><span class="d3-mhelp" role="status"></span><ul class="d3-mlist"></ul><p class="d3-mnote" hidden>두 점 사이의 직선거리입니다(치열궁을 따라 잰 길이가 아님). 스캔 오차와 점 찍는 위치에 따라 달라지는 참고값이며, 저장되지 않습니다.</p></div>
+      <div class="d3-meas" hidden><button type="button" class="btn small" data-d3="measure:dist" aria-pressed="false">거리 재기</button><button type="button" class="btn small" data-d3="measure:arch" aria-pressed="false">치열궁 길이</button><button type="button" class="btn small" data-d3="mundo:1" hidden>마지막 점 취소</button><button type="button" class="btn small" data-d3="mdone:1" hidden>완료</button><span class="d3-mhelp" role="status"></span><ul class="d3-mlist"></ul><p class="d3-mnote" hidden>거리는 두 점 사이의 직선이고, 치열궁 길이는 찍은 점들을 위에서 내려다본 평면(교합면)에 놓고 이은 직선의 합입니다. 방향이 비뚤면 값이 달라지니 정면이 맞는지 먼저 확인하세요. 스캔 오차와 점 찍는 위치에 따라 달라지는 참고값이며, 저장되지 않습니다.</p></div>
       <div class="d3-turn" hidden><span>방향 보정</span><button type="button" class="btn small" data-d3="turn:x">앞뒤로 90°</button><button type="button" class="btn small" data-d3="turn:y">좌우로 90°</button><button type="button" class="btn small" data-d3="turn:z">옆으로 90°</button><button type="button" class="btn small" data-d3="turn:auto">자동으로 되돌리기</button></div>
       <div class="d3-turn"><label class="btn d3-add">STL · PLY 파일 넣기<input type="file" accept=".stl,.ply,model/stl" multiple data-d3file></label><button type="button" class="btn" data-d3="sample:1">예시 스캔 보기</button></div>
       <p class="d3-note2">스캔은 이 브라우저에만 저장되고 밖으로 보내지 않습니다. 데이터 내보내기에는 들어가지 않으니 원본 파일을 따로 보관하세요. 앞니가 정면을 향하는지 확인하고, 다르면 방향 보정을 누르세요.</p></div>
@@ -1505,7 +1519,9 @@ const D3=(()=>{
     if(n==='view')setView(v);
     else if(n==='mode')setMode3(v);
     else if(n==='turn')turn(v);
-    else if(n==='measure'){measuring=!measuring;first=null;measMsg='';drawMeas();measUI()}
+    else if(n==='mundo'){pts.pop();measMsg='';drawMeas();measUI()}
+    else if(n==='mdone'){measDone();measMsg='';drawMeas();measUI()}
+    else if(n==='measure'){measuring=measuring===v?'':v;pts=[];measMsg='';drawMeas();measUI()}
     else if(n==='mdel'){meas.splice(+v,1);drawMeas();measUI()}
     else if(n==='sample')addScans(sampleFiles());
     else if(n==='sdel'){const p=last[0];if(scanDel!==v){scanDel=v;scanUI();return}scanDel=null;dropPhoto(v);p.scans=p.scans.filter(s=>s.id!==v);if(!p.scans.length)delete p.scanRot;persist();loadScans()}
