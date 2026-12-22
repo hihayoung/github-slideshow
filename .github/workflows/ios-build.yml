@@ -202,6 +202,18 @@ jobs:
         working-directory: ios/HTMLPocket
     steps:
       - uses: actions/checkout@v4
+      # App Store Connect only takes builds made with the iOS 26 SDK or later, and the
+      # runner's default Xcode is older. Use the newest Xcode 26 on the image.
+      - name: Select Xcode 26
+        working-directory: /
+        run: |
+          ls -d /Applications/Xcode*.app
+          app=$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)
+          [ -n "$app" ] || { echo "::error::No Xcode 26 on this runner"; exit 1; }
+          sudo xcode-select -s "$app"
+          xcodebuild -version
+          xcodebuild -showsdks | grep iphoneos
+
       - name: Archive for devices (Release, unsigned)
         run: |
           set -o pipefail
@@ -215,3 +227,5 @@ jobs:
           plutil -p "$app/Info.plist" | grep -E 'CFBundle(DisplayName|IconName|ShortVersionString)|DTSDKName|MinimumOSVersion'
           test -f "$app/PrivacyInfo.xcprivacy" && test -f "$app/Assets.car"
           lipo -archs "$app/HTMLPocket"
+          sdk=$(plutil -extract DTSDKName raw "$app/Info.plist")
+          case "$sdk" in iphoneos2[6-9]*) ;; *) echo "::error::Built with $sdk; the App Store needs iOS 26 or later"; exit 1;; esac

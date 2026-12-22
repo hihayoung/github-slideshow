@@ -43,6 +43,8 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
         UIFileSharingEnabled: true
         UILaunchScreen: {}
+        # Built with the iOS 26 SDK, keep the look the tests and store screenshots show.
+        UIDesignRequiresCompatibility: true
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
         UISupportedInterfaceOrientations:

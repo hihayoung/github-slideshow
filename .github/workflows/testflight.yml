@@ -41,6 +41,18 @@ jobs:
           mkdir -p "$RUNNER_TEMP/keys"
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
 
+      # App Store Connect only takes builds made with the iOS 26 SDK or later, and the
+      # runner's default Xcode is older. Use the newest Xcode 26 on the image.
+      - name: Select Xcode 26
+        working-directory: /
+        run: |
+          ls -d /Applications/Xcode*.app
+          app=$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)
+          [ -n "$app" ] || { echo "::error::No Xcode 26 on this runner"; exit 1; }
+          sudo xcode-select -s "$app"
+          xcodebuild -version
+          xcodebuild -showsdks | grep iphoneos
+
       - name: Generate Xcode project
         run: |
           brew install xcodegen
