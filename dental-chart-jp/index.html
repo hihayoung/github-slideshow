@@ -354,7 +354,8 @@ i.est{font-style:normal;font-size:11px;color:#b45309;border:1px solid currentCol
 .d3-sp input[type=number]{border:1px solid var(--rule);border-radius:var(--r);background:var(--surface);padding:6px 4px;font-family:var(--f-mono);font-size:14px;text-align:center;appearance:textfield;-moz-appearance:textfield}
 .d3-sp input::-webkit-inner-spin-button{appearance:none;margin:0}
 .d3-spa input{width:76px}
-.d3-sp [data-d3="spgo:1"][aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.d3-bor{display:grid;gap:12px}
+.d3-sp [data-d3="bogo:1"][aria-pressed="true"],.d3-sp [data-d3="spgo:1"][aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
 .d3-spt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 6px;width:100%}
 .d3-spt.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .d3-spt div{display:grid;border-radius:var(--r)}
@@ -1497,7 +1498,7 @@ const D3=(()=>{
   /* ----- space analysis (ALD = available arch length − tooth widths, second premolar to second premolar) -----
      p.space = {U:{w:{UR5:mm,…},arch:mm}, L:{…}, mixed:bool}. Widths use the occlusal projection, like the arch length.
      Mixed dentition: Tanaka & Johnston (1974), canine + premolars per side = lower incisor sum / 2 + 11.0 (upper) or 10.5 (lower). */
-  let spJaw='U',spTooth=null,spWipe=false;
+  let spJaw='U',spBolt=false,spTooth=null,spWipe=false;
   const spData=()=>{const p=last[0],d=p.space||{};return{mixed:!!d.mixed,U:{w:{},...d.U},L:{w:{},...d.L}}},spSave=d=>{last[0].space=d;persist()};
   const spKeys=(j,mixed)=>{const n=mixed?['2','1']:['5','4','3','2','1'];return[...n.map(t=>j+'R'+t),...n.slice().reverse().map(t=>j+'L'+t)]};
   function spCalc(j){
@@ -1512,28 +1513,51 @@ const D3=(()=>{
       +`<p class="dim">치열궁 길이 ${c.arch?c.arch.toFixed(1):'–'}mm − 필요한 길이 ${c.miss.length?'–':c.need.toFixed(1)}mm${c.pred&&!c.miss.length?` (3·4·5번 예측 한쪽 ${c.pred.toFixed(1)}mm 포함)`:''}</p>${odd.length?`<p class="d3-smsg">폭이 이상합니다. 확인하세요: ${odd.join(', ')}</p>`:''}`;
     host.querySelector('[data-d3="spmemo:1"]').hidden=!ok;
   }
+  /* ----- Bolton (1958): lower/upper tooth-size ratio, permanent teeth. anterior 3–3: 77.2 ± 1.65 %, overall 6–6: 91.3 ± 1.91 % ----- */
+  const BOLT=[['ant','전치부 비율','3–3','前歯比',3,77.2,1.65],['all','전체 비율','6–6','全体比',6,91.3,1.91]];
+  const boKeys=(j,n)=>{const a=Array.from({length:n},(_,i)=>String(n-i));return[...a.map(t=>j+'R'+t),...a.slice().reverse().map(t=>j+'L'+t)]};
+  function boCalc(n,mean,sd){
+    const d=spData(),miss=[],sum=j=>boKeys(j,n).reduce((a,k)=>{const v=d[j].w[k];if(!v)miss.push(k);return a+(v||0)},0),U=sum('U'),L=sum('L');if(miss.length)return{miss};
+    const ratio=L/U*100,z=(ratio-mean)/sd,low=ratio>=mean;return{miss,U,L,ratio,z,low,ex:low?L-U*mean/100:U-L*100/mean};
+  }
+  function boResult(){
+    const R=BOLT.map(b=>[b,boCalc(b[4],b[5],b[6])]);
+    host.querySelector('.d3-bor').innerHTML=R.map(([b,c])=>c.miss.length?`<div><p><b>${b[1]}</b> <span class="dim">${b[2]}</span></p><p>폭 ${c.miss.length}개가 더 필요합니다: ${c.miss.map(siteText).join(', ')}</p></div>`
+      :`<div><p class="d3-ald"><span>${b[1]}</span> <b>${c.ratio.toFixed(1)}%</b> <span>${Math.abs(c.z)<=1?'기준 범위 안':Math.abs(c.z)<=2?'기준에서 조금 벗어남':'기준에서 많이 벗어남'}</span></p><p class="dim">기준 ${b[5]} ± ${b[6]}% · 아래 ${c.L.toFixed(1)}mm ÷ 위 ${c.U.toFixed(1)}mm</p>${c.ex>=.05?`<p>평균 비율과 비교하면 ${c.low?'아래턱':'위턱'} 치아가 합쳐서 ${c.ex.toFixed(1)}mm 큽니다.</p>`:''}</div>`).join('');
+    host.querySelector('[data-d3="bomemo:1"]').hidden=!R.some(([,c])=>!c.miss.length);
+  }
+  const boMissing=()=>{const d=spData();return['U','L'].flatMap(j=>boKeys(j,6).filter(k=>!d[j].w[k]&&meshes.some(m=>m.kind===j)))};
+  function boUI(){
+    const d=spData(),mode6=measuring==='tooth'&&spBolt;
+    host.querySelector('.d3-bot').innerHTML=['UR6','UL6','LR6','LL6'].map(k=>`<div class="${measuring==='tooth'&&spTooth===k?'on':''}"><button type="button" data-d3="sptooth:${k}" ${meshes.some(m=>m.kind===k[0])?'':'disabled'} aria-label="${siteText(k)} 폭을 스캔에서 재기">${siteText(k)}</button><input type="number" inputmode="decimal" min="0" max="20" step="0.1" data-spw="${k}" value="${d[k[0]].w[k]?+d[k[0]].w[k].toFixed(2):''}" aria-label="${siteText(k)} 폭 (mm)"></div>`).join('');
+    const b=host.querySelector('[data-d3="bogo:1"]'),n=boMissing().length;b.hidden=!mode6&&!n;b.textContent=mode6?'폭 재기 멈추기':`스캔에서 빠진 폭 이어서 재기 (${n}개)`;b.setAttribute('aria-pressed',String(mode6));boResult();
+  }
   function spUI(){
+    boUI();
     const d=spData(),q=x=>host.querySelector(x),can=meshes.some(m=>m.kind===spJaw);
     host.querySelectorAll('[data-d3^="spjaw:"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d3==='spjaw:'+spJaw)));
     q('[data-spmixed]').checked=d.mixed;q('[data-sparch]').value=d[spJaw].arch?+d[spJaw].arch.toFixed(2):'';
     q('.d3-spt').className='d3-spt'+(d.mixed?' four':'');q('.d3-spt').innerHTML=spKeys(spJaw,d.mixed).map(k=>`<div class="${measuring==='tooth'&&spTooth===k?'on':''}"><button type="button" data-d3="sptooth:${k}" ${can?'':'disabled'} aria-label="${siteText(k)} 폭을 스캔에서 재기">${siteText(k)}</button><input type="number" inputmode="decimal" min="0" max="20" step="0.1" data-spw="${k}" value="${d[spJaw].w[k]?+d[spJaw].w[k].toFixed(2):''}" aria-label="${siteText(k)} 폭 (mm)"></div>`).join('');
-    const b=q('[data-d3="spgo:1"]');b.hidden=!can;b.textContent=measuring==='tooth'?'폭 재기 멈추기':'스캔에서 치아 폭 차례로 재기';b.setAttribute('aria-pressed',String(measuring==='tooth'));q('[data-d3="sparchgo:1"]').hidden=!can;
+    const b=q('[data-d3="spgo:1"]');b.hidden=!can;b.textContent=measuring==='tooth'&&!spBolt?'폭 재기 멈추기':'스캔에서 치아 폭 차례로 재기';b.setAttribute('aria-pressed',String(measuring==='tooth'&&!spBolt));q('[data-d3="sparchgo:1"]').hidden=!can;
     q('[data-d3="spwipe:1"]').textContent=spWipe?'정말 지우기':'이 턱 값 지우기';spResult();
   }
-  function spStart(k){measuring='tooth';spTooth=k;pts=[];measMsg='';const v=spJaw==='U'?'upper':'lower';if(view!==v)setView(v);drawMeas();measUI();spUI();host.querySelector('.d3-view').scrollIntoView({block:'nearest'})}
+  function spStart(k){spJaw=k[0];measuring='tooth';spTooth=k;pts=[];measMsg='';const v=spJaw==='U'?'upper':'lower';if(view!==v)setView(v);drawMeas();measUI();spUI();host.querySelector('.d3-view').scrollIntoView({block:'nearest'})}
   function spDone(){/* two points taken for spTooth */
     const w=segSum(flat(pts)),d=spData(),keys=spKeys(spJaw,d.mixed);d[spJaw].w[spTooth]=Math.round(w*100)/100;spSave(d);meas=meas.filter(m=>m.tooth!==spTooth);meas.push({tooth:spTooth,pts,mm:w});pts=[];
-    const i=keys.indexOf(spTooth),next=[...keys.slice(i+1),...keys.slice(0,i)].find(k=>!d[spJaw].w[k]);if(next)spTooth=next;else{measuring='';spTooth=null}spUI();
+    const i=keys.indexOf(spTooth),next=spBolt?boMissing().sort((a,b)=>(a[0]!==spJaw)-(b[0]!==spJaw))[0]:i<0?null:[...keys.slice(i+1),...keys.slice(0,i)].find(k=>!d[spJaw].w[k]);if(next&&next[0]!==spJaw)return spStart(next);if(next)spTooth=next;else{measuring='';spTooth=null}spUI();
   }
+  function toMemo(t){const m=$('memo'),x=m.value;m.value=x+(x&&!x.endsWith('\n')?'\n':'')+t;m.dispatchEvent(new Event('input',{bubbles:true}));toast('메모에 넣었습니다')}
   function spAct(n,v){
     if(n==='spjaw'){spJaw=v;spWipe=false;if(measuring==='tooth')measuring='';pts=[];drawMeas();measUI();spUI()}
-    else if(n==='sptooth')spStart(v);
-    else if(n==='spgo'){if(measuring==='tooth'){measuring='';pts=[];drawMeas();measUI();spUI()}else{const d=spData(),k=spKeys(spJaw,d.mixed);spStart(k.find(x=>!d[spJaw].w[x])||k[0])}}
+    else if(n==='sptooth'){spBolt=false;spStart(v)}
+    else if(n==='spgo'){if(measuring==='tooth'&&!spBolt){measuring='';pts=[];drawMeas();measUI();spUI()}else{spBolt=false;const d=spData(),k=spKeys(spJaw,d.mixed);spStart(k.find(x=>!d[spJaw].w[x])||k[0])}}
     else if(n==='sparchgo'){measuring='arch';pts=[];measMsg='';const w=spJaw==='U'?'upper':'lower';if(view!==w)setView(w);drawMeas();measUI();spUI();host.querySelector('.d3-view').scrollIntoView({block:'nearest'})}
     else if(n==='spwipe'){if(!spWipe){spWipe=true;return spUI()}spWipe=false;const d=spData();d[spJaw]={w:{}};spSave(d);meas=meas.filter(m=>!m.tooth||m.tooth[0]!==spJaw);drawMeas();spUI()}
-    else if(n==='spmemo'){const c=spCalc(spJaw),m=$('memo'),x=m.value;m.value=x+(x&&!x.endsWith('\n')?'\n':'')+`${spJaw==='U'?'上顎':'下顎'} ALD ${sgn(c.ald)}mm（歯列弓長 ${c.arch.toFixed(1)}mm、必要 ${c.need.toFixed(1)}mm${c.d.mixed?'、混合歯列予測':''}）`;m.dispatchEvent(new Event('input',{bubbles:true}));toast('메모에 넣었습니다')}
+    else if(n==='bogo'){if(measuring==='tooth'&&spBolt){measuring='';pts=[];drawMeas();measUI();spUI()}else{const k=boMissing()[0];if(k){spBolt=true;spStart(k)}}}
+    else if(n==='bomemo'){const x=BOLT.map(b=>[b,boCalc(b[4],b[5],b[6])]).filter(([,c])=>!c.miss.length).map(([b,c])=>`${b[3]} ${c.ratio.toFixed(1)}%（基準${b[5]}±${b[6]}${c.ex>=.05?`、${c.low?'下の歯':'上の歯'}が${c.ex.toFixed(1)}mm大`:''}）`).join('、');toMemo('全顎 Bolton '+x)}
+    else if(n==='spmemo'){const c=spCalc(spJaw);toMemo(`${spJaw==='U'?'上顎':'下顎'} ALD ${sgn(c.ald)}mm（歯列弓長 ${c.arch.toFixed(1)}mm、必要 ${c.need.toFixed(1)}mm${c.d.mixed?'、混合歯列予測':''}）`)}
   }
-  function spInput(e){const t=e.target,d=spData(),v=parseFloat(t.value),ok=v>0&&v<200;if(t.dataset.spw){if(ok)d[spJaw].w[t.dataset.spw]=v;else delete d[spJaw].w[t.dataset.spw]}else if('sparch'in t.dataset){if(ok)d[spJaw].arch=v;else delete d[spJaw].arch}else return;spSave(d);spResult()}
+  function spInput(e){const t=e.target,d=spData(),v=parseFloat(t.value),ok=v>0&&v<200;if(t.dataset.spw){const w=d[t.dataset.spw[0]].w;if(ok)w[t.dataset.spw]=v;else delete w[t.dataset.spw]}else if('sparch'in t.dataset){if(ok)d[spJaw].arch=v;else delete d[spJaw].arch}else return;spSave(d);spResult();boResult()}
   const dropScans=p=>(p.scans||[]).forEach(s=>dropPhoto(s.id));
 
   /* ----- markup ----- */
@@ -1553,6 +1577,12 @@ const D3=(()=>{
         <div class="d3-spt"></div><div class="d3-spr" aria-live="polite"></div>
         <div class="d3-spa"><button type="button" class="btn small" data-d3="spmemo:1" hidden>결과를 메모에 넣기</button><button type="button" class="btn small ghost" data-d3="spwipe:1">이 턱 값 지우기</button></div>
         <p class="d3-note2">치열궁 길이는 양쪽 제1대구치 근심 사이, 폭은 제2소구치까지 10개 기준입니다. 캘리퍼로 잰 값을 직접 적어도 됩니다. 스피 만곡, 앞니 각도, 옆모습은 계산에 없으니 발치 여부는 따로 판단하세요. 혼합치열 예측은 Tanaka-Johnston 식이며 북유럽계 아동 자료로 만든 것이라 일본인·한국인에게는 오차가 있을 수 있습니다. 여기 적은 값은 환자 기록에 저장됩니다.</p></div></details>
+      <details class="d3-sp"><summary>볼튼 분석 (위아래 치아 크기 비율)</summary><div class="d3-spb">
+        <p>공간 분석에 넣은 치아 폭을 그대로 씁니다. 전체 비율에는 제1대구치 폭이 더 필요합니다.</p>
+        <div class="d3-spa"><span>제1대구치 폭 (mm)</span><button type="button" class="btn small" data-d3="bogo:1" aria-pressed="false"></button></div>
+        <div class="d3-spt four d3-bot"></div><div class="d3-bor" aria-live="polite"></div>
+        <button type="button" class="btn small" data-d3="bomemo:1" hidden>결과를 메모에 넣기</button>
+        <p class="d3-note2">영구치 기준이며 유치에는 쓰지 않습니다. 기준값은 Bolton(1958)이 교합이 좋은 55증례에서 구한 것이라 일본인·한국인 평균과 다를 수 있습니다. 어느 턱 치아가 실제로 크거나 작은지(왜소치 등), 삭제나 수복을 할지는 직접 보고 판단하세요.</p></div></details>
       <div class="d3-turn" hidden><span>방향 보정</span><button type="button" class="btn small" data-d3="turn:x">앞뒤로 90°</button><button type="button" class="btn small" data-d3="turn:y">좌우로 90°</button><button type="button" class="btn small" data-d3="turn:z">옆으로 90°</button><button type="button" class="btn small" data-d3="turn:auto">자동으로 되돌리기</button></div>
       <div class="d3-turn"><label class="btn d3-add">STL · PLY 파일 넣기<input type="file" accept=".stl,.ply,model/stl" multiple data-d3file></label><button type="button" class="btn" data-d3="sample:1">예시 스캔 보기</button></div>
       <p class="d3-note2">스캔은 이 브라우저에만 저장되고 밖으로 보내지 않습니다. 데이터 내보내기에는 들어가지 않으니 원본 파일을 따로 보관하세요. 앞니가 정면을 향하는지 확인하고, 다르면 방향 보정을 누르세요.</p></div>
@@ -1587,7 +1617,7 @@ const D3=(()=>{
     else if(n==='mundo'){pts.pop();measMsg='';drawMeas();measUI()}
     else if(n==='mdone'){measDone();measMsg='';drawMeas();measUI()}
     else if(n==='measure'){measuring=measuring===v?'':v;pts=[];measMsg='';drawMeas();measUI();spUI()}
-    else if(n.startsWith('sp'))spAct(n,v);
+    else if(/^(sp|bo)/.test(n))spAct(n,v);
     else if(n==='mdel'){meas.splice(meas.indexOf(meas.filter(m=>!m.tooth)[+v]),1);drawMeas();measUI()}
     else if(n==='sample')addScans(sampleFiles());
     else if(n==='sdel'){const p=last[0];if(scanDel!==v){scanDel=v;scanUI();return}scanDel=null;dropPhoto(v);p.scans=p.scans.filter(s=>s.id!==v);if(!p.scans.length)delete p.scanRot;persist();loadScans()}
@@ -1610,7 +1640,7 @@ const D3=(()=>{
       host.addEventListener('click',act);host.querySelector('[data-d3open]').addEventListener('input',e=>{open=e.target.value/100;paint()});host.querySelector('[data-d3sel]').addEventListener('change',e=>pickTooth(e.target.value||null));options();resize();
       host.querySelector('[data-d3file]').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';addScans(f)});
       host.querySelector('.d3-files').addEventListener('change',e=>{const s=(last[0].scans||[]).find(x=>x.id===e.target.dataset.scankind);if(s){s.kind=e.target.value;persist();loadScans()}});
-      host.querySelector('.d3-sp').addEventListener('input',spInput);host.querySelector('[data-spmixed]').addEventListener('change',e=>{const d=spData();d.mixed=e.target.checked;spSave(d);if(measuring==='tooth'){measuring='';pts=[];drawMeas();measUI()}spUI()});
+      host.querySelectorAll('.d3-sp').forEach(x=>x.addEventListener('input',spInput));host.querySelector('[data-spmixed]').addEventListener('change',e=>{const d=spData();d.mixed=e.target.checked;spSave(d);if(measuring==='tooth'){measuring='';pts=[];drawMeas();measUI()}spUI()});
       host.querySelector('[data-d3tint]').addEventListener('change',e=>{tint=e.target.checked;applyTint();paint()});
       const vw=host.querySelector('.d3-view');vw.addEventListener('dragover',e=>{e.preventDefault();vw.classList.add('over')});vw.addEventListener('dragleave',()=>vw.classList.remove('over'));vw.addEventListener('drop',e=>{e.preventDefault();vw.classList.remove('over');const f=[...e.dataTransfer.files];if(f.length){setMode3('scan');addScans(f)}});
     }else if(host.parentNode!==out){out.replaceChildren(host);resize()}
