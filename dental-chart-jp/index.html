@@ -319,6 +319,22 @@ i.est{font-style:normal;font-size:11px;color:#b45309;border:1px solid currentCol
 .d3-legend span{display:inline-flex;align-items:center;gap:6px}
 .d3-legend i{width:11px;height:11px;border-radius:3px;border:1px solid var(--rule)}
 .d3-note{margin:0;font-size:13.5px;color:var(--muted)}
+.d3-drop{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;pointer-events:none;color:var(--muted)}
+.d3-view.over{outline:2px dashed var(--accent);outline-offset:-6px}
+.d3-scan{display:grid;gap:10px;justify-items:start}
+.d3-scan p{margin:0}
+.d3-smsg{color:var(--warn);font-size:14.5px}
+.d3-smsg:empty{display:none}
+.d3-files{list-style:none;margin:0;padding:0;width:100%}
+.d3-files li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.d3-files select{border:1px solid var(--rule);border-radius:var(--r);background:var(--surface);padding:4px 6px}
+.d3-fn{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
+.d3-fn small{color:var(--muted)}
+.d3-turn{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14.5px}
+.d3-add{position:relative;overflow:hidden;cursor:pointer}
+.d3-add input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.d3-add:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.d3-note2{font-size:13.5px;color:var(--muted)}
 </style>
 
 <header class="top"><div class="in">
@@ -334,7 +350,7 @@ i.est{font-style:normal;font-size:11px;color:#b45309;border:1px solid currentCol
       <div><h3>내보내기</h3><p>모든 환자와 기록을 JSON으로 복사합니다. 메모장 등에 붙여넣어 보관하세요.</p>
         <textarea id="exp" readonly aria-label="내보낸 데이터"></textarea>
         <div class="row"><button class="btn" data-act="copy-export">복사</button></div></div>
-      <div><h3>불러오기</h3><p>내보낸 JSON을 붙여넣으면 지금 데이터를 대체합니다. 사진은 이 브라우저에만 저장되며 내보내기에 포함되지 않습니다.</p>
+      <div><h3>불러오기</h3><p>내보낸 JSON을 붙여넣으면 지금 데이터를 대체합니다. 사진과 STL 스캔은 이 브라우저에만 저장되며 내보내기에 포함되지 않습니다.</p>
         <textarea id="imp" aria-label="불러올 데이터" placeholder='{"patients":[...]}'></textarea>
         <div class="row"><button class="btn" data-act="import" id="btn-import">불러오기</button><button class="btn danger" data-act="reset" id="btn-reset">샘플로 초기화</button></div></div>
     </div>
@@ -1201,7 +1217,7 @@ const D3=(()=>{
       const base=[.90-.10*dep,.47-.10*dep,.47-.08*dep];const col=p.perio?base.map((q,i)=>q+(red[i]-q)*mix):base;
       return[c.x+c.nx*z,y,c.z+c.nz*z,col];
     },false);
-    const g=toGeo(surf,new T.Matrix4(),up);
+    const g=toGeo(surf,new T.Matrix4(),!up);
     const m=new T.Mesh(g,new T.MeshPhysicalMaterial({vertexColors:true,roughness:.42,clearcoat:.35,clearcoatRoughness:.4,side:T.DoubleSide}));m.userData.part='gum';m.renderOrder=3;return m;
   }
   function applyGum(){for(const J of Object.values(S.jaw))J.traverse(o=>{if(o.userData.part!=='gum')return;o.visible=gum!=='off';o.material.transparent=gum==='half';o.material.opacity=gum==='half'?.30:1;o.material.depthWrite=gum!=='half';o.material.needsUpdate=true})}
@@ -1209,11 +1225,12 @@ const D3=(()=>{
 
   /* ----- camera ----- */
   const VIEWS={front:[0,.06,96,0],right:[-1.22,.06,104,0],left:[1.22,.06,104,0],upper:[0,-1.5,112,1],lower:[0,1.5,112,-1]};
-  function setView(v,now){view=v;const c=S.cam3;[c.ty,c.tp,c.td]=VIEWS[v];if(now){c.y=c.ty;c.p=c.tp;c.d=c.td}S.jaw.U.visible=v!=='lower';S.jaw.L.visible=v!=='upper';paint();sync()}
+  function setView(v,now){view=v;const c=S.cam3;[c.ty,c.tp,c.td]=VIEWS[v];if(now){c.y=c.ty;c.p=c.tp;c.d=c.td}applyVis();paint();sync()}
   function place(){
-    const{c,cam3,cv}=S,asp=c.aspect||1,fit=Math.max(1,1.42/asp),d=cam3.d*fit,mid=dent==='perm'?24:13,occ=view==='upper'||view==='lower';
+    const{c,cam3,cv}=S,asp=c.aspect||1,fit=Math.max(1,1.42/asp),d=cam3.d*fit*(mode==='scan'&&meshes.length?S.scanR/68:1),mid=mode==='scan'||dent==='perm'?24:13,occ=view==='upper'||view==='lower';
     const cy=occ?0:0,cz=mid;const cp=Math.cos(cam3.p);
     c.position.set(d*Math.sin(cam3.y)*cp,cy+d*Math.sin(cam3.p),cz+d*Math.cos(cam3.y)*cp);c.up.set(0,1,0);c.lookAt(0,cy,cz);
+    if(mode==='scan'){const a=S.openNow*.42,h=-S.scanR*.6;S.scan.L.rotation.x=a;S.scan.L.position.set(0,-S.openNow*4+h*Math.sin(a),24+h-h*Math.cos(a))}
     const o=S.openNow,sc=dent==='perm'?1:.8;S.jaw.L.rotation.x=o*.42;S.jaw.L.position.set(0,-o*4,0);const pv=-12*sc;S.jaw.L.position.z=pv-(pv*Math.cos(o*.42));S.jaw.L.position.y=-o*4+pv*Math.sin(o*.42);
     for(const l of S.labels){const[nx,nz]=l.userData.n;l.visible=Math.abs(cam3.p)>.9||nx*(c.position.x-l.position.x)+nz*(c.position.z-l.position.z)>0}
     S.key.position.copy(c.position).add(new T.Vector3(-30,45,10));
@@ -1228,9 +1245,10 @@ const D3=(()=>{
     const wrap=host.querySelector('.d3-view'),cv=host.querySelector('canvas');
     const r=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.0;
     const scene=new T.Scene(),c=new T.PerspectiveCamera(34,1,1,600);
-    scene.add(new T.HemisphereLight(0xffffff,0xb9aca8,.95));const key=new T.DirectionalLight(0xfff6ea,1.15);scene.add(key);const rim=new T.DirectionalLight(0xdfe9ff,.35);rim.position.set(60,20,-60);scene.add(rim);
+    const hemi=new T.HemisphereLight(0xffffff,0xb9aca8,.95);scene.add(hemi);const key=new T.DirectionalLight(0xfff6ea,1.15);scene.add(key);const rim=new T.DirectionalLight(0xdfe9ff,.35);rim.position.set(60,20,-60);scene.add(rim);
     const jaw={U:new T.Group(),L:new T.Group()};scene.add(jaw.U,jaw.L);
-    S={r,scene,c,key,jaw,cv,wrap,pick:[],byKey:{},labels:[],cam3:{y:-.5,p:.18,d:96,ty:-.5,tp:.18,td:96},openNow:open,raf:0,hover:null};
+    const scan={};for(const k of['U','L','X']){scan[k]=new T.Group();scan[k].add(new T.Group());scan[k].position.z=24;scene.add(scan[k])}
+    S={r,scene,c,key,hemi,jaw,scan,scanR:68,apart:false,cv,wrap,pick:[],byKey:{},labels:[],cam3:{y:-.5,p:.18,d:96,ty:-.5,tp:.18,td:96},openNow:open,raf:0,hover:null};
     const ray=new T.Raycaster(),hit=e=>{const b=cv.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),c);const m=ray.intersectObjects(S.pick.filter(o=>S.jaw[o.userData.key[0]].visible),false)[0];return m?m.object.userData.key:null};
     const pts=new Map();let moved=0,pinch=0;
     cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)moved=0;pinch=0});
@@ -1239,7 +1257,7 @@ const D3=(()=>{
       const dx=e.clientX-o[0],dy=e.clientY-o[1];pts.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
       if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(pinch/d,true);pinch=d;return}
       k.ty=k.y=k.y-dx*.008;k.tp=k.p=Math.max(-1.52,Math.min(1.52,k.p+dy*.008));if(moved>6&&view!=='free'&&view!=='upper'&&view!=='lower'){view='free';sync()}paint()});
-    const up=e=>{const was=pts.delete(e.pointerId);pinch=0;if(was&&e.type==='pointerup'&&!pts.size&&moved<7){const h=hit(e);pickTooth(h)}};
+    const up=e=>{const was=pts.delete(e.pointerId);pinch=0;if(was&&e.type==='pointerup'&&!pts.size&&moved<7){if(mode==='model')pickTooth(hit(e))}};
     cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
     cv.addEventListener('pointerleave',()=>{if(S.hover){S.hover=null;host.querySelector('.d3-tip').textContent='';applySel();paint()}});
     cv.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoom(Math.exp(e.deltaY*.01),true)},{passive:false});
@@ -1251,18 +1269,121 @@ const D3=(()=>{
   function zoom(f,now){const k=S.cam3;k.td=Math.max(34,Math.min(170,k.td*f));if(now)k.d=k.td;paint()}
   function pickTooth(k){sel=k;applySel();paint();detail()}
 
+  /* ----- patient scan (STL) -----
+     Files stay in this browser's IndexedDB. p.scans = [{id,name,kind:'U'|'L'|'X',size}], p.scanRot = manual correction quaternion. */
+  const KINDS={U:'위턱',L:'아래턱',X:'기타'},MAXMB=150;
+  let mode='model',scanKey='',scanJob=0,scanMsg='',scanDel=null,meshes=[];
+  function kindOf(name,list){const n=name.toLowerCase();
+    if(/bite|buccal|occlu|咬合|교합|바이트/.test(n))return'X';
+    if(/upper|maxill|上顎|상악|위턱|(^|[^a-z])(u|ua|max)([^a-z]|$)/.test(n))return'U';
+    if(/lower|mandib|下顎|하악|아래턱|(^|[^a-z])(l|la|man|mand)([^a-z]|$)/.test(n))return'L';
+    return!list.some(x=>x.kind==='U')?'U':!list.some(x=>x.kind==='L')?'L':'X'}
+  function parseSTL(buf){
+    let tri;const dv=new DataView(buf),n=buf.byteLength>=84?dv.getUint32(80,true):0;
+    if(n&&84+n*50<=buf.byteLength&&buf.byteLength<84+n*50+4096){tri=new Float32Array(n*9);for(let i=0,o=96,k=0;i<n;i++,o+=50)for(let j=0;j<36;j+=4)tri[k++]=dv.getFloat32(o+j,true)}
+    else{const t=new TextDecoder().decode(buf);if(!/^\s*solid/i.test(t))throw Error('format');const v=[],re=/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g;let m;while(m=re.exec(t))v.push(+m[1],+m[2],+m[3]);tri=new Float32Array(v.slice(0,v.length-v.length%9))}
+    if(tri.length<9)throw Error('format');for(let i=0;i<tri.length;i++)if(!Number.isFinite(tri[i]))throw Error('format');
+    /* weld identical corners so the surface shades smoothly */
+    const N=tri.length/3,bits=new Int32Array(tri.buffer);let cap=1;while(cap<N*2)cap*=2;const tab=new Int32Array(cap).fill(-1),idx=new Uint32Array(N),pos=new Float32Array(N*3);let c=0;
+    for(let i=0;i<tri.length;i++)if(tri[i]===0)tri[i]=0;
+    for(let i=0;i<N;i++){const a=bits[i*3],b=bits[i*3+1],d=bits[i*3+2];let h=Math.imul(a,73856093)^Math.imul(b,19349663)^Math.imul(d,83492791);h=(h^h>>>15)&cap-1;
+      for(;;){const q=tab[h];if(q<0){tab[h]=c;pos[c*3]=tri[i*3];pos[c*3+1]=tri[i*3+1];pos[c*3+2]=tri[i*3+2];idx[i]=c++;break}
+        if(pos[q*3]===tri[i*3]&&pos[q*3+1]===tri[i*3+1]&&pos[q*3+2]===tri[i*3+2]){idx[i]=q;break}h=h+1&cap-1}}
+    return{pos:pos.slice(0,c*3),idx};
+  }
+  /* direction the chewing surface faces, in file coordinates */
+  function occlusal(m){
+    const{pos,idx}=m,n=pos.length/3,c=[0,0,0];for(let i=0;i<pos.length;i++)c[i%3]+=pos[i]/n;
+    const C=[0,0,0,0,0,0];for(let i=0;i<n;i++){const x=pos[i*3]-c[0],y=pos[i*3+1]-c[1],z=pos[i*3+2]-c[2];C[0]+=x*x;C[1]+=y*y;C[2]+=z*z;C[3]+=x*y;C[4]+=x*z;C[5]+=y*z}
+    /* thinnest axis: power iteration on (trace·I − C) */
+    const tr=C[0]+C[1]+C[2],ax=new T.Vector3(.5,.6,.62);for(let i=0;i<200;i++)ax.set(tr*ax.x-(C[0]*ax.x+C[3]*ax.y+C[4]*ax.z),tr*ax.y-(C[3]*ax.x+C[1]*ax.y+C[5]*ax.z),tr*ax.z-(C[4]*ax.x+C[5]*ax.y+C[2]*ax.z)).normalize();
+    const s=new T.Vector3(),A=new T.Vector3(),B=new T.Vector3(),D=new T.Vector3();let area=0,plus=0,minus=0;
+    for(let i=0;i<idx.length;i+=3){A.fromArray(pos,idx[i]*3);B.fromArray(pos,idx[i+1]*3).sub(A);D.fromArray(pos,idx[i+2]*3).sub(A);B.cross(D);const l=B.length();if(!l)continue;s.add(B);area+=l;const d=B.dot(ax)/l;if(d>.985)plus+=l;else if(d<-.985)minus+=l}
+    const open=s.length()/area;
+    if(open>.06){s.normalize();const d=s.dot(ax);return Math.abs(d)>.7?ax.multiplyScalar(Math.sign(d)):s}
+    return plus>minus?ax.negate():ax;/* closed model: the flat base points away from the teeth */
+  }
+  function frame(list,up){
+    const y=up.clone().normalize(),x=new T.Vector3(Math.abs(y.x)<.9?1:0,Math.abs(y.x)<.9?0:1,0).addScaledVector(y,-(Math.abs(y.x)<.9?y.x:y.y)).normalize(),z=new T.Vector3().crossVectors(x,y);
+    const P=[];let mx=0,mz=0;for(const m of list){const st=Math.max(1,Math.floor(m.pos.length/3/20000));for(let i=0;i<m.pos.length;i+=3*st){const a=m.pos[i],b=m.pos[i+1],c=m.pos[i+2];P.push([a*x.x+b*x.y+c*x.z,a*z.x+b*z.y+c*z.z])}}
+    const cells=new Map();for(const[a,b]of P)cells.set(Math.round(a/1.5)+','+Math.round(b/1.5),[Math.round(a/1.5)*1.5,Math.round(b/1.5)*1.5]);const Q=[...cells.values()];for(const q of Q){mx+=q[0]/Q.length;mz+=q[1]/Q.length}
+    /* front–back axis = mirror axis of the arch outline */
+    const score=t=>{const c=Math.cos(t),s=Math.sin(t);let h=0;for(const[a,b]of Q){const u=a-mx,v=b-mz,d=2*(u*c+v*s),X=d*c-u+mx,Z=d*s-v+mz;if(cells.has(Math.round(X/1.5)+','+Math.round(Z/1.5)))h++}return h};
+    let best=0,bs=-1;for(let k=0;k<90;k++){const t=k*Math.PI/90,v=score(t);if(v>bs){bs=v;best=t}}
+    const c=Math.cos(best),s=Math.sin(best),F=Q.map(([a,b])=>[(a-mx)*c+(b-mz)*s,-(a-mx)*s+(b-mz)*c]),lo=Math.min(...F.map(f=>f[0])),hi=Math.max(...F.map(f=>f[0])),cut=(hi-lo)*.15;
+    const w=f=>{const v=F.filter(f).map(q=>q[1]);return Math.max(...v)-Math.min(...v)},sg=w(q=>q[0]>hi-cut)<=w(q=>q[0]<lo+cut)?1:-1;
+    const Z=x.clone().multiplyScalar(c*sg).addScaledVector(z,s*sg).normalize(),X=new T.Vector3().crossVectors(y,Z);
+    return new T.Matrix4().set(X.x,X.y,X.z,0,y.x,y.y,y.z,0,Z.x,Z.y,Z.z,0,0,0,0,1);
+  }
+  function layout(){
+    for(const g of Object.values(S.scan))clearGroup(g.children[0]);
+    const by=k=>meshes.filter(m=>m.kind===k),up={};for(const k of['U','L']){if(!by(k).length)continue;const v=new T.Vector3();by(k).forEach(m=>v.add(m.occ||(m.occ=occlusal(m))));up[k]=v.normalize().clone();if(k==='U')up[k].negate()}
+    let apart=false,M={};
+    if(up.U&&up.L){/* same scanner coordinates? then the upper jaw must sit just above the lower one */
+      const cen=k=>{const v=new T.Vector3(),n=by(k).reduce((a,m)=>a+m.pos.length/3,0);by(k).forEach(m=>{let x=0,y=0,z=0;for(let i=0;i<m.pos.length;i+=3){x+=m.pos[i];y+=m.pos[i+1];z+=m.pos[i+2]}v.add(new T.Vector3(x/n,y/n,z/n))});return v},d=cen('U').sub(cen('L')),a=Math.abs(up.U.dot(up.L)),h=d.dot(up.U);
+      if(a<.88||Math.abs(h)<3||Math.abs(h)>45||Math.sqrt(Math.max(0,d.lengthSq()-h*h))>15)apart=true;
+      else{if(h<0)up.U.negate();if(up.L.dot(up.U)<0)up.L.negate()}}
+    if(apart){M.U=frame(by('U'),up.U);M.L=frame(by('L'),up.L);M.X=M.U}
+    else{const v=new T.Vector3();if(up.U)v.add(up.U);if(up.L)v.add(up.L);if(!up.U&&!up.L)v.copy(meshes[0].occ||(meshes[0].occ=occlusal(meshes[0])));const jaws=meshes.filter(m=>m.kind!=='X');M.U=M.L=M.X=frame(jaws.length?jaws:meshes,v)}
+    const geo=meshes.map(m=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(m.pos.slice(),3));g.setIndex(new T.BufferAttribute(m.idx,1));g.applyMatrix4(M[m.kind]);g.computeVertexNormals();g.computeBoundingBox();return g});
+    const box=ks=>{const b=new T.Box3();meshes.forEach((m,i)=>{if(ks.includes(m.kind))b.union(geo[i].boundingBox)});return b};
+    const place=(ks,dy)=>{const b=box(ks);if(b.isEmpty())return;const c=b.getCenter(new T.Vector3());meshes.forEach((m,i)=>{if(ks.includes(m.kind))geo[i].translate(-c.x,dy==null?-c.y:dy>0?dy-b.min.y:dy-b.max.y,-c.z)})};
+    if(apart){place(['U','X'],3);place(['L'],-3)}else place(['U','L','X']);
+    const all=box(['U','L','X']),sz=all.getSize(new T.Vector3());S.scanR=Math.max(sz.x,sz.y*1.25,sz.z,8);S.apart=apart;
+    meshes.forEach((m,i)=>S.scan[m.kind].children[0].add(new T.Mesh(geo[i],new T.MeshPhysicalMaterial({color:new T.Color(m.kind==='X'?0xb9a488:0xdfcfae).convertSRGBToLinear(),roughness:.55,clearcoat:.25,clearcoatRoughness:.5,side:T.DoubleSide}))));
+    applyRot();
+  }
+  function applyRot(){const r=last[0].scanRot;for(const g of Object.values(S.scan))r?g.children[0].quaternion.fromArray(r):g.children[0].quaternion.set(0,0,0,1)}
+  function applyVis(){const m=mode==='model';S.hemi.intensity=m?.95:.42;S.key.intensity=m?1.15:.85;S.jaw.U.visible=m&&view!=='lower';S.jaw.L.visible=m&&view!=='upper';const hasU=meshes.some(x=>x.kind==='U'),hasL=meshes.some(x=>x.kind==='L');
+    S.scan.U.visible=!m&&!(view==='lower'&&hasL);S.scan.L.visible=!m&&!(view==='upper'&&hasU);S.scan.X.visible=!m&&!(view==='lower'&&hasL||view==='upper'&&hasU)}
+  async function loadScans(){
+    const p=last[0],list=p.scans||[],key=p.id+list.map(s=>s.id+s.kind).join();if(key===scanKey)return;scanKey=key;const job=++scanJob,old=new Map(meshes.map(m=>[m.id,m]));
+    meshes=[];for(const g of Object.values(S.scan))clearGroup(g.children[0]);scanMsg=list.length?'스캔 파일을 읽는 중입니다…':'';scanUI();paint();const out=[],bad=[];
+    for(const s of list){let m=old.get(s.id);if(!m){await new Promise(r=>setTimeout(r,20));try{const b=await photoGet(s.id);if(!b)throw 0;m=parseSTL(await b.arrayBuffer())}catch(e){bad.push(s.name)}if(job!==scanJob)return}if(m){m.id=s.id;m.kind=s.kind;out.push(m)}}
+    meshes=out;if(meshes.length)layout();scanMsg=bad.length?`이 브라우저에서 파일을 찾거나 읽을 수 없습니다: ${bad.join(', ')}. 삭제 후 다시 넣어 주세요.`:'';applyVis();scanUI();paint();
+  }
+  async function addScans(files){
+    const p=last[0];let n=0;const err=[];
+    for(const f of files){
+      if(!/\.stl$/i.test(f.name)){err.push(`${f.name}: STL 파일이 아닙니다`);continue}
+      if(f.size>MAXMB*1048576){err.push(`${f.name}: ${MAXMB}MB를 넘습니다`);continue}
+      scanMsg=`${f.name} 읽는 중…`;scanUI();await new Promise(r=>setTimeout(r,20));
+      try{parseSTL(await f.arrayBuffer())}catch(e){err.push(`${f.name}: 읽을 수 없는 STL입니다`);continue}
+      const id=uid();try{await photoPut(id,new Blob([f]))}catch(e){err.push(`${f.name}: 브라우저 저장 공간이 부족합니다`);continue}
+      p.scans=p.scans||[];p.scans.push({id,name:f.name,kind:kindOf(f.name,p.scans),size:f.size});n++;
+    }
+    if(n)persist();scanMsg='';if(last[0]!==p){if(n)toast(`${p.name} 환자에 스캔 ${n}개를 저장했습니다`);return}
+    scanKey='';await loadScans();if(err.length){scanMsg=err.join(' / ');scanUI()}
+  }
+  function turn(a){const p=last[0],q=new T.Quaternion();if(a==='auto')delete p.scanRot;else{const v={x:[1,0,0],y:[0,1,0],z:[0,0,1]}[a];if(p.scanRot)q.fromArray(p.scanRot);q.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(...v),Math.PI/2)).normalize();p.scanRot=q.toArray()}persist();applyRot();paint()}
+  function scanUI(){
+    const p=last[0],list=p.scans||[],on=mode==='scan',q=x=>host.querySelector(x);
+    q('.d3-scan').hidden=!on;q('.d3-legend').hidden=on;q('.d3-note').hidden=on;for(const n of['gum','dent'])q(`[aria-label="${n}"]`).hidden=on;
+    q('[data-d3="mode:scan"]').textContent='환자 스캔'+(list.length?` (${list.length})`:'');q('.d3-drop').hidden=!(on&&!meshes.length);q('.d3-drop p').textContent=scanMsg||'이 환자의 STL 파일을 여기에 끌어다 놓거나 아래에서 고르세요.';
+    if(!on)return;
+    q('.d3-files').innerHTML=list.map(s=>`<li><span class="d3-fn">${esc(s.name)} <small>${(s.size/1048576).toFixed(1)}MB</small></span><select data-scankind="${s.id}" aria-label="${esc(s.name)} 부위">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}" ${s.kind===k?'selected':''}>${l}</option>`).join('')}</select><button type="button" class="btn small danger" data-d3="sdel:${s.id}">${scanDel===s.id?'정말 삭제':'삭제'}</button></li>`).join('');
+    q('.d3-turn').hidden=!meshes.length;
+    q('.d3-smsg').textContent=[meshes.length?scanMsg:'',meshes.length&&S.apart?'위턱과 아래턱 파일의 좌표가 서로 달라 따로 놓았습니다. 두 턱의 간격과 교합은 실제와 다릅니다.':''].filter(Boolean).join(' ');
+  }
+  function setMode3(m){mode=m;scanDel=null;if(m==='scan')loadScans();applyVis();scanUI();sync();detail();paint()}
+  const dropScans=p=>(p.scans||[]).forEach(s=>dropPhoto(s.id));
+
   /* ----- markup ----- */
   const seg=(name,opts,on)=>`<div class="d3-seg" role="group" aria-label="${name}">${opts.map(([v,l])=>`<button type="button" data-d3="${name}:${v}" aria-pressed="${v===on}">${l}</button>`).join('')}</div>`;
   function markup(){
-    return `<div class="d3-bar">${seg('view',[['front','정면'],['right','환자 우측'],['left','환자 좌측'],['upper','위턱 교합면'],['lower','아래턱 교합면']],view)}${seg('gum',[['on','잇몸'],['half','반투명'],['off','치근만']],gum)}${seg('dent',[['perm','영구치'],['dec','유치']],dent)}</div>
-    <div class="d3-view"><canvas tabindex="0" role="img" aria-label="환자 치열 3D 모델. 화살표 키로 돌리고 +, - 키로 확대합니다."></canvas><div class="d3-tip" aria-hidden="true"></div>
+    return `<div class="d3-bar">${seg('mode',[['model','표준 모델'],['scan','환자 스캔']],mode)}${seg('view',[['front','정면'],['right','환자 우측'],['left','환자 좌측'],['upper','위턱 교합면'],['lower','아래턱 교합면']],view)}${seg('gum',[['on','잇몸'],['half','반투명'],['off','치근만']],gum)}${seg('dent',[['perm','영구치'],['dec','유치']],dent)}</div>
+    <div class="d3-view"><canvas tabindex="0" role="img" aria-label="환자 치열 3D 모델. 화살표 키로 돌리고 +, - 키로 확대합니다."></canvas><div class="d3-tip" aria-hidden="true"></div><div class="d3-drop" hidden><p></p></div>
       <div class="d3-zoom"><button type="button" data-d3="zoom:in" aria-label="확대">＋</button><button type="button" data-d3="zoom:out" aria-label="축소">−</button></div></div>
     <div class="d3-under"><label class="d3-open">입 벌림 <input type="range" min="0" max="100" value="${open*100}" data-d3open></label><label>치아 선택 <select data-d3sel></select></label></div>
+    <div class="d3-scan" hidden><ul class="d3-files"></ul><p class="d3-smsg" role="status"></p>
+      <div class="d3-turn" hidden><span>방향 보정</span><button type="button" class="btn small" data-d3="turn:x">앞뒤로 90°</button><button type="button" class="btn small" data-d3="turn:y">좌우로 90°</button><button type="button" class="btn small" data-d3="turn:z">옆으로 90°</button><button type="button" class="btn small" data-d3="turn:auto">자동으로 되돌리기</button></div>
+      <label class="btn d3-add">STL 파일 넣기<input type="file" accept=".stl,model/stl" multiple data-d3file></label>
+      <p class="d3-note2">스캔은 이 브라우저에만 저장되고 밖으로 보내지 않습니다. 데이터 내보내기에는 들어가지 않으니 원본 파일을 따로 보관하세요. 앞니가 정면을 향하는지 확인하고, 다르면 방향 보정을 누르세요.</p></div>
     <div class="d3-detail" aria-live="polite"></div>
     <div class="d3-legend">${[['#3a2314','충치'],['#5c9eeb','CR'],['#cc9e40','인레이'],['#9ea6b0','금속관'],['#ccdef7','CAD/CAM관'],['#d8283a','치수염'],['#3f7fe0','근관치료 중'],['#f0873c','근관충전'],['#8e1f2c','근단병소'],['#dc3340','치주염·치은염']].map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>
     <p class="d3-note">평균 치아 크기로 만든 설명용 모델입니다. 환자의 실제 스캔이나 X선이 아니며, 색은 저장된 기록과 작성 중인 메모에서 가져옵니다.</p>`;
   }
-  function sync(){if(!host)return;host.querySelectorAll('[data-d3]').forEach(b=>{const[n,v]=b.dataset.d3.split(':');if(n!=='zoom')b.setAttribute('aria-pressed',String(({view,gum,dent})[n]===v))});const o=host.querySelector('.d3-open');if(o)o.hidden=view==='upper'||view==='lower'}
+  function sync(){if(!host)return;host.querySelectorAll('[data-d3]').forEach(b=>{const[n,v]=b.dataset.d3.split(':');if(n!=='zoom')b.setAttribute('aria-pressed',String(({view,gum,dent,mode})[n]===v))});const o=host.querySelector('.d3-open');if(o)o.hidden=view==='upper'||view==='lower'}
   function detail(){
     const el=host.querySelector('.d3-detail'),st=S.st,sl=host.querySelector('[data-d3sel]');sl.value=sel||'';
     if(!sel){const n=Object.values(st).filter(s=>(s.hist.length||s.dx.length)&&TEETH[dent].includes(s.k.slice(2)));
@@ -1278,11 +1399,15 @@ const D3=(()=>{
     last=[p,parsed];const st=status(p,parsed);S.st=st;
     const sig=dent+JSON.stringify(Object.values(st).map(s=>[s.k,s.caries,s.pulp,s.endo,s.fill,s.crown,s.gone,s.lesion,s.perio,s.draft,!!(s.hist.length||s.dx.length)]));
     if(sig!==lastSig){lastSig=sig;build(st)}
+    if(mode==='scan')loadScans();if(!S.uiFor||S.uiFor!==p.id){S.uiFor=p.id;scanDel=null;applyVis();scanUI()}
     detail();paint();
   }
   function options(){host.querySelector('[data-d3sel]').innerHTML='<option value="">전체</option>'+QS.flatMap(q=>TEETH[dent].map(t=>`<option value="${q+t}">${siteText(q+t)} (${fdi({q,t})})</option>`)).join('')}
   function act(e){const b=e.target.closest('[data-d3]');if(!b)return;const[n,v]=b.dataset.d3.split(':');
     if(n==='view')setView(v);
+    else if(n==='mode')setMode3(v);
+    else if(n==='turn')turn(v);
+    else if(n==='sdel'){const p=last[0];if(scanDel!==v){scanDel=v;scanUI();return}scanDel=null;dropPhoto(v);p.scans=p.scans.filter(s=>s.id!==v);if(!p.scans.length)delete p.scanRot;persist();loadScans()}
     else if(n==='gum'){gum=v;applyGum();paint();sync()}
     else if(n==='dent'){dent=v;sel=null;options();update(...last);sync()}
     else if(n==='zoom')zoom(v==='in'?.82:1.22);
@@ -1300,10 +1425,13 @@ const D3=(()=>{
       out.replaceChildren(host);
       try{init()}catch(e){failed='이 브라우저에서 3D 화면(WebGL)을 열 수 없습니다.';host=null;S=null;return show(out,parsed,p)}
       host.addEventListener('click',act);host.querySelector('[data-d3open]').addEventListener('input',e=>{open=e.target.value/100;paint()});host.querySelector('[data-d3sel]').addEventListener('change',e=>pickTooth(e.target.value||null));options();resize();
+      host.querySelector('[data-d3file]').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';addScans(f)});
+      host.querySelector('.d3-files').addEventListener('change',e=>{const s=(last[0].scans||[]).find(x=>x.id===e.target.dataset.scankind);if(s){s.kind=e.target.value;persist();loadScans()}});
+      const vw=host.querySelector('.d3-view');vw.addEventListener('dragover',e=>{e.preventDefault();vw.classList.add('over')});vw.addEventListener('dragleave',()=>vw.classList.remove('over'));vw.addEventListener('drop',e=>{e.preventDefault();vw.classList.remove('over');const f=[...e.dataTransfer.files];if(f.length){setMode3('scan');addScans(f)}});
     }else if(host.parentNode!==out){out.replaceChildren(host);resize()}
     update(p,parsed);
   }
-  return{show,get state(){return{S,sel,dent,view}},pick:pickTooth};
+  return{show,dropScans,get state(){return{S,meshes,sel,dent,view}},pick:pickTooth};
 })();
 let tab='s2';try{tab=localStorage.getItem(LS+'.tab')||'s2'}catch(e){}
 let pendingConfirm=null;
@@ -1992,7 +2120,7 @@ document.addEventListener('click',e=>{
   }
   else if(act==='delpatient'){
     const k='p'+p.id;
-    if(pendingConfirm===k){[...(p.draftPhotos||[]),...p.visits.flatMap(v=>v.photos||[])].forEach(x=>dropPhoto(x.id));state.patients=state.patients.filter(x=>x.id!==p.id);state.cur=state.patients[0]?.id||null;pendingConfirm=null;persist();render();toast('환자를 삭제했습니다')}
+    if(pendingConfirm===k){D3.dropScans(p);[...(p.draftPhotos||[]),...p.visits.flatMap(v=>v.photos||[])].forEach(x=>dropPhoto(x.id));state.patients=state.patients.filter(x=>x.id!==p.id);state.cur=state.patients[0]?.id||null;pendingConfirm=null;persist();render();toast('환자를 삭제했습니다')}
     else{pendingConfirm=k;render()}
   }
   else if(act==='heal'){const s=p.sick.find(x=>x.id===b.dataset.id);if(s){s.outcome='治ゆ';s.end=b.dataset.date;persist();render()}}
@@ -2006,6 +2134,7 @@ document.addEventListener('click',e=>{
   }
   else if(act==='reset'){
     if(pendingConfirm!=='reset'){pendingConfirm='reset';b.textContent='모든 데이터를 지웁니다 · 확인';return}
+    state.patients.forEach(D3.dropScans);
     state=seed();pendingConfirm=null;b.textContent='샘플로 초기화';persist();render();$('exp').value=JSON.stringify(state,null,1);toast('샘플 데이터로 되돌렸습니다');
   }
 });
