@@ -391,6 +391,12 @@ i.est{font-style:normal;font-size:11px;color:#b45309;border:1px solid currentCol
 .d3-shn input[type=text]{width:100%;border:1px solid var(--rule);border-radius:var(--r);background:var(--surface);color:var(--ink);padding:8px 10px;font:inherit}
 .d3-spa select{border:1px solid var(--rule);border-radius:var(--r);background:var(--surface);color:var(--ink);padding:6px 8px;font:inherit}
 .d3-ce [hidden]{display:none}
+.d3-ceset{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin:0;display:grid;gap:10px;width:100%;min-width:0}
+.d3-ceset legend{padding:0 4px;font-size:14px;color:var(--muted)}
+.d3-ceset .d3-smsg{margin:0}
+.d3-ceset select{max-width:100%}
+.d3-spa input[data-ceage]{width:58px}
+.d3-spa input[type=date]{width:auto;border:1px solid var(--rule);border-radius:var(--r);background:var(--surface);color:var(--ink);padding:6px 8px;font:inherit}
 </style>
 
 <header class="top"><div class="in">
@@ -1566,8 +1572,8 @@ const D3=(()=>{
     host.querySelector('[data-d3="bomemo:1"]').hidden=!R.some(([,c])=>!c.miss.length);shUI();
   }
   /* ----- cephalometric analysis: angles only, so the picture needs no scale -----
-     p.ceph = {img:{id,w,h}, pts:{S:[x,y],…} in image pixels, v:{SNA:deg,…}}; state.cephNorm = {SNA:[mean,sd],…,src} typed in by the dentist (no built-in norms).
-     cephNorm = common set, cephNormM / cephNormF = by sex; a patient (p.hx.sex) gets the set of their sex when it holds any value, else the common one, never a mix. */
+     p.ceph = {img:{id,w,h}, pts:{S:[x,y],…} in image pixels, v:{SNA:deg,…}}; state.cephSets = [{id,sex:''|'M'|'F',from,to (years, inclusive, null = open),v:{SNA:[mean,sd]},src}],
+     typed in by the dentist (no built-in norms). One set is used whole, never a mix: it must fit sex and age; sex-specific beats common, then the narrower age range. */
   const CEPT=[['S','터키안 중심'],['N','비전두봉합의 가장 앞쪽'],['Po','외이도의 가장 위쪽'],['Or','안와의 가장 아래쪽'],['A','상악 치조부의 가장 들어간 점'],['B','하악 치조부의 가장 들어간 점'],['Me','턱끝의 가장 아래쪽'],['Go','하악각'],['U1','상악 중절치 절단연'],['U1r','상악 중절치 치근첨'],['L1','하악 중절치 절단연'],['L1r','하악 중절치 치근첨']];
   const CEM=[['SNA','SNA',60,100],['SNB','SNB',60,100],['ANB','ANB',-15,15],['FMA','FMA',5,60],['SNMP','SN-MP',10,65],['U1SN','U1-SN',70,140],['U1FH','U1-FH',75,145],['IMPA','IMPA',60,125],['FMIA','FMIA',25,95],['IIA','上下中切歯軸角',90,175]];
   let ceCur=null,ceZoom=1,ceWipe=false,ceMsg='';
@@ -1582,9 +1588,14 @@ const D3=(()=>{
     if(has('Go','Me','L1','L1r'))o.IMPA=ang(vec('Me','Go'),vec('L1r','L1'));if('FMA'in o&&'IMPA'in o)o.FMIA=180-o.FMA-o.IMPA;
     if(has('U1','U1r','L1','L1r'))o.IIA=ang(vec('U1','U1r'),vec('L1','L1r'));for(const k in o)o[k]=Math.round(o[k]*10)/10;return o;
   }
-  const deg=v=>(v<0?'−':'')+Math.abs(v).toFixed(1),CSET={C:['공통','cephNorm',''],M:['남성','cephNormM','男性'],F:['여성','cephNormF','女性']},ceSex=()=>{const x=(last[0].hx||{}).sex;return x==='M'||x==='F'?x:''},
-    ceGet=x=>state[CSET[x][1]]||{},ceFull=x=>CEM.some(([k])=>{const n=ceGet(x)[k];return n&&typeof n[0]==='number'}),ceUse=()=>{const x=ceSex();return x&&ceFull(x)?x:'C'},ceNorm=k=>{const n=ceGet(ceUse())[k];return n&&typeof n[0]==='number'?n:null};
-  let ceSet=null;const ceTab=()=>ceSet||ceSex()||'C';
+  const deg=v=>(v<0?'−':'')+Math.abs(v).toFixed(1),ceSex=()=>{const x=(last[0].hx||{}).sex;return x==='M'||x==='F'?x:''},ceAge=()=>ageAt(last[0],$('vdate').value||today()),SEXJP={M:'男性',F:'女性'},SEXKO={M:'남성',F:'여성'},isN=x=>typeof x==='number';
+  function ceSets(){if(!Array.isArray(state.cephSets)){state.cephSets=[['cephNorm',''],['cephNormM','M'],['cephNormF','F']].filter(([k])=>state[k]).map(([k,sex])=>{const{src,...v}=state[k];return{id:uid(),sex,from:null,to:null,v,src:src||''}});for(const k of['cephNorm','cephNormM','cephNormF'])delete state[k]}return state.cephSets}
+  const ceFull=x=>CEM.some(([k])=>x.v[k]&&isN(x.v[k][0])),ceAged=x=>isN(x.from)||isN(x.to),ceSpan=x=>(isN(x.to)?x.to:120)-(isN(x.from)?x.from:0);
+  const ceLab=(x,jp)=>{const a=jp?'歳':'세',w=jp?'〜':'~',g=!ceAged(x)?(jp?'全年齢':'모든 나이'):isN(x.from)&&isN(x.to)?(x.from===x.to?x.from+a:`${x.from}${w}${x.to}${a}`):isN(x.from)?`${x.from}${a}${jp?'以上':' 이상'}`:`${x.to}${a}${jp?'以下':' 이하'}`;return`${jp?SEXJP[x.sex]||'男女共通':SEXKO[x.sex]||'남녀 공통'}${jp?'・':' · '}${g}`};
+  function ceFit(){const sx=ceSex(),a=ceAge();return ceSets().filter(x=>ceFull(x)&&(!x.sex||x.sex===sx)&&(!ceAged(x)||(a!=null&&(!isN(x.from)||a>=x.from)&&(!isN(x.to)||a<=x.to)))).sort((p,q)=>!!q.sex-!!p.sex||ceSpan(p)-ceSpan(q))}
+  const ceUse=()=>ceFit()[0]||null,ceNorm=k=>{const u=ceUse(),n=u&&u.v[k];return n&&isN(n[0])?n:null};
+  let ceSet=null,ceDel=false;const ceTab=()=>ceSets().find(x=>x.id===ceSet)||ceUse()||ceSets()[0]||{id:'',sex:'',from:null,to:null,v:{},src:''};
+  const ceEdit=f=>{let x=ceTab();if(!x.id){x={...x,id:uid(),v:{}};ceSets().push(x)}ceSet=x.id;f(x);persist()};
   function ceDiff(k,v){const n=ceNorm(k);if(!n||!(n[1]>0)||typeof v!=='number')return null;return(v-n[0])/n[1]}
   const ceSD=z=>`${z<=-.05?'−':z>=.05?'+':''}${Math.abs(z).toFixed(1)}SD`;
   function ceDraw(){const c=ceData(),q=x=>host.querySelector(x),svg=q('.d3-cesv');if(!c.img)return;const w=c.img.w,h=c.img.h,P=c.pts,box=q('.d3-cebox').clientWidth||400,u=w/(box*ceZoom);
@@ -1599,11 +1610,16 @@ const D3=(()=>{
       const t=CEPT.find(([k])=>k===ceCur);q('.d3-cetip').innerHTML=t?`<b>${ceName(t[0])}</b> · ${t[1]}을 누르세요 (${CEPT.filter(([k])=>c.pts[k]).length}/${CEPT.length})`:'다 찍었습니다. 고칠 점은 이름을 누르고 다시 찍으세요.';
       q('[data-d3="cewipe:1"]').textContent=ceWipe?'정말 지우기':'사진과 점 지우기';ceDraw()}
     q('.d3-cemsg').textContent=ceMsg;
-    for(const[k]of CEM){const i=q(`[data-cev="${k}"]`);if(i!==A)i.value=typeof c.v[k]==='number'?c.v[k]:'';const n=ceGet(ceTab())[k]||[];for(const x of[0,1]){const j=q(`[data-cen="${k}:${x}"]`);if(j!==A)j.value=typeof n[x]==='number'?n[x]:''}}
-    const s=q('[data-cesrc]');if(s!==A)s.value=ceGet(ceTab()).src||'';q('[data-cesex]').value=ceSex();ceRes()}
-  function ceRes(){const c=ceData(),q=x=>host.querySelector(x),odd=[],use=ceUse(),sex=ceSex(),tab=ceTab();
-    host.querySelectorAll('[data-d3^="ceset:"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.d3==='ceset:'+tab)));
-    q('.d3-ceuse').textContent=!ceFull(use)?(!sex&&(ceFull('M')||ceFull('F'))?'환자 성별을 고르면 그 성별의 기준값과 비교합니다.':'이 환자에게 쓸 기준값이 아직 없습니다.'):`이 환자는 ${CSET[use][0]} 기준값과 비교합니다.${sex&&use==='C'?` (${CSET[sex][0]} 기준값이 비어 있음)`:''}${tab!==use?` 지금 표에 보이는 것은 ${CSET[tab][0]} 기준값입니다.`:''}`;
+    for(const[k]of CEM){const i=q(`[data-cev="${k}"]`);if(i!==A)i.value=typeof c.v[k]==='number'?c.v[k]:'';const n=ceTab().v[k]||[];for(const x of[0,1]){const j=q(`[data-cen="${k}:${x}"]`);if(j!==A)j.value=typeof n[x]==='number'?n[x]:''}}
+    const s=q('[data-cesrc]');if(s!==A)s.value=ceTab().src||'';q('[data-cesex]').value=ceSex();{const i=q('[data-cebirth]');if(i!==A)i.value=(last[0].hx||{}).birth||''}
+    const x=ceTab(),L=ceSets();q('[data-cepick]').innerHTML=L.length?L.map(y=>`<option value="${y.id}">${esc(ceLab(y))}${ceFull(y)?'':' (비어 있음)'}</option>`).join(''):'<option value="">남녀 공통 · 모든 나이 (비어 있음)</option>';q('[data-cepick]').value=x.id;
+    q('[data-cesetsex]').value=x.sex;for(const k of['from','to']){const i=q(`[data-ceage="${k}"]`);if(i!==A)i.value=isN(x[k])?x[k]:''}
+    const d=q('[data-d3="cedel:1"]');d.hidden=!x.id;d.textContent=ceDel?'정말 삭제':'이 기준값 삭제';ceRes()}
+  function ceRes(){const c=ceData(),q=x=>host.querySelector(x),odd=[],fit=ceFit(),use=fit[0]||null,sex=ceSex(),age=ceAge(),tab=ceTab(),S0=ceSets().filter(ceFull);
+    const need=[!sex&&S0.some(x=>x.sex)?'성별':'',age==null&&S0.some(ceAged)?'생년월일':''].filter(Boolean).join('과 ');
+    const tie=fit[1]&&!!fit[1].sex===!!use.sex&&ceSpan(fit[1])===ceSpan(use);
+    q('.d3-ceuse').textContent=(!S0.length?'아직 넣은 기준값이 없습니다.':!use?(need?'':'이 환자의 성별과 나이에 맞는 기준값이 없습니다.'):`이 환자${age!=null?`(${age}세)`:''}는 [${ceLab(use)}] 기준값과 비교합니다.${use!==tab?` 지금 표에 보이는 것은 [${ceLab(tab)}]입니다.`:''}`)+(need?` 환자의 ${need}을 넣으면 맞는 기준값을 찾습니다.`:'');
+    q('.d3-cebad').textContent=isN(tab.from)&&isN(tab.to)&&tab.from>tab.to?'나이 범위가 거꾸로입니다.':tie?`조건이 똑같이 맞는 기준값이 두 개 있어 앞의 것을 씁니다: [${ceLab(use)}], [${ceLab(fit[1])}]`:'';
     for(const[k,l,a,b]of CEM){const v=c.v[k],z=tab===use?ceDiff(k,v):null;q(`[data-ced="${k}"]`).textContent=z===null?'':ceSD(z);if(typeof v==='number'&&(v<a||v>b))odd.push(k==='IIA'?'절치간 각':l)}
     q('.d3-ceodd').textContent=odd.length?`값이 이상합니다. 찍은 점이나 숫자를 확인하세요: ${odd.join(', ')}`:'';q('[data-d3="cememo:1"]').hidden=!CEM.some(([k])=>typeof c.v[k]==='number');shUI()}
   function ceTap(e){const c=ceData();if(!c.img||!ceCur)return;const b=host.querySelector('.d3-cein').getBoundingClientRect(),x=(e.clientX-b.left)/b.width*c.img.w,y=(e.clientY-b.top)/b.height*c.img.h;if(x<0||y<0||x>c.img.w||y>c.img.h)return;
@@ -1613,10 +1629,13 @@ const D3=(()=>{
   function ceInput(e){const t=e.target,v=t.value.trim()===''?NaN:parseFloat(t.value);
     if(t.dataset.cev){const c=ceData(),k=t.dataset.cev,set=(k,x)=>{if(isFinite(x))c.v[k]=Math.round(x*10)/10;else delete c.v[k];const i=host.querySelector(`[data-cev="${k}"]`);if(i!==t)i.value=isFinite(x)?c.v[k]:''};set(k,v);const n=x=>typeof c.v[x]==='number'?c.v[x]:NaN;
       if(k==='SNA'||k==='SNB')set('ANB',n('SNA')-n('SNB'));if(k==='FMA'||k==='IMPA')set('FMIA',180-n('FMA')-n('IMPA'));ceSave(c);ceRes()}
-    else if(t.dataset.cen){const[k,x]=t.dataset.cen.split(':'),N={...ceGet(ceTab())},a=[...(N[k]||[null,null])];a[x]=isFinite(v)?v:null;N[k]=a;state[CSET[ceTab()][1]]=N;persist();ceRes()}
-    else if('cesrc'in t.dataset){state[CSET[ceTab()][1]]={...ceGet(ceTab()),src:t.value};persist();shUI()}}
+    else if(t.dataset.cen){const[k,x]=t.dataset.cen.split(':'),fresh=!ceSets().length;ceEdit(o=>{const a=[...(o.v[k]||[null,null])];a[x]=isFinite(v)?v:null;o.v[k]=a});fresh?ceUI():ceRes()}
+    else if(t.dataset.ceage){ceEdit(o=>{o[t.dataset.ceage]=isFinite(v)&&v>=0?Math.floor(v):null});ceUI()}
+    else if('cesrc'in t.dataset){ceEdit(o=>{o.src=t.value});shUI()}}
   function ceAct(n,v){
-    if(n==='ceset'){ceSet=v;return ceUI()}
+    if(n!=='cedel')ceDel=false;
+    if(n==='cenew'){const x={id:uid(),sex:ceSex(),from:null,to:null,v:{},src:''};ceSets().push(x);ceSet=x.id;persist();return ceUI()}
+    if(n==='cedel'){if(!ceDel){ceDel=true;return ceUI()}ceDel=false;const x=ceTab();state.cephSets=ceSets().filter(y=>y.id!==x.id);ceSet=null;persist();return ceUI()}
     if(n==='cept'){ceCur=v;ceUI()}
     else if(n==='cezoom'){const b=host.querySelector('.d3-cebox'),cx=(b.scrollLeft+b.clientWidth/2)/ceZoom,cy=(b.scrollTop+b.clientHeight/2)/ceZoom;ceZoom=Math.max(1,Math.min(5,ceZoom*(v==='in'?1.5:1/1.5)));ceDraw();b.scrollLeft=cx*ceZoom-b.clientWidth/2;b.scrollTop=cy*ceZoom-b.clientHeight/2}
     else if(n==='cewipe'){if(!ceWipe){ceWipe=true;return ceUI()}ceWipe=false;const c=ceData();if(c.img)dropPhoto(c.img.id);delete c.img;c.pts={};ceSave(c);ceCur=null;ceMsg='';ceUI()}
@@ -1632,7 +1651,7 @@ const D3=(()=>{
     const gauge=(z)=>{const x=Math.max(3,Math.min(117,60+z*15));return`<svg viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true"><rect class="g" x="45" y="7" width="30" height="12" fill="#cfdcee"/><path d="M3 13H117M60 5V21" stroke="#6b7788" stroke-width="1" fill="none"/><rect class="g" x="${x-1.5}" y="3" width="3" height="20" fill="#bf3a2b"/></svg>`};
     const bo=BOLT.map(b=>{const c=d.mixed?null:boCalc(b[4],b[5],b[6]);return`<tr><th>${b[3]}</th><td>${b[5]} ± ${b[6]}</td>${!c?`<td colspan="3">${no('混合歯列のため対象外')}</td>`:c.miss.length?`<td colspan="3">${no(`幅径 ${c.miss.length}歯 未計測`)}</td>`:`<td class="v">${f(c.ratio)}</td><td style="width:32%">${gauge(c.z)}</td><td>${c.ex>=.05?`${c.low?'下顎':'上顎'}歯が ${f(c.ex)}mm 大`:'差なし'}</td>`}</tr>`}).join('');
     const sp=d.spee||{},sd=x=>x&&typeof x.d==='number'?`<span class="v">${sgn(x.d).replace('+','')}</span>${x.at&&x.d>.05?` <span class="no">最深部 ${jpT('L'+x.at)}</span>`:''}`:no();
-    return`<div class="pg"><div class="hd"><h1>矯正分析表</h1><p>${esc(p.name)} 様${p.sample?'（仮想症例）':''}${ceSex()?`　${CSET[ceSex()][2]}`:''}${age!=null?`　${age}歳`:''}</p><p>作成日 ${esc(wareki(date))}</p></div>
+    return`<div class="pg"><div class="hd"><h1>矯正分析表</h1><p>${esc(p.name)} 様${p.sample?'（仮想症例）':''}${ceSex()?`　${SEXJP[ceSex()]}`:''}${age!=null?`　${age}歳`:''}</p><p>作成日 ${esc(wareki(date))}</p></div>
       <h2>1. 歯冠近遠心幅径 (mm)</h2><div class="tw"><table class="w"><tr><th></th>${['R','L'].map(q=>(q==='R'?col:col.slice().reverse()).map((n,i)=>`<th${q==='L'&&!i?' class="mid"':''}>${q==='R'?'右':'左'}${n}</th>`).join('')).join('')}</tr>${wr('U')}${wr('L')}</table></div>
       <h2>2. アーチレングスディスクレパンシー (mm)</h2><table><tr><th></th><th>歯列弓長</th><th>必要長</th><th>ALD</th></tr>${al('U')}${al('L')}</table>${d.mixed?'<p class="nt">混合歯列：側方歯群は Tanaka-Johnston 法による予測値です。</p>':''}
       <h2>3. Bolton 分析 (%)</h2><table><tr><th></th><th>基準値</th><th>計測値</th><th>基準との差</th><th>歯の大きさ</th></tr>${bo}</table>${d.mixed?'':'<p class="nt">青い帯は基準値 ± 1SD、赤い線が計測値。基準値は Bolton (1958)。</p>'}
@@ -1641,8 +1660,8 @@ const D3=(()=>{
       <h2>6. 所見・治療方針</h2><div class="fr">${esc(d.note||'')}</div><p class="nt">ALD に Spee 彎曲の平坦化、前歯の傾斜、側貌は含まれていません。計測値は参考値であり、診断と治療方針は担当医が判断します。</p><p class="sg">担当医 <span></span></p></div>`;
   }
   function ceSheet(){const c=ceData();if(!CEM.some(([k])=>typeof c.v[k]==='number'))return'<table><tr><td><span class="no">未計測</span></td></tr></table>';
-    const src=(ceGet(ceUse()).src||'').trim(),any=CEM.some(([k])=>ceNorm(k)),cell=([k,l])=>{const v=c.v[k],n=ceNorm(k),z=ceDiff(k,v);return`<th>${l}</th><td class="v">${typeof v==='number'?deg(v):'<span class="no">–</span>'}</td><td>${n?deg(n[0])+(n[1]>0?` ± ${n[1].toFixed(1)}`:''):'–'}</td><td>${z===null?'–':ceSD(z)}</td>`},H='<th>項目</th><th>計測値</th><th>基準値</th><th>差</th>';
-    return`<table class="ce"><tr>${H}${H}</tr>${[0,1,2,3,4].map(i=>`<tr>${cell(CEM[i])}${cell(CEM[i+5])}</tr>`).join('')}</table>${any?`<p class="nt">基準値${CSET[ceUse()][2]?`（${CSET[ceUse()][2]}）`:''}の出典: ${esc(src||'未記入')}</p>`:''}`}
+    const us=ceUse(),src=((us&&us.src)||'').trim(),any=CEM.some(([k])=>ceNorm(k)),cell=([k,l])=>{const v=c.v[k],n=ceNorm(k),z=ceDiff(k,v);return`<th>${l}</th><td class="v">${typeof v==='number'?deg(v):'<span class="no">–</span>'}</td><td>${n?deg(n[0])+(n[1]>0?` ± ${n[1].toFixed(1)}`:''):'–'}</td><td>${z===null?'–':ceSD(z)}</td>`},H='<th>項目</th><th>計測値</th><th>基準値</th><th>差</th>';
+    return`<table class="ce"><tr>${H}${H}</tr>${[0,1,2,3,4].map(i=>`<tr>${cell(CEM[i])}${cell(CEM[i+5])}</tr>`).join('')}</table>${any?`<p class="nt">基準値（${us?ceLab(us,1):''}）の出典: ${esc(src||'未記入')}</p>`:''}`}
   const sheetDoc=()=>`<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>矯正分析表</title><style>body{margin:16px;background:#fff}@media print{body{margin:0}}${SHCSS}</style></head><body>${sheetBody()}</body></html>`;
   const shInto=el=>{(el.shadowRoot||el.attachShadow({mode:'open'})).innerHTML=`<style>${SHCSS}</style>${sheetBody()}`};
   function shUI(){const q=x=>host.querySelector(x),d=spData(),A=document.activeElement;if(!q('.d3-sh').open)return;
@@ -1717,14 +1736,15 @@ const D3=(()=>{
         <label class="btn small d3-ceadd">세팔로 사진 넣기<input type="file" accept="image/*" data-cefile></label><p class="d3-smsg d3-cemsg" role="status"></p>
         <div class="d3-ceimg" hidden><p class="d3-cetip" aria-live="polite"></p><div class="d3-cebox"><div class="d3-cein"><img alt="측모 세팔로 사진"><svg class="d3-cesv" aria-hidden="true"></svg></div></div>
           <div class="d3-spa"><button type="button" class="btn small" data-d3="cezoom:in">확대</button><button type="button" class="btn small" data-d3="cezoom:out">축소</button><button type="button" class="btn small ghost" data-d3="cewipe:1">사진과 점 지우기</button></div><div class="d3-cept"></div></div>
-        <div class="d3-spa"><label>환자 성별 <select data-cesex><option value="">미입력</option><option value="M">남성</option><option value="F">여성</option></select></label></div>
-        <div class="d3-spa"><span>기준값</span><div class="d3-seg" role="group" aria-label="기준값 묶음"><button type="button" data-d3="ceset:C">공통</button><button type="button" data-d3="ceset:M">남성</button><button type="button" data-d3="ceset:F">여성</button></div></div>
+        <div class="d3-spa"><label>환자 성별 <select data-cesex><option value="">미입력</option><option value="M">남성</option><option value="F">여성</option></select></label><label>생년월일 <input type="date" data-cebirth></label></div>
         <p class="d3-ceuse" aria-live="polite"></p>
+        <fieldset class="d3-ceset"><legend>기준값</legend><div class="d3-spa"><select data-cepick aria-label="보고 고칠 기준값"></select><button type="button" class="btn small" data-d3="cenew:1">새 기준값 추가</button><button type="button" class="btn small ghost" data-d3="cedel:1">이 기준값 삭제</button></div>
+          <div class="d3-spa"><label>적용 성별 <select data-cesetsex><option value="">남녀 공통</option><option value="M">남성</option><option value="F">여성</option></select></label><label>나이 <input type="number" inputmode="numeric" min="0" max="120" step="1" data-ceage="from" aria-label="시작 나이"> ~ <input type="number" inputmode="numeric" min="0" max="120" step="1" data-ceage="to" aria-label="끝 나이"> 세</label></div><p class="d3-smsg d3-cebad"></p></fieldset>
         <div class="d3-cetw"><table class="d3-cet"><thead><tr><th>항목</th><th>계측값 (°)</th><th>기준 평균</th><th>기준 SD</th><th>차이</th></tr></thead><tbody>${CEM.map(([k,l])=>`<tr><th>${k==='IIA'?'절치간 각':l}</th><td><input type="number" inputmode="decimal" step="0.1" data-cev="${k}" aria-label="${l} 계측값"></td><td><input type="number" inputmode="decimal" step="0.1" data-cen="${k}:0" aria-label="${l} 기준 평균"></td><td><input type="number" inputmode="decimal" min="0" step="0.1" data-cen="${k}:1" aria-label="${l} 기준 표준편차"></td><td data-ced="${k}"></td></tr>`).join('')}</tbody></table></div>
         <p class="d3-smsg d3-ceodd"></p>
         <label class="d3-shn">기준값의 출처 (분석표에 함께 인쇄) <input type="text" data-cesrc></label>
         <button type="button" class="btn small" data-d3="cememo:1" hidden>결과를 메모에 넣기</button>
-        <p class="d3-note2">처음에는 기준값이 비어 있습니다. 쓰시는 교과서나 논문의 평균과 표준편차를 남성·여성으로 나눠 한 번 넣으면 환자 성별에 맞춰 적용됩니다. 구분이 없는 자료는 공통에 넣으세요. 나이에 따라서도 기준이 다르니 환자에 맞는지 확인하세요. 정확하게 찍으려면 확대하세요. 좌우가 겹쳐 두 줄로 보이는 점은 가운데를 찍습니다. 사진은 이 브라우저에만 저장됩니다.</p></div></details>
+        <p class="d3-note2">처음에는 기준값이 비어 있습니다. 쓰시는 교과서나 논문의 평균과 표준편차를 성별과 나이별로 한 번 넣으면 환자에 맞는 것을 찾아 비교합니다. 나이를 비우면 모든 나이에 적용되니, 성인 자료에는 시작 나이를 꼭 넣으세요. 나이는 기록 날짜 기준입니다. 정확하게 찍으려면 확대하세요. 좌우가 겹쳐 두 줄로 보이는 점은 가운데를 찍습니다. 사진은 이 브라우저에만 저장됩니다.</p></div></details>
       <details class="d3-sp d3-sh"><summary>교정 분석표 (인쇄용)</summary><div class="d3-spb">
         <p>위에서 잰 값을 일본어 A4 한 장으로 모읍니다. 재지 않은 항목은 未計測으로 나옵니다.</p>
         <div class="d3-spa"><span>스피 만곡 깊이</span><label>오른쪽 <input type="number" inputmode="decimal" step="0.1" data-spee="R"> mm</label><label>왼쪽 <input type="number" inputmode="decimal" step="0.1" data-spee="L"> mm</label></div>
@@ -1782,7 +1802,7 @@ const D3=(()=>{
   function show(out,parsed,p){
     last=[p,parsed];
     if(failed){out.innerHTML=`<div class="empty">${failed} <button class="btn small" id="d3-retry">다시 시도</button></div>`;$('d3-retry').onclick=()=>{failed='';loading=null;host=null;S=null;renderLive()};return}
-    if(dentFor!==p.id){dentFor=p.id;dent=autoDent(p,parsed);sel=null;ceCur=null;ceZoom=1;ceWipe=false;ceMsg='';ceSet=null;if(S){options();sync()}}
+    if(dentFor!==p.id){dentFor=p.id;dent=autoDent(p,parsed);sel=null;ceCur=null;ceZoom=1;ceWipe=false;ceMsg='';ceSet=null;ceDel=false;if(S){options();sync()}}
     if(!T){out.innerHTML='<div class="empty">3D 모델을 불러오는 중입니다…</div>';
       lib().then(()=>{T=window.THREE;if(tab==='d3')renderLive()},()=>{failed='3D 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하세요.';if(tab==='d3')renderLive()});return}
     if(!host){host=document.createElement('div');host.className='d3';host.innerHTML=markup();
@@ -1791,11 +1811,13 @@ const D3=(()=>{
       host.addEventListener('click',act);host.querySelector('[data-d3open]').addEventListener('input',e=>{open=e.target.value/100;paint()});host.querySelector('[data-d3sel]').addEventListener('change',e=>pickTooth(e.target.value||null));options();resize();
       host.querySelector('[data-d3file]').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';addScans(f)});
       host.querySelector('.d3-files').addEventListener('change',e=>{const s=(last[0].scans||[]).find(x=>x.id===e.target.dataset.scankind);if(s){s.kind=e.target.value;persist();loadScans()}});
-      host.querySelectorAll('.d3-sp').forEach(x=>x.addEventListener('input',spInput));{const c=host.querySelector('.d3-ce');c.addEventListener('input',ceInput);c.addEventListener('toggle',ceUI);c.querySelector('[data-cesex]').addEventListener('change',e=>{const p=last[0];p.hx={...p.hx,sex:e.target.value};ceSet=null;persist();ceUI()});c.querySelector('[data-cefile]').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';ceAdd(f)});c.querySelector('.d3-cein').addEventListener('click',ceTap);const h=host.querySelector('.d3-sh');h.addEventListener('input',shInput);h.addEventListener('toggle',()=>{shUI();dlReady()})}host.querySelector('[data-spmixed]').addEventListener('change',e=>{const d=spData();d.mixed=e.target.checked;spSave(d);if(measuring==='tooth'){measuring='';pts=[];drawMeas();measUI()}spUI()});
+      host.querySelectorAll('.d3-sp').forEach(x=>x.addEventListener('input',spInput));{const c=host.querySelector('.d3-ce');c.addEventListener('input',ceInput);c.addEventListener('toggle',ceUI);c.querySelector('[data-cesex]').addEventListener('change',e=>{const p=last[0];p.hx={...p.hx,sex:e.target.value};ceSet=null;persist();ceUI()});
+        c.querySelector('[data-cebirth]').addEventListener('change',e=>{const p=last[0];p.hx={...p.hx,birth:e.target.value};ceSet=null;persist();renderHx();ceUI()});
+        c.querySelector('[data-cepick]').addEventListener('change',e=>{ceSet=e.target.value||null;ceDel=false;ceUI()});c.querySelector('[data-cesetsex]').addEventListener('change',e=>{ceEdit(o=>{o.sex=e.target.value});ceUI()});c.querySelector('[data-cefile]').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';ceAdd(f)});c.querySelector('.d3-cein').addEventListener('click',ceTap);const h=host.querySelector('.d3-sh');h.addEventListener('input',shInput);h.addEventListener('toggle',()=>{shUI();dlReady()})}host.querySelector('[data-spmixed]').addEventListener('change',e=>{const d=spData();d.mixed=e.target.checked;spSave(d);if(measuring==='tooth'){measuring='';pts=[];drawMeas();measUI()}spUI()});
       host.querySelector('[data-d3tint]').addEventListener('change',e=>{tint=e.target.checked;applyTint();paint()});
       const vw=host.querySelector('.d3-view');vw.addEventListener('dragover',e=>{e.preventDefault();vw.classList.add('over')});vw.addEventListener('dragleave',()=>vw.classList.remove('over'));vw.addEventListener('drop',e=>{e.preventDefault();vw.classList.remove('over');const f=[...e.dataTransfer.files];if(f.length){setMode3('scan');addScans(f)}});
     }else if(host.parentNode!==out){out.replaceChildren(host);resize()}
-    update(p,parsed);
+    update(p,parsed);if(mode==='scan')ceUI();
   }
   return{show,dropScans,sampleFiles,get state(){return{S,meshes,sel,dent,view}},pick:pickTooth};
 })();
