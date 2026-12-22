@@ -20,21 +20,30 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      # Optional: found from the bundle ID when not set.
       TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
-      BUNDLE_ID: ${{ vars.APP_BUNDLE_ID }}
+      BUNDLE_ID: ${{ vars.APP_BUNDLE_ID || 'com.hihayoung.htmlpocket' }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Check settings
         run: |
           missing=""
-          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 TEAM_ID BUNDLE_ID; do
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
             [ -n "${!v}" ] || missing="$missing $v"
           done
           if [ -n "$missing" ]; then
             echo "::error::Missing settings:$missing. See 'TestFlight에 올리기' in ios/HTMLPocket/README.md."
             exit 1
           fi
+
+      - name: Register the bundle ID and check the app exists
+        run: |
+          set -o pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q 'pyjwt[crypto]==2.10.1'
+          "$RUNNER_TEMP/venv/bin/python" appstore_setup.py > "$RUNNER_TEMP/team" || { cat "$RUNNER_TEMP/team"; exit 1; }
+          cat "$RUNNER_TEMP/team" >> "$GITHUB_ENV"
 
       - name: Write App Store Connect API key
         run: |
