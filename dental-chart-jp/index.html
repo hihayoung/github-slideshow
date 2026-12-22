@@ -404,6 +404,7 @@ i.est{font-style:normal;font-size:11px;color:#b45309;border:1px solid currentCol
 .d3-cepv th,.d3-cepv td{border:1px solid var(--line);padding:4px 9px;text-align:left;white-space:nowrap}
 .d3-cepv th{font-weight:500;background:var(--sunk)}
 .d3-cebl{margin:0;padding-left:18px;font-size:14px;overflow-wrap:anywhere}
+.d3-cept span{align-self:center;font-size:14px;color:var(--muted);margin:0 2px 0 6px}
 </style>
 
 <header class="top"><div class="in">
@@ -1581,11 +1582,15 @@ const D3=(()=>{
   /* ----- cephalometric analysis: angles only, so the picture needs no scale -----
      p.ceph = {img:{id,w,h}, pts:{S:[x,y],…} in image pixels, v:{SNA:deg,…}}; state.cephSets = [{id,sex:''|'M'|'F',from,to (years, inclusive, null = open),v:{SNA:[mean,sd]},src}],
      typed in by the dentist (no built-in norms). One set is used whole, never a mix: it must fit sex and age; sex-specific beats common, then the narrower age range. */
-  const CEPT=[['S','터키안 중심'],['N','비전두봉합의 가장 앞쪽'],['Po','외이도의 가장 위쪽'],['Or','안와의 가장 아래쪽'],['A','상악 치조부의 가장 들어간 점'],['B','하악 치조부의 가장 들어간 점'],['Me','턱끝의 가장 아래쪽'],['Go','하악각'],['U1','상악 중절치 절단연'],['U1r','상악 중절치 치근첨'],['L1','하악 중절치 절단연'],['L1r','하악 중절치 치근첨']];
-  const CEM=[['SNA','SNA',60,100],['SNB','SNB',60,100],['ANB','ANB',-15,15],['FMA','FMA',5,60],['SNMP','SN-MP',10,65],['U1SN','U1-SN',70,140],['U1FH','U1-FH',75,145],['IMPA','IMPA',60,125],['FMIA','FMIA',25,95],['IIA','上下中切歯軸角',90,175]];
+  const CEPT=[['S','터키안 중심'],['N','비전두봉합의 가장 앞쪽'],['Po','외이도의 가장 위쪽'],['Or','안와의 가장 아래쪽'],['A','상악 치조부의 가장 들어간 점'],['B','하악 치조부의 가장 들어간 점'],['Me','턱끝의 가장 아래쪽'],['Go','하악각'],['U1','상악 중절치 절단연'],['U1r','상악 중절치 치근첨'],['L1','하악 중절치 절단연'],['L1r','하악 중절치 치근첨'],['Pn','코끝의 가장 앞쪽'],['Ls','윗입술의 가장 앞쪽'],['Li','아랫입술의 가장 앞쪽'],['Pg','턱 피부의 가장 앞쪽'],['R1','사진 속 자 눈금의 한쪽 끝'],['R2','자 눈금의 다른 쪽 끝']],CEB=12;/* the first 12 give the angles, the last 6 the E-line; R1–R2 with c.mm (their real distance) sets the scale */
+  const CEM=[['SNA','SNA',60,100],['SNB','SNB',60,100],['ANB','ANB',-15,15],['FMA','FMA',5,60],['SNMP','SN-MP',10,65],['U1SN','U1-SN',70,140],['U1FH','U1-FH',75,145],['IMPA','IMPA',60,125],['FMIA','FMIA',25,95],['IIA','上下中切歯軸角',90,175],['ULE','上唇–E-line',-20,20],['LLE','下唇–E-line',-20,20]];
+  const ceMM=k=>k==='ULE'||k==='LLE',ceKo=(k,l)=>({IIA:'절치간 각',ULE:'윗입술 E-line',LLE:'아랫입술 E-line'})[k]||l,ceVal=(k,v)=>(ceMM(k)&&v>=.05?'+':'')+deg(v);
   let ceCur=null,ceZoom=1,ceWipe=false,ceMsg='';
-  const ceData=()=>{const c=last[0].ceph||{};return{...c,pts:{...c.pts},v:{...c.v}}},ceSave=c=>{last[0].ceph=c;persist()},ceName=k=>k.replace(/^(.1)r$/,'$1 치근첨').replace(/^(.1)$/,'$1 절단연');
-  function ceCalc(P){
+  const ceData=()=>{const c=last[0].ceph||{};return{...c,pts:{...c.pts},v:{...c.v}}},ceSave=c=>{last[0].ceph=c;persist()},ceName=k=>({Pg:'Pog′',R1:'자 1',R2:'자 2',Pn:'코끝',Ls:'윗입술',Li:'아랫입술'})[k]||k.replace(/^(.1)r$/,'$1 치근첨').replace(/^(.1)$/,'$1 절단연');
+  const ceLen=(P,a,b)=>P[a]&&P[b]?Math.hypot(P[a][0]-P[b][0],P[a][1]-P[b][1]):0,ceScale=c=>{const d=ceLen(c.pts,'R1','R2');return d>0&&c.mm>0?c.mm/d:0},ceFace=P=>P.S&&P.N?Math.sign(P.N[0]-P.S[0]):P.Po&&P.Or?Math.sign(P.Or[0]-P.Po[0]):0;
+  /* store what the points give; a lip distance whose scale or facing direction is gone is removed, not left behind */
+  function ceRecalc(c){const o=ceCalc(c.pts,ceScale(c));for(const[k,q]of[['ULE','Ls'],['LLE','Li']])if(c.pts.Pn&&c.pts.Pg&&c.pts[q]&&!(k in o))delete c.v[k];Object.assign(c.v,o)}
+  function ceCalc(P,mm){
     const o={},has=(...k)=>k.every(x=>P[x]),vec=(a,b)=>[P[b][0]-P[a][0],P[b][1]-P[a][1]],D=180/Math.PI,ang=(u,v)=>Math.abs(Math.atan2(u[0]*v[1]-u[1]*v[0],u[0]*v[0]+u[1]*v[1]))*D;
     /* steepness of Go–Me against a cranial line, positive when it opens forward; f = facing direction of the picture */
     const tilt=(a,b)=>{const u=vec(a,b),v=vec('Go','Me'),f=Math.sign(u[0])||1;return f*Math.atan2(u[0]*v[1]-u[1]*v[0],u[0]*v[0]+u[1]*v[1])*D};
@@ -1593,7 +1598,10 @@ const D3=(()=>{
     if(has('Po','Or','Go','Me'))o.FMA=tilt('Po','Or');if(has('S','N','Go','Me'))o.SNMP=tilt('S','N');
     if(has('S','N','U1','U1r'))o.U1SN=ang(vec('N','S'),vec('U1r','U1'));if(has('Po','Or','U1','U1r'))o.U1FH=ang(vec('Or','Po'),vec('U1r','U1'));
     if(has('Go','Me','L1','L1r'))o.IMPA=ang(vec('Me','Go'),vec('L1r','L1'));if('FMA'in o&&'IMPA'in o)o.FMIA=180-o.FMA-o.IMPA;
-    if(has('U1','U1r','L1','L1r'))o.IIA=ang(vec('U1','U1r'),vec('L1','L1r'));for(const k in o)o[k]=Math.round(o[k]*10)/10;return o;
+    if(has('U1','U1r','L1','L1r'))o.IIA=ang(vec('U1','U1r'),vec('L1','L1r'));
+    /* lips against nose tip – soft tissue chin, in mm: in front of the line is positive */
+    const f=ceFace(P);if(mm&&f&&has('Pn','Pg')){const e=vec('Pn','Pg'),n=Math.hypot(...e)||1;for(const[k,q]of[['ULE','Ls'],['LLE','Li']])if(P[q]){const u=vec('Pn',q);o[k]=-f*(e[0]*u[1]-e[1]*u[0])/n*mm}}
+    for(const k in o)o[k]=Math.round(o[k]*10)/10;return o;
   }
   const deg=v=>(v<0?'−':'')+Math.abs(v).toFixed(1),ceSex=()=>{const x=(last[0].hx||{}).sex;return x==='M'||x==='F'?x:''},ceAge=()=>ageAt(last[0],$('vdate').value||today()),SEXJP={M:'男性',F:'女性'},SEXKO={M:'남성',F:'여성'},isN=x=>typeof x==='number';
   function ceSets(){if(!Array.isArray(state.cephSets)){state.cephSets=[['cephNorm',''],['cephNormM','M'],['cephNormF','F']].filter(([k])=>state[k]).map(([k,sex])=>{const{src,...v}=state[k];return{id:uid(),sex,from:null,to:null,v,src:src||''}});for(const k of['cephNorm','cephNormM','cephNormF'])delete state[k]}return state.cephSets}
@@ -1608,13 +1616,14 @@ const D3=(()=>{
   function ceDraw(){const c=ceData(),q=x=>host.querySelector(x),svg=q('.d3-cesv');if(!c.img)return;const w=c.img.w,h=c.img.h,P=c.pts,box=q('.d3-cebox').clientWidth||400,u=w/(box*ceZoom);
     svg.setAttribute('viewBox',`0 0 ${w} ${h}`);q('.d3-cein').style.width=ceZoom*100+'%';
     const L=(a,b,ext=0)=>{if(!P[a]||!P[b])return'';const dx=(P[b][0]-P[a][0])*ext,dy=(P[b][1]-P[a][1])*ext;return`<line x1="${P[a][0]-dx}" y1="${P[a][1]-dy}" x2="${P[b][0]+dx}" y2="${P[b][1]+dy}"/>`};
-    svg.innerHTML=`<g stroke="#5fd0ff" stroke-width="${1.4*u}">${L('S','N',.08)}${L('Po','Or',.15)}${L('Go','Me',.15)}${L('N','A')}${L('N','B')}${L('U1','U1r',.35)}${L('L1','L1r',.35)}</g>`+CEPT.filter(([k])=>P[k]).map(([k])=>`<g><circle cx="${P[k][0]}" cy="${P[k][1]}" r="${(k===ceCur?5.5:3.6)*u}" fill="${k===ceCur?'#ffb020':'#ff5a4a'}" stroke="#fff" stroke-width="${u}"/><text x="${P[k][0]+(k==='A'||k==='B'?-7:7)*u}" y="${P[k][1]+(k==='L1'||k==='L1r'?15:-5)*u}" text-anchor="${k==='A'||k==='B'?'end':'start'}" font-size="${13*u}" fill="#fff" stroke="#000" stroke-width="${3*u}" paint-order="stroke">${k.replace(/^(.1)r$/,'$1 apex')}</text></g>`).join('')}
+    svg.innerHTML=`<g stroke="#5fd0ff" stroke-width="${1.4*u}">${L('S','N',.08)}${L('Po','Or',.15)}${L('Go','Me',.15)}${L('N','A')}${L('N','B')}${L('U1','U1r',.35)}${L('L1','L1r',.35)}</g><g stroke="#ffd34d" stroke-width="${1.4*u}">${L('Pn','Pg',.12)}</g><g stroke="#8dff9a" stroke-width="${1.4*u}" stroke-dasharray="${5*u} ${3*u}">${L('R1','R2')}</g>`+CEPT.filter(([k])=>P[k]).map(([k])=>`<g><circle cx="${P[k][0]}" cy="${P[k][1]}" r="${(k===ceCur?5.5:3.6)*u}" fill="${k===ceCur?'#ffb020':'#ff5a4a'}" stroke="#fff" stroke-width="${u}"/><text x="${P[k][0]+(k==='A'||k==='B'?-7:7)*u}" y="${P[k][1]+(k==='L1'||k==='L1r'?15:-5)*u}" text-anchor="${k==='A'||k==='B'?'end':'start'}" font-size="${13*u}" fill="#fff" stroke="#000" stroke-width="${3*u}" paint-order="stroke">${({Pg:'Pog′',R1:'0',R2:c.mm>0?c.mm+'mm':'?'})[k]||k.replace(/^(.1)r$/,'$1 apex')}</text></g>`).join('')}
   function ceUI(){const el=host.querySelector('.d3-ce');if(!el.open)return;const c=ceData(),q=x=>el.querySelector(x),A=document.activeElement;
     q('.d3-ceimg').hidden=!c.img;q('.d3-ceadd').firstChild.textContent=c.img?'사진 바꾸기':'세팔로 사진 넣기';
     if(c.img){const im=q('.d3-cein img');if(im.dataset.id!==c.img.id){im.dataset.id=c.img.id;im.removeAttribute('src');photoUrl(c.img.id).then(x=>{if(im.dataset.id!==c.img.id)return;if(x)im.src=x;else{ceMsg='이 브라우저에 사진이 없습니다. 값은 그대로 남아 있습니다.';ceUI()}})}
       if(ceCur===null)ceCur=(CEPT.find(([k])=>!c.pts[k])||['' ])[0];
-      q('.d3-cept').innerHTML=CEPT.map(([k])=>`<button type="button" data-d3="cept:${k}" class="${k===ceCur?'on':''}${c.pts[k]?' ok':''}">${ceName(k)}</button>`).join('');
-      const t=CEPT.find(([k])=>k===ceCur);q('.d3-cetip').innerHTML=t?`<b>${ceName(t[0])}</b> · ${t[1]}을 누르세요 (${CEPT.filter(([k])=>c.pts[k]).length}/${CEPT.length})`:'다 찍었습니다. 고칠 점은 이름을 누르고 다시 찍으세요.';
+      q('.d3-cept').innerHTML=CEPT.map(([k],i)=>`${i===CEB?'<span>E-line용</span>':''}<button type="button" data-d3="cept:${k}" class="${k===ceCur?'on':''}${c.pts[k]?' ok':''}">${ceName(k)}</button>`).join('');
+      const ti=CEPT.findIndex(([k])=>k===ceCur),t=CEPT[ti],G=ti<CEB?CEPT.slice(0,CEB):CEPT.slice(CEB),done=G.filter(([k])=>c.pts[k]).length;{const i=q('[data-cemm]');if(i!==A)i.value=c.mm>0?c.mm:''}
+      q('.d3-cetip').innerHTML=t?`<b>${ceName(t[0])}</b> · ${t[1]}을 누르세요 (${ti<CEB?'':'E-line '}${done}/${G.length})${ti===CEB&&!done?'<br>각도용 점은 다 찍었습니다. E-line이 필요 없으면 여기서 멈춰도 됩니다.':''}`:'다 찍었습니다. 고칠 점은 이름을 누르고 다시 찍으세요.';
       q('[data-d3="cewipe:1"]').textContent=ceWipe?'정말 지우기':'사진과 점 지우기';ceDraw()}
     q('.d3-cemsg').textContent=ceMsg;
     for(const[k]of CEM){const i=q(`[data-cev="${k}"]`);if(i!==A)i.value=typeof c.v[k]==='number'?c.v[k]:'';const n=ceTab().v[k]||[];for(const x of[0,1]){const j=q(`[data-cen="${k}:${x}"]`);if(j!==A)j.value=typeof n[x]==='number'?n[x]:''}}
@@ -1627,13 +1636,15 @@ const D3=(()=>{
     const tie=fit[1]&&!!fit[1].sex===!!use.sex&&ceSpan(fit[1])===ceSpan(use);
     q('.d3-ceuse').textContent=(!S0.length?'아직 넣은 기준값이 없습니다.':!use?(need?'':'이 환자의 성별과 나이에 맞는 기준값이 없습니다.'):`이 환자${age!=null?`(${age}세)`:''}는 [${ceLab(use)}] 기준값과 비교합니다.${use!==tab?` 지금 표에 보이는 것은 [${ceLab(tab)}]입니다.`:''}`)+(need?` 환자의 ${need}을 넣으면 맞는 기준값을 찾습니다.`:'');
     q('.d3-cebad').textContent=isN(tab.from)&&isN(tab.to)&&tab.from>tab.to?'나이 범위가 거꾸로입니다.':tie?`조건이 똑같이 맞는 기준값이 두 개 있어 앞의 것을 씁니다: [${ceLab(use)}], [${ceLab(fit[1])}]`:'';
-    for(const[k,l,a,b]of CEM){const v=c.v[k],z=tab===use?ceDiff(k,v):null;q(`[data-ced="${k}"]`).textContent=z===null?'':ceSD(z);if(typeof v==='number'&&(v<a||v>b))odd.push(k==='IIA'?'절치간 각':l)}
+    for(const[k,l,a,b]of CEM){const v=c.v[k],z=tab===use?ceDiff(k,v):null;q(`[data-ced="${k}"]`).textContent=z===null?'':ceSD(z);if(typeof v==='number'&&(v<a||v>b))odd.push(ceKo(k,l))}
+    {const P=c.pts,sc=ceScale(c),sn=sc*ceLen(P,'S','N'),any=['Pn','Ls','Li','Pg'].some(k=>P[k]);q('.d3-cemmst').textContent=!c.img?'':sn&&(sn<50||sn>95)?`자의 길이나 두 점을 확인하세요. 이대로면 S–N 거리가 ${sn.toFixed(0)}mm로 나옵니다 (보통 60~80mm).`:any&&!sc?'E-line은 자의 두 점을 찍고 그 사이 길이를 적어야 계산됩니다.':any&&!ceFace(P)?'얼굴 방향을 알아야 합니다. S와 N을 먼저 찍으세요.':''}
     q('.d3-ceodd').textContent=odd.length?`값이 이상합니다. 찍은 점이나 숫자를 확인하세요: ${odd.join(', ')}`:'';q('[data-d3="cememo:1"]').hidden=!CEM.some(([k])=>typeof c.v[k]==='number');shUI()}
   function ceTap(e){const c=ceData();if(!c.img||!ceCur)return;const b=host.querySelector('.d3-cein').getBoundingClientRect(),x=(e.clientX-b.left)/b.width*c.img.w,y=(e.clientY-b.top)/b.height*c.img.h;if(x<0||y<0||x>c.img.w||y>c.img.h)return;
-    c.pts[ceCur]=[Math.round(x*10)/10,Math.round(y*10)/10];Object.assign(c.v,ceCalc(c.pts));ceSave(c);ceCur=(CEPT.find(([k])=>!c.pts[k])||[''])[0];ceMsg='';ceUI()}
+    c.pts[ceCur]=[Math.round(x*10)/10,Math.round(y*10)/10];ceRecalc(c);ceSave(c);ceCur=(CEPT.find(([k])=>!c.pts[k])||[''])[0];ceMsg='';ceUI()}
   async function ceAdd(f){if(!f)return;const p=last[0];if(!/^image\//.test(f.type)){ceMsg='JPG나 PNG 사진만 넣을 수 있습니다. DICOM은 X선 프로그램에서 JPG로 저장해 주세요.';return ceUI()}
-    try{const b=await shrink(f),m=await createImageBitmap(b),id=uid();await photoPut(id,b);const c={...p.ceph,v:{}};if(c.img)dropPhoto(c.img.id);c.img={id,w:m.width,h:m.height};c.pts={};p.ceph=c;persist();ceMsg='';ceCur=null;ceZoom=1;if(last[0]===p)ceUI()}catch(e){ceMsg='사진을 저장하지 못했습니다. 브라우저 저장 공간을 확인하세요.';ceUI()}}
-  function ceInput(e){const t=e.target;if('cepaste'in t.dataset){confirmForm=false;if(cePast){cePast=null;cePrev()}return}const v=t.value.trim()===''?NaN:parseFloat(t.value);
+    try{const b=await shrink(f),m=await createImageBitmap(b),id=uid();await photoPut(id,b);const c={...p.ceph,v:{}};if(c.img)dropPhoto(c.img.id);c.img={id,w:m.width,h:m.height};c.pts={};delete c.mm;p.ceph=c;persist();ceMsg='';ceCur=null;ceZoom=1;if(last[0]===p)ceUI()}catch(e){ceMsg='사진을 저장하지 못했습니다. 브라우저 저장 공간을 확인하세요.';ceUI()}}
+  function ceInput(e){const t=e.target;if('cemm'in t.dataset){const c=ceData(),x=parseFloat(t.value);if(x>0&&x<=300)c.mm=x;else delete c.mm;ceRecalc(c);ceSave(c);return ceUI()}
+    if('cepaste'in t.dataset){confirmForm=false;if(cePast){cePast=null;cePrev()}return}const v=t.value.trim()===''?NaN:parseFloat(t.value);
     if(t.dataset.cev){const c=ceData(),k=t.dataset.cev,set=(k,x)=>{if(isFinite(x))c.v[k]=Math.round(x*10)/10;else delete c.v[k];const i=host.querySelector(`[data-cev="${k}"]`);if(i!==t)i.value=isFinite(x)?c.v[k]:''};set(k,v);const n=x=>typeof c.v[x]==='number'?c.v[x]:NaN;
       if(k==='SNA'||k==='SNB')set('ANB',n('SNA')-n('SNB'));if(k==='FMA'||k==='IMPA')set('FMIA',180-n('FMA')-n('IMPA'));ceSave(c);ceRes()}
     else if(t.dataset.cen){const[k,x]=t.dataset.cen.split(':'),fresh=!ceSets().length;ceEdit(o=>{const a=[...(o.v[k]||[null,null])];a[x]=isFinite(v)?v:null;o.v[k]=a});fresh?ceUI():ceRes()}
@@ -1642,7 +1653,7 @@ const D3=(()=>{
   /* ----- paste many norm sets at once -----
      Block form: "여성 7-9세" / "출처: …" / "SNA 80.5 3.2" …   Table form: first row = labels, then one item per row with mean and SD for each label.
      Nothing is guessed: a line that cannot be read, or a value outside the plausible range, is left out and reported. */
-  const CEALIAS=[['FMIA',/^(?:FMIA|L1\s*(?:-|to|\/)?\s*FH)/i],['FMA',/^(?:FMA|(?:FH\s*(?:-|to|\/)?\s*MP|MP\s*(?:-|to|\/)?\s*FH)(?![a-z])|mandibular plane (?:angle )?to FH)/i],['SNMP',/^(?:SN\s*(?:-|to|\/)?\s*MP|MP\s*(?:-|to|\/)?\s*SN|mandibular plane (?:angle )?to SN)/i],['SNA',/^SNA(?![a-z])/i],['SNB',/^SNB(?![a-z])/i],['ANB',/^ANB(?![a-z])/i],['U1SN',/^U1\s*(?:-|to|\/)?\s*SN/i],['U1FH',/^U1\s*(?:-|to|\/)?\s*FH/i],['IMPA',/^(?:IMPA|L1\s*(?:-|to|\/)?\s*(?:MP|mandibular plane))/i],['IIA',/^(?:IIA|interincisal angle|U1\s*(?:-|to|\/)?\s*L1|上下(?:顎)?中切歯(?:歯)?軸角|절치간\s*각)/i]];
+  const CEALIAS=[['ULE',/^(?:(?:윗입술|상순|上唇|upper lip|UL|Ls)\s*(?:-|to|\/)?\s*E(?:\s*-?\s*(?:line|plane)|ライン|선)?(?![a-z])|E\s*-?\s*(?:line|plane)\s*(?:-|to|\/)?\s*(?:윗입술|상순|上唇|upper lip|UL|Ls)(?![a-z]))/i],['LLE',/^(?:(?:아랫입술|하순|下唇|lower lip|LL|Li)\s*(?:-|to|\/)?\s*E(?:\s*-?\s*(?:line|plane)|ライン|선)?(?![a-z])|E\s*-?\s*(?:line|plane)\s*(?:-|to|\/)?\s*(?:아랫입술|하순|下唇|lower lip|LL|Li)(?![a-z]))/i],['FMIA',/^(?:FMIA|L1\s*(?:-|to|\/)?\s*FH)/i],['FMA',/^(?:FMA|(?:FH\s*(?:-|to|\/)?\s*MP|MP\s*(?:-|to|\/)?\s*FH)(?![a-z])|mandibular plane (?:angle )?to FH)/i],['SNMP',/^(?:SN\s*(?:-|to|\/)?\s*MP|MP\s*(?:-|to|\/)?\s*SN|mandibular plane (?:angle )?to SN)/i],['SNA',/^SNA(?![a-z])/i],['SNB',/^SNB(?![a-z])/i],['ANB',/^ANB(?![a-z])/i],['U1SN',/^U1\s*(?:-|to|\/)?\s*SN/i],['U1FH',/^U1\s*(?:-|to|\/)?\s*FH/i],['IMPA',/^(?:IMPA|L1\s*(?:-|to|\/)?\s*(?:MP|mandibular plane))/i],['IIA',/^(?:IIA|interincisal angle|U1\s*(?:-|to|\/)?\s*L1|上下(?:顎)?中切歯(?:歯)?軸角|절치간\s*각)/i]];
   const ceNums=t=>(t.match(/-?\d+(?:\.\d+)?/g)||[]).map(Number);
   function ceLabel(t){/* → {sex,from,to} | {err} | null when it is no label */
     t=t.replace(/[(（]?\bn\s*=\s*\d+[)）]?/ig,' ');const F=/여성|여자|여아|女|\bfemales?\b|\bF\b/i.test(t),both=/남녀|男女|공통|共通|\bcommon\b/i.test(t),M=/남성|남자|남아|男|\bmales?\b|\bM\b/i.test(t),adult=/성인|成人|\badults?\b/i.test(t),any=/모든 나이|全年齢/.test(t);
@@ -1659,7 +1670,7 @@ const D3=(()=>{
   function ceParse(text){
     const sets=[],bad=[];let cur=[],src='';const key=x=>[x.sex,x.from,x.to].join();
     const mk=l=>{const x={sex:l.sex,from:l.from,to:l.to,v:{},src:''};if(sets.some(y=>key(y)===key(x))){x.dup=true}else sets.push(x);return x};
-    text.normalize('NFKC').replace(/[−‐‑]/g,'-').split(/\r?\n/).forEach((raw,i)=>{const line=raw.replace(/^[\s|"]+/,'').replace(/[\s|"]+$/,'');if(!line||/^[-:|\s]+$/.test(line))return;const no=m=>bad.push([i+1,line.replace(/\s+/g,' ').slice(0,60),m]);
+    text.normalize('NFKC').replace(/[−‐‑–]/g,'-').split(/\r?\n/).forEach((raw,i)=>{const line=raw.replace(/^[\s|"]+/,'').replace(/[\s|"]+$/,'');if(!line||/^[-:|\s]+$/.test(line))return;const no=m=>bad.push([i+1,line.replace(/\s+/g,' ').slice(0,60),m]);
       let m=line.match(/^(?:출처|出典|source)\s*:?\s*(.*)$/i);if(m){const t=m[1].trim();if(cur.length)cur.forEach(x=>x.src=t);else src=t;return}
       const it=CEALIAS.find(([,re])=>re.test(line));
       if(it){const k=it[0],rest=line.replace(it[1],''),n=ceNums(rest);if(!n.length)return;if(!cur.length)return no('위에 성별·나이 줄이 없습니다');
@@ -1671,10 +1682,10 @@ const D3=(()=>{
       if(!use[0])return no('항목이나 성별·나이로 읽을 수 없습니다');const e=use.find(x=>x.err);if(e)return no(e.err);
       cur=use.map(mk);if(cur.some(x=>x.dup))no('같은 성별·나이가 두 번 나와 뒤의 것은 뺐습니다')});
     sets.forEach(x=>{if(!x.src)x.src=src});return{sets:sets.filter(ceFull),empty:sets.filter(x=>!ceFull(x)),bad}}
-  const ceSame=(a,b)=>a.sex===b.sex&&a.from===b.from&&a.to===b.to,ceText=L=>L.map(x=>[ceLab(x),`출처: ${x.src||''}`,...CEM.map(([k,l])=>{const n=x.v[k];return[k==='IIA'?'절치간 각':l,...(n&&isN(n[0])?[n[0],isN(n[1])?n[1]:'']:[])].join('\t').trim()})].join('\n')).join('\n\n');
+  const ceSame=(a,b)=>a.sex===b.sex&&a.from===b.from&&a.to===b.to,ceText=L=>L.map(x=>[ceLab(x),`출처: ${x.src||''}`,...CEM.map(([k,l])=>{const n=x.v[k];return[ceKo(k,l),...(n&&isN(n[0])?[n[0],isN(n[1])?n[1]:'']:[])].join('\t').trim()})].join('\n')).join('\n\n');
   let cePast=null,ceBack=null;
   function cePrev(){const q=x=>host.querySelector(x),el=q('.d3-ceprev'),P=cePast;q('[data-d3="ceput:1"]').hidden=!P||!P.sets.length;q('[data-d3="ceback:1"]').hidden=!ceBack;if(!P){el.innerHTML='';return}
-    const L=ceSets();el.innerHTML=(P.sets.length?`<div class="d3-cetw"><table class="d3-cepv"><tr><th>항목</th>${P.sets.map(x=>`<th>${esc(ceLab(x))}</th>`).join('')}</tr>${CEM.map(([k,l])=>`<tr><th>${k==='IIA'?'절치간 각':l}</th>${P.sets.map(x=>{const n=x.v[k];return`<td>${n?`${n[0]}${n[1]===null?' (SD 없음)':` ± ${n[1]}`}`:'–'}</td>`}).join('')}</tr>`).join('')}<tr><th>출처</th>${P.sets.map(x=>`<td>${esc(x.src||'없음')}</td>`).join('')}</tr><tr><th>저장</th>${P.sets.map(x=>`<td>${L.some(y=>ceSame(x,y)&&ceFull(y))?'기존 것을 바꿈':'새로 추가'}</td>`).join('')}</tr></table></div>`:'<p>넣을 수 있는 기준값을 찾지 못했습니다.</p>')
+    const L=ceSets();el.innerHTML=(P.sets.length?`<div class="d3-cetw"><table class="d3-cepv"><tr><th>항목</th>${P.sets.map(x=>`<th>${esc(ceLab(x))}</th>`).join('')}</tr>${CEM.map(([k,l])=>`<tr><th>${ceKo(k,l)}</th>${P.sets.map(x=>{const n=x.v[k];return`<td>${n?`${n[0]}${n[1]===null?' (SD 없음)':` ± ${n[1]}`}`:'–'}</td>`}).join('')}</tr>`).join('')}<tr><th>출처</th>${P.sets.map(x=>`<td>${esc(x.src||'없음')}</td>`).join('')}</tr><tr><th>저장</th>${P.sets.map(x=>`<td>${L.some(y=>ceSame(x,y)&&ceFull(y))?'기존 것을 바꿈':'새로 추가'}</td>`).join('')}</tr></table></div>`:'<p>넣을 수 있는 기준값을 찾지 못했습니다.</p>')
       +(P.empty.length?`<p>숫자가 없어 빠지는 것: ${P.empty.map(x=>esc(ceLab(x))).join(', ')}</p>`:'')+(P.bad.length?`<p class="d3-smsg">읽지 못해 빠지는 줄 ${P.bad.length}개</p><ul class="d3-cebl">${P.bad.map(([i,t,m])=>`<li>${i}번째 줄 「${esc(t)}」: ${esc(m)}</li>`).join('')}</ul>`:'');
     q('[data-d3="ceput:1"]').textContent=`확인했습니다. ${P.sets.length}개 넣기`}
   function cePasteAct(n){const ta=host.querySelector('[data-cepaste]');
@@ -1692,11 +1703,11 @@ const D3=(()=>{
     if(n==='cedel'){if(!ceDel){ceDel=true;return ceUI()}ceDel=false;const x=ceTab();state.cephSets=ceSets().filter(y=>y.id!==x.id);ceSet=null;persist();return ceUI()}
     if(n==='cept'){ceCur=v;ceUI()}
     else if(n==='cezoom'){const b=host.querySelector('.d3-cebox'),cx=(b.scrollLeft+b.clientWidth/2)/ceZoom,cy=(b.scrollTop+b.clientHeight/2)/ceZoom;ceZoom=Math.max(1,Math.min(5,ceZoom*(v==='in'?1.5:1/1.5)));ceDraw();b.scrollLeft=cx*ceZoom-b.clientWidth/2;b.scrollTop=cy*ceZoom-b.clientHeight/2}
-    else if(n==='cewipe'){if(!ceWipe){ceWipe=true;return ceUI()}ceWipe=false;const c=ceData();if(c.img)dropPhoto(c.img.id);delete c.img;c.pts={};ceSave(c);ceCur=null;ceMsg='';ceUI()}
-    else if(n==='cememo'){const c=ceData();toMemo('全顎 セファロ分析 '+CEM.filter(([k])=>typeof c.v[k]==='number').map(([k,l])=>`${l} ${deg(c.v[k])}°`).join('、'))}
+    else if(n==='cewipe'){if(!ceWipe){ceWipe=true;return ceUI()}ceWipe=false;const c=ceData();if(c.img)dropPhoto(c.img.id);delete c.img;delete c.mm;c.pts={};ceSave(c);ceCur=null;ceMsg='';ceUI()}
+    else if(n==='cememo'){const c=ceData();toMemo('全顎 セファロ分析 '+CEM.filter(([k])=>typeof c.v[k]==='number').map(([k,l])=>`${l} ${ceVal(k,c.v[k])}${ceMM(k)?'mm':'°'}`).join('、'))}
   }
   /* ----- orthodontic analysis sheet: one A4 page in Japanese, built only from saved values; blanks stay 未計測 ----- */
-  const SHCSS=`*{box-sizing:border-box}.pg{width:100%;max-width:182mm;margin:0 auto;background:#fff;color:#16202f;font:13px/1.55 "Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif}.pg h1{font-size:20px;margin:0;letter-spacing:.06em}.pg h2{font-size:14px;margin:12px 0 4px}.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 20px;border-bottom:2px solid #16202f;padding-bottom:7px}.hd p,.nt{margin:0}.nt{font-size:11.5px;color:#4b586b;margin-top:4px}.tw{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid #9aa7b8;padding:3px 6px;text-align:center;font-variant-numeric:tabular-nums}th{font-weight:500;background:#eef2f7}.w td,.w th{padding:4px 2px;font-size:12px}.w .mid{border-left:2px solid #16202f}.v{font-size:15px;font-weight:700}.no{color:#6b7788;font-weight:400;font-size:12px}td svg{display:block;width:100%;min-width:120px;height:26px}.fr{border:1px solid #9aa7b8;min-height:22mm;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}.ce td,.ce th{padding:3px 4px;font-size:12px}.ce .v{font-size:13px}.sg{text-align:right;margin:10px 0 0}.sg span{display:inline-block;width:52mm;border-bottom:1px solid #16202f}@media print{@page{size:A4;margin:12mm 14mm}th,.g{-webkit-print-color-adjust:exact;print-color-adjust:exact}table,.fr{break-inside:avoid}}`;
+  const SHCSS=`*{box-sizing:border-box}.pg{width:100%;max-width:182mm;margin:0 auto;background:#fff;color:#16202f;font:13px/1.55 "Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif}.pg h1{font-size:20px;margin:0;letter-spacing:.06em}.pg h2{font-size:14px;margin:10px 0 3px}.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 20px;border-bottom:2px solid #16202f;padding-bottom:7px}.hd p,.nt{margin:0}.nt{font-size:11.5px;color:#4b586b;margin-top:4px}.tw{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid #9aa7b8;padding:3px 6px;text-align:center;font-variant-numeric:tabular-nums}th{font-weight:500;background:#eef2f7}.w td,.w th{padding:4px 2px;font-size:12px}.w .mid{border-left:2px solid #16202f}.v{font-size:15px;font-weight:700}.no{color:#6b7788;font-weight:400;font-size:12px}td svg{display:block;width:100%;min-width:120px;height:26px}.fr{border:1px solid #9aa7b8;min-height:22mm;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}.ce td,.ce th{padding:3px 4px;font-size:12px}.ce .v{font-size:13px}.sg{text-align:right;margin:10px 0 0}.sg span{display:inline-block;width:52mm;border-bottom:1px solid #16202f}@media print{@page{size:A4;margin:12mm 14mm}th,.g{-webkit-print-color-adjust:exact;print-color-adjust:exact}table,.fr{break-inside:avoid}}`;
   const jpT=k=>siteText(k);
   function sheetBody(){
     const p=last[0],d=spData(),date=$('vdate').value||today(),age=ageAt(p,date),no=t=>`<span class="no">${t||'未計測'}</span>`,f=v=>v.toFixed(1),col=[6,5,4,3,2,1];
@@ -1710,12 +1721,12 @@ const D3=(()=>{
       <h2>2. アーチレングスディスクレパンシー (mm)</h2><table><tr><th></th><th>歯列弓長</th><th>必要長</th><th>ALD</th></tr>${al('U')}${al('L')}</table>${d.mixed?'<p class="nt">混合歯列：側方歯群は Tanaka-Johnston 法による予測値です。</p>':''}
       <h2>3. Bolton 分析 (%)</h2><table><tr><th></th><th>基準値</th><th>計測値</th><th>基準との差</th><th>歯の大きさ</th></tr>${bo}</table>${d.mixed?'':'<p class="nt">青い帯は基準値 ± 1SD、赤い線が計測値。基準値は Bolton (1958)。</p>'}
       <h2>4. Spee 彎曲の深さ (mm)</h2><table><tr><th>右側</th><th>左側</th></tr><tr><td>${sd(sp.R)}</td><td>${sd(sp.L)}</td></tr></table>
-      <h2>5. セファロ分析 (°)</h2>${ceSheet()}
-      <h2>6. 所見・治療方針</h2><div class="fr">${esc(d.note||'')}</div><p class="nt">ALD に Spee 彎曲の平坦化、前歯の傾斜、側貌は含まれていません。計測値は参考値であり、診断と治療方針は担当医が判断します。</p><p class="sg">担当医 <span></span></p></div>`;
+      <h2>5. セファロ分析 (°、E-line は mm)</h2>${ceSheet()}
+      <h2>6. 所見・治療方針</h2><div class="fr">${esc(d.note||'')}</div><p class="nt">ALD は Spee 彎曲・前歯の傾斜・側貌を含みません。計測値は参考値で、診断と治療方針は担当医が判断します。</p><p class="sg">担当医 <span></span></p></div>`;
   }
   function ceSheet(){const c=ceData();if(!CEM.some(([k])=>typeof c.v[k]==='number'))return'<table><tr><td><span class="no">未計測</span></td></tr></table>';
-    const us=ceUse(),src=((us&&us.src)||'').trim(),any=CEM.some(([k])=>ceNorm(k)),cell=([k,l])=>{const v=c.v[k],n=ceNorm(k),z=ceDiff(k,v);return`<th>${l}</th><td class="v">${typeof v==='number'?deg(v):'<span class="no">–</span>'}</td><td>${n?deg(n[0])+(n[1]>0?` ± ${n[1].toFixed(1)}`:''):'–'}</td><td>${z===null?'–':ceSD(z)}</td>`},H='<th>項目</th><th>計測値</th><th>基準値</th><th>差</th>';
-    return`<table class="ce"><tr>${H}${H}</tr>${[0,1,2,3,4].map(i=>`<tr>${cell(CEM[i])}${cell(CEM[i+5])}</tr>`).join('')}</table>${any?`<p class="nt">基準値（${us?ceLab(us,1):''}）の出典: ${esc(src||'未記入')}</p>`:''}`}
+    const us=ceUse(),src=((us&&us.src)||'').trim(),any=CEM.some(([k])=>ceNorm(k)),cell=([k,l])=>{const v=c.v[k],n=ceNorm(k),z=ceDiff(k,v);return`<th>${l}</th><td class="v">${typeof v==='number'?ceVal(k,v):'<span class="no">–</span>'}</td><td>${n?ceVal(k,n[0])+(n[1]>0?` ± ${n[1].toFixed(1)}`:''):'–'}</td><td>${z===null?'–':ceSD(z)}</td>`},H='<th>項目</th><th>計測値</th><th>基準値</th><th>差</th>';
+    return`<table class="ce"><tr>${H}${H}</tr>${[0,1,2,3,4].map(i=>`<tr>${cell(CEM[i])}${cell(CEM[i+5])}</tr>`).join('')}<tr>${cell(CEM[10])}${cell(CEM[11])}</tr></table>${(x=>x?`<p class="nt">${x}</p>`:'')((isN(c.v.ULE)||isN(c.v.LLE)?'E-line: ＋は線より前方、−は後方。':'')+(any?`基準値（${us?ceLab(us,1):''}）の出典: ${esc(src||'未記入')}`:''))}`}
   const sheetDoc=()=>`<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>矯正分析表</title><style>body{margin:16px;background:#fff}@media print{body{margin:0}}${SHCSS}</style></head><body>${sheetBody()}</body></html>`;
   const shInto=el=>{(el.shadowRoot||el.attachShadow({mode:'open'})).innerHTML=`<style>${SHCSS}</style>${sheetBody()}`};
   function shUI(){const q=x=>host.querySelector(x),d=spData(),A=document.activeElement;if(!q('.d3-sh').open)return;
@@ -1786,10 +1797,10 @@ const D3=(()=>{
         <button type="button" class="btn small" data-d3="bomemo:1" hidden>결과를 메모에 넣기</button>
         <p class="d3-note2">영구치 기준이며 유치에는 쓰지 않습니다. 기준값은 Bolton(1958)이 교합이 좋은 55증례에서 구한 것이라 일본인·한국인 평균과 다를 수 있습니다. 어느 턱 치아가 실제로 크거나 작은지(왜소치 등), 삭제나 수복을 할지는 직접 보고 판단하세요.</p></div></details>
       <details class="d3-sp d3-ce"><summary>세팔로 분석</summary><div class="d3-spb">
-        <p>측모 세팔로 사진에 기준점 12개를 찍으면 각도를 계산합니다. 이미 잰 값이 있으면 아래 표에 직접 적으세요.</p>
+        <p>측모 세팔로 사진에 기준점 12개를 찍으면 각도를 계산합니다. 6개를 더 찍으면 입술과 E-line의 거리도 잽니다. 이미 잰 값이 있으면 아래 표에 직접 적으세요.</p>
         <label class="btn small d3-ceadd">세팔로 사진 넣기<input type="file" accept="image/*" data-cefile></label><p class="d3-smsg d3-cemsg" role="status"></p>
         <div class="d3-ceimg" hidden><p class="d3-cetip" aria-live="polite"></p><div class="d3-cebox"><div class="d3-cein"><img alt="측모 세팔로 사진"><svg class="d3-cesv" aria-hidden="true"></svg></div></div>
-          <div class="d3-spa"><button type="button" class="btn small" data-d3="cezoom:in">확대</button><button type="button" class="btn small" data-d3="cezoom:out">축소</button><button type="button" class="btn small ghost" data-d3="cewipe:1">사진과 점 지우기</button></div><div class="d3-cept"></div></div>
+          <div class="d3-spa"><button type="button" class="btn small" data-d3="cezoom:in">확대</button><button type="button" class="btn small" data-d3="cezoom:out">축소</button><button type="button" class="btn small ghost" data-d3="cewipe:1">사진과 점 지우기</button></div><div class="d3-cept"></div><div class="d3-spa"><label>자 1–2 사이 실제 길이 <input type="number" inputmode="decimal" min="0" max="300" step="any" data-cemm> mm</label></div><p class="d3-smsg d3-cemmst" aria-live="polite"></p></div>
         <div class="d3-spa"><label>환자 성별 <select data-cesex><option value="">미입력</option><option value="M">남성</option><option value="F">여성</option></select></label><label>생년월일 <input type="date" data-cebirth></label></div>
         <p class="d3-ceuse" aria-live="polite"></p>
         <fieldset class="d3-ceset"><legend>기준값</legend><div class="d3-spa"><select data-cepick aria-label="보고 고칠 기준값"></select><button type="button" class="btn small" data-d3="cenew:1">새 기준값 추가</button><button type="button" class="btn small ghost" data-d3="cedel:1">이 기준값 삭제</button></div>
@@ -1798,11 +1809,11 @@ const D3=(()=>{
             <textarea rows="9" data-cepaste aria-label="기준값 붙여넣기" spellcheck="false" placeholder="여성 18세 이상&#10;출처: 책 이름, 쪽수&#10;SNA  (평균)  (SD)&#10;SNB  (평균)  (SD)"></textarea>
             <div class="d3-spa"><button type="button" class="btn small" data-d3="ceread:1">읽어 보기</button><button type="button" class="btn small ghost" data-d3="ceform:1">빈 양식 넣기</button><button type="button" class="btn small ghost" data-d3="cecopy:1">지금 기준값 복사</button><button type="button" class="btn small ghost" data-d3="ceback:1" hidden>붙여넣기 되돌리기</button></div>
             <div class="d3-ceprev" aria-live="polite"></div><button type="button" class="btn small" data-d3="ceput:1" hidden></button></div></details></fieldset>
-        <div class="d3-cetw"><table class="d3-cet"><thead><tr><th>항목</th><th>계측값 (°)</th><th>기준 평균</th><th>기준 SD</th><th>차이</th></tr></thead><tbody>${CEM.map(([k,l])=>`<tr><th>${k==='IIA'?'절치간 각':l}</th><td><input type="number" inputmode="decimal" step="0.1" data-cev="${k}" aria-label="${l} 계측값"></td><td><input type="number" inputmode="decimal" step="0.1" data-cen="${k}:0" aria-label="${l} 기준 평균"></td><td><input type="number" inputmode="decimal" min="0" step="0.1" data-cen="${k}:1" aria-label="${l} 기준 표준편차"></td><td data-ced="${k}"></td></tr>`).join('')}</tbody></table></div>
+        <div class="d3-cetw"><table class="d3-cet"><thead><tr><th>항목</th><th>계측값</th><th>기준 평균</th><th>기준 SD</th><th>차이</th></tr></thead><tbody>${CEM.map(([k,l])=>`<tr><th>${ceMM(k)?ceKo(k,l).replace(' ','<br>')+' (mm)':ceKo(k,l)}</th><td><input type="number" inputmode="decimal" step="0.1" data-cev="${k}" aria-label="${ceKo(k,l)} 계측값"></td><td><input type="number" inputmode="decimal" step="0.1" data-cen="${k}:0" aria-label="${ceKo(k,l)} 기준 평균"></td><td><input type="number" inputmode="decimal" min="0" step="0.1" data-cen="${k}:1" aria-label="${ceKo(k,l)} 기준 표준편차"></td><td data-ced="${k}"></td></tr>`).join('')}</tbody></table></div>
         <p class="d3-smsg d3-ceodd"></p>
         <label class="d3-shn">기준값의 출처 (분석표에 함께 인쇄) <input type="text" data-cesrc></label>
         <button type="button" class="btn small" data-d3="cememo:1" hidden>결과를 메모에 넣기</button>
-        <p class="d3-note2">처음에는 기준값이 비어 있습니다. 쓰시는 교과서나 논문의 평균과 표준편차를 성별과 나이별로 한 번 넣으면 환자에 맞는 것을 찾아 비교합니다. 나이를 비우면 모든 나이에 적용되니, 성인 자료에는 시작 나이를 꼭 넣으세요. 나이는 기록 날짜 기준입니다. 정확하게 찍으려면 확대하세요. 좌우가 겹쳐 두 줄로 보이는 점은 가운데를 찍습니다. 사진은 이 브라우저에만 저장됩니다.</p></div></details>
+        <p class="d3-note2">처음에는 기준값이 비어 있습니다. 쓰시는 교과서나 논문의 평균과 표준편차를 성별과 나이별로 한 번 넣으면 환자에 맞는 것을 찾아 비교합니다. 나이를 비우면 모든 나이에 적용되니, 성인 자료에는 시작 나이를 꼭 넣으세요. 나이는 기록 날짜 기준입니다. 정확하게 찍으려면 확대하세요. 좌우가 겹쳐 두 줄로 보이는 점은 가운데를 찍습니다. E-line은 코끝과 턱 피부를 이은 선이며, 입술이 선보다 앞이면 +, 뒤면 −입니다. 자는 얼굴 정중면에 있는 것이어야 확대율까지 맞습니다. 사진은 이 브라우저에만 저장됩니다.</p></div></details>
       <details class="d3-sp d3-sh"><summary>교정 분석표 (인쇄용)</summary><div class="d3-spb">
         <p>위에서 잰 값을 일본어 A4 한 장으로 모읍니다. 재지 않은 항목은 未計測으로 나옵니다.</p>
         <div class="d3-spa"><span>스피 만곡 깊이</span><label>오른쪽 <input type="number" inputmode="decimal" step="0.1" data-spee="R"> mm</label><label>왼쪽 <input type="number" inputmode="decimal" step="0.1" data-spee="L"> mm</label></div>
