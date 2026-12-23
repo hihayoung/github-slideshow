@@ -1627,7 +1627,7 @@ const D3=(()=>{
     const L=(a,b,ext=0)=>{if(!P[a]||!P[b])return'';const dx=(P[b][0]-P[a][0])*ext,dy=(P[b][1]-P[a][1])*ext;return`<line x1="${P[a][0]-dx}" y1="${P[a][1]-dy}" x2="${P[b][0]+dx}" y2="${P[b][1]+dy}"/>`};
     svg.innerHTML=`<g stroke="#5fd0ff" stroke-width="${1.4*u}">${L('S','N',.08)}${L('Po','Or',.15)}${L('Go','Me',.15)}${L('PNS','ANS',.08)}${L('N','A')}${L('N','B')}${L('U1','U1r',.35)}${L('L1','L1r',.35)}</g><g stroke="#ffd34d" stroke-width="${1.4*u}">${L('Pn','Pg',.12)}</g>${(()=>{if(!P.Wm||!P.Wp)return'';const e=[P.Wp[0]-P.Wm[0],P.Wp[1]-P.Wm[1]],n2=e[0]*e[0]+e[1]*e[1]||1,ft=k=>{const t=((P[k][0]-P.Wm[0])*e[0]+(P[k][1]-P.Wm[1])*e[1])/n2;return[t,P.Wm[0]+e[0]*t,P.Wm[1]+e[1]*t]},F=['A','B'].filter(k=>P[k]).map(k=>[k,ft(k)]),T=[0,1,...F.map(([,q])=>q[0])],a=Math.min(...T)-.15,b=Math.max(...T)+.15;return`<g stroke="#ff9ad5" stroke-width="${1.4*u}"><line x1="${P.Wm[0]+e[0]*a}" y1="${P.Wm[1]+e[1]*a}" x2="${P.Wm[0]+e[0]*b}" y2="${P.Wm[1]+e[1]*b}"/>${F.map(([k,q])=>`<line x1="${P[k][0]}" y1="${P[k][1]}" x2="${q[1]}" y2="${q[2]}" stroke-dasharray="${3*u} ${3*u}"/>`).join('')}</g>`})()}<g stroke="#8dff9a" stroke-width="${1.4*u}" stroke-dasharray="${5*u} ${3*u}">${L('R1','R2')}</g>`+CEPT.filter(([k])=>P[k]).map(([k])=>`<g><circle cx="${P[k][0]}" cy="${P[k][1]}" r="${(k===ceCur?5.5:3.6)*u}" fill="${k===ceCur?'#ffb020':'#ff5a4a'}" stroke="#fff" stroke-width="${u}"/><text x="${P[k][0]+(k==='A'||k==='B'?-7:7)*u}" y="${P[k][1]+(k==='L1'||k==='L1r'?15:-5)*u}" text-anchor="${k==='A'||k==='B'?'end':'start'}" font-size="${13*u}" fill="#fff" stroke="#000" stroke-width="${3*u}" paint-order="stroke">${({Wm:'6',Wp:'4·5',Pg:'Pog′',R1:'0',R2:c.mm>0?c.mm+'mm':'?'})[k]||k.replace(/^(.1)r$/,'$1 apex')}</text></g>`).join('')}
   function ceUI(){const el=host.querySelector('.d3-ce');if(!el.open)return;const c=ceData(),q=x=>el.querySelector(x),A=document.activeElement;
-    q('.d3-ceimg').hidden=!c.img;q('.d3-ceadd').firstChild.textContent=c.img?'사진 바꾸기':'세팔로 사진 넣기';
+    q('.d3-ceimg').hidden=!c.img;q('[data-d3="cedemo:1"]').hidden=!!c.img;q('.d3-ceadd').firstChild.textContent=c.img?'사진 바꾸기':'세팔로 사진 넣기';
     if(c.img){const im=q('.d3-cein img');if(im.dataset.id!==c.img.id){im.dataset.id=c.img.id;im.removeAttribute('src');photoUrl(c.img.id).then(x=>{if(im.dataset.id!==c.img.id)return;if(x)im.src=x;else{ceMsg='이 브라우저에 사진이 없습니다. 값은 그대로 남아 있습니다.';ceUI()}})}
       if(ceCur===null)ceCur=(CEPT.find(([k])=>!c.pts[k])||['' ])[0];
       q('.d3-cept').innerHTML=CEPT.map(([k],i)=>`${(g=>g&&g[2]?`<span>${g[2]}</span>`:'')(CEG.find(g=>g[0]===i))}<button type="button" data-d3="cept:${k}" class="${k===ceCur?'on':''}${c.pts[k]?' ok':''}">${ceName(k)}</button>`).join('');
@@ -1758,7 +1758,48 @@ return[M,cxVals(a,b,jp,1)[0]||'']}
     else if(n==='ceback'){if(!ceBack)return;state.cephSets=JSON.parse(ceBack);ceBack=null;ceSet=null;persist();ceUI();cePrev();toast('붙여넣기 전으로 되돌렸습니다')}
   }
   let confirmForm=false;
+  /* ----- fictional example: a drawn lateral film and two tracings, always kept on a patient of its own -----
+     coordinates are mm from S with FH level (x forward, y down); the drawing and the landmarks share them */
+  const DM0={S:[0,0],N:[70,-8],Po:[-20,21],Or:[57,21],A:[68.5,50],B:[57.2,89.2],Me:[50,111],Go:[-11.8,78.1],U1:[75,74],U1r:[64.3,52.5],L1:[67,72],L1r:[54.4,90],R1:[118,20],R2:[118,70],Wm:[37,69.5],Wp:[55,71.5],Pn:[97,38],Ls:[88.5,65],Li:[84,79],Pg:[69,104],ANS:[73.5,45],PNS:[22,43],U6:[42,70],L6:[40.5,69]},
+    DM1={...DM0,A:[68.1,50.2],B:[57,89.4],Me:[49.8,111.4],U1:[69.5,74.6],U1r:[63.4,51.5],L1:[66.2,72.4],L1r:[55.4,91],Ls:[85.5,65.4],Li:[81.2,79.2],Pg:[68.9,104.3],U6:[42.8,70],L6:[44.5,69.2]},
+    dmPx=P=>Object.fromEntries(Object.entries(P).map(([k,[x,y]])=>[k,[Math.round((x+108)*40)/10,Math.round((y+125)*40)/10]]));
+  function demoFilm(P){const c=document.createElement('canvas');c.width=1000;c.height=1200;const x=c.getContext('2d');x.fillStyle='#06080b';x.fillRect(0,0,1000,1200);x.setTransform(4,0,0,4,432,500);x.lineCap=x.lineJoin='round';
+    const path=(q,shut)=>{x.beginPath();const n=q.length,at=i=>shut?q[(i+n)%n]:q[Math.max(0,Math.min(n-1,i))];x.moveTo(...q[0]);for(let i=0;i<(shut?n:n-1);i++){const[a,b,d,e]=[at(i-1),at(i),at(i+1),at(i+2)];x.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1])}if(shut)x.closePath()},
+      G=(a,blur=0)=>{x.filter=blur?`blur(${blur}px)`:'none';x.fillStyle=x.strokeStyle=`rgba(226,234,242,${a})`},fill=(q,a,blur)=>{G(a,blur);path(q,1);x.fill()},line=(q,w,a,blur,shut)=>{G(a,blur);path(q,shut);x.lineWidth=w;x.stroke()},
+      go=P.Go,me=P.Me,b=P.B,A=P.A;
+    /* soft tissue */
+    const face=[[40,-94],[66,-66],[78,-38],[80.5,-20],[77,-6],[86,14],[94.5,30],P.Pn,[93,44.5],[82.5,50],[83,57],P.Ls,[P.Ls[0]-6.5,72],P.Li,[P.Li[0]-13,91],P.Pg,[P.Pg[0]-5,115],[50,121],[24,118],[14,128],[10,172],[-78,172],[-80,60],[-99,10],[-92,-50],[-50,-98],[0,-110]];fill(face,.17,3);line(face.slice(1,20),1,.16,1);
+    /* vault, base, sinuses */
+    const vault=[P.N,[75,-22],[70,-48],[48,-78],[8,-98],[-42,-90],[-80,-54],[-89,-8],[-74,28],[-46,40],[-24,34]];fill([...vault,[-10,20],[8,14],[30,0],[50,-8]],.13,5);line(vault,5,.42,2);line(vault,1.2,.45,1);
+    line([[70,-8],[52,-10],[32,-8],[14,-7],[8,-6],[6.5,3],[0,6],[-6,3],[-7.5,-7],[-12,-4],[-20,14],[-28,32]],2,.62,1);line([[6,-7],[6.5,3],[0,6.2],[-6.2,3],[-7,-7]],1.2,.6,.6);
+    G(.3,4);x.beginPath();x.ellipse(-24,27,15,10,.3,0,7);x.fill();
+    /* ear rod: the top of the ring is Po */
+    G(.85,1);x.lineWidth=1.6;x.beginPath();x.arc(P.Po[0],P.Po[1]+4,4,0,7);x.stroke();
+    /* orbit: the lowest point of the rim is Or */
+    line([[70,-6],[64,2],[62,12],[P.Or[0]+3,P.Or[1]-1.2],P.Or,[P.Or[0]-6,P.Or[1]-1.5],[42,12],[38,2]],1.6,.6,1);line([[70,-8],[76,2],[80,12]],2.6,.7,1);
+    /* maxilla */
+    const mx=[P.ANS,[A[0]+1.6,A[1]-2.2],A,[A[0]+.8,A[1]+6],[A[0]-1,A[1]+12],[52,64],[34,61],[24,54],P.PNS,[40,42.5],[58,43]];fill(mx,.32,2);line([P.PNS,[40,43.4],[58,44.2],P.ANS],1.6,.75,.8);line([P.ANS,[A[0]+1.6,A[1]-2.2],A,[A[0]+.8,A[1]+6]],1.2,.65,.8);line([[38,24],[33,34],[30,42]],1.5,.4,1);
+    /* mandible: Go and Me lie on its lower border */
+    const lo=[[b[0]+6,b[1]-11],[b[0]+1.5,b[1]-5],b,[b[0]+2.2,b[1]+8],[me[0]+7.6,me[1]-6],[me[0]+4,me[1]-1.4],me,[me[0]-8,me[1]-2.6],[20,go[1]+15.5],[2,go[1]+6.8],go,[go[0]-3.4,go[1]-8],[-13,54],[-11,36],[-8,27],[-2,27],[1,36],[8,45],[17,36],[21,44],[21,62],[30,74],[48,80]];fill(lo,.3,2);line(lo.slice(0,20),1.7,.7,.9);line([[10,60],[20,80],[40,93]],1.2,.18,1.5);
+    /* teeth: long axis from edge to apex */
+    const tooth=(e,r,w,a=.9)=>{const d=[r[0]-e[0],r[1]-e[1]],n=Math.hypot(...d),u=[d[0]/n,d[1]/n],v=[-u[1],u[0]],p=(t,s)=>[e[0]+u[0]*n*t+v[0]*s*w,e[1]+u[1]*n*t+v[1]*s*w];fill([p(0,0),p(.05,.3),p(.3,.55),p(.42,.45),p(.75,.28),p(1,0),p(.75,-.28),p(.42,-.45),p(.3,-.55),p(.05,-.3)],a*.62,.8);fill([p(0,0),p(.08,.3),p(.3,.5),p(.4,.4),p(.4,-.4),p(.3,-.5),p(.08,-.3)],a*.45,.8);x.filter='none';x.strokeStyle='rgba(10,14,20,.45)';x.lineWidth=.7;x.beginPath();x.moveTo(...p(.35,0));x.lineTo(...p(.9,0));x.stroke()};
+    const molar=(m,up)=>{const s=up?-1:1,X=t=>m[0]-t;fill([[X(0),m[1]],[X(2.6),m[1]+s*1.2],[X(5.2),m[1]+s*.2],[X(8),m[1]+s*1.2],[X(9.6),m[1]+s*2],[X(10),m[1]+s*6],[X(9.4),m[1]+s*8],[X(9),m[1]+s*19],[X(7.2),m[1]+s*18],[X(5.2),m[1]+s*10],[X(3),m[1]+s*19],[X(1.2),m[1]+s*19],[X(-.2),m[1]+s*8],[X(-.7),m[1]+s*4]],.55,.8);fill([[X(0),m[1]],[X(2.6),m[1]+s*1.2],[X(5.2),m[1]+s*.2],[X(9.4),m[1]+s*2],[X(9.8),m[1]+s*6],[X(-.4),m[1]+s*6]],.42,.8)};
+    molar(P.U6,1);molar(P.L6,0);molar([P.U6[0]-11,P.U6[1]-.6],1);molar([P.L6[0]-11.4,P.L6[1]-.6],0);
+    for(const[t,w]of[[.3,6.4],[.62,7]]){const g=(p,q)=>p+(q-p)*t;tooth([g(P.U6[0]+1,P.U1[0]-3),g(P.U6[1]+1,P.U1[1])],[g(P.U6[0]-1,P.U1r[0]-4),49],w,.6);tooth([g(P.L6[0]+1,P.L1[0]-2),g(P.L6[1]+.4,P.L1[1])],[g(P.L6[0]-3,P.L1r[0]-2),93],w,.6)}
+    tooth(P.U1,P.U1r,7.4);tooth(P.L1,P.L1r,5.6);
+    /* cervical spine, hyoid */
+    for(let i=0;i<5;i++)fill([[-34+i*1.6,56+i*22],[-15+i*1.6,55+i*22],[-14+i*1.6,70+i*22],[-33+i*1.6,72+i*22]],.34,2);line([[16,122],[24,119],[31,121]],3,.5,1);
+    /* grain, ruler, label */
+    x.filter='none';x.setTransform(1,0,0,1,0,0);let s=7;const im=x.getImageData(0,0,1000,1200),D=im.data;for(let i=0;i<D.length;i+=4){s=(s*16807)%2147483647;const g=(s/2147483647-.5)*13;D[i]+=g;D[i+1]+=g;D[i+2]+=g}x.putImageData(im,0,0);
+    const q=dmPx({a:P.R1,b:P.R2});x.strokeStyle=x.fillStyle='#e8eef4';x.lineWidth=3;x.beginPath();x.moveTo(...q.a);x.lineTo(...q.b);for(let i=0;i<=10;i++){const y=q.a[1]+(q.b[1]-q.a[1])*i/10;x.moveTo(q.a[0],y);x.lineTo(q.a[0]+(i%2?14:26),y)}x.stroke();x.font='600 22px sans-serif';x.textAlign='right';x.fillText('50 mm',q.a[0]+30,q.b[1]+34);x.textAlign='left';x.font='600 26px sans-serif';x.fillText('仮想症例 · SAMPLE',28,44);
+    return new Promise(r=>c.toBlob(r,'image/png'))}
+  async function ceDemo(){let p=state.patients.find(x=>x.demo==='ceph');
+    if(!p||!p.ceph||!p.ceph.img){try{const f=await demoFilm(DM1),id=uid();await photoPut(id,f);if(!p){p=mkPatient('見本 美咲',true);p.demo='ceph';p.hx={sex:'F',birth:'2000-05-20'};state.patients.push(p)}
+        const mk=(P,date)=>{const c={pts:dmPx(P),v:{},mm:50,date};ceRecalc(c);return c};p.cephs=[{id:uid(),...mk(DM0,'2024-04-10')}];p.ceph={...mk(DM1,'2026-10-14'),img:{id,w:1000,h:1200}};cxKeep(p);p.cephCmp={m:'sn',print:'all'}}
+      catch(e){ceMsg='예시를 저장하지 못했습니다. 브라우저 저장 공간을 확인하세요.';return ceUI()}}
+    state.cur=p.id;persist();ceCur=null;ceZoom=1;ceSet=null;render();ceMsg='가상 환자의 예시입니다. 실제 사진이 아니며, 원래 환자는 환자 목록에서 다시 고르면 됩니다.';for(const d of host.querySelectorAll('.d3-ce,.d3-cx'))if(d.tagName==='DETAILS')d.open=true;ceUI()}
   function ceAct(n,v){
+    if(n==='cedemo')return ceDemo();
     if(/^cex/.test(n))return cxAct(n,v);cxDel='';
     if(/^ce(read|form|copy|put|back)$/.test(n))return cePasteAct(n);
     if(n!=='cedel')ceDel=false;
@@ -1861,7 +1902,7 @@ return[M,cxVals(a,b,jp,1)[0]||'']}
         <p class="d3-note2">영구치 기준이며 유치에는 쓰지 않습니다. 기준값은 Bolton(1958)이 교합이 좋은 55증례에서 구한 것이라 일본인·한국인 평균과 다를 수 있습니다. 어느 턱 치아가 실제로 크거나 작은지(왜소치 등), 삭제나 수복을 할지는 직접 보고 판단하세요.</p></div></details>
       <details class="d3-sp d3-ce"><summary>세팔로 분석</summary><div class="d3-spb">
         <p>측모 세팔로 사진에 기준점 12개를 찍으면 각도를 계산합니다. 자와 몇 점을 더 찍으면 Wits와 E-line 거리(mm)도 잽니다. 이미 잰 값이 있으면 아래 표에 직접 적으세요.</p>
-        <label class="btn small d3-ceadd">세팔로 사진 넣기<input type="file" accept="image/*" data-cefile></label><p class="d3-smsg d3-cemsg" role="status"></p>
+        <label class="btn small d3-ceadd">세팔로 사진 넣기<input type="file" accept="image/*" data-cefile></label> <button type="button" class="btn small ghost" data-d3="cedemo:1">예시 세팔로 보기</button><p class="d3-smsg d3-cemsg" role="status"></p>
         <div class="d3-ceimg" hidden><p class="d3-cetip" aria-live="polite"></p><div class="d3-cebox"><div class="d3-cein"><img alt="측모 세팔로 사진"><svg class="d3-cesv" aria-hidden="true"></svg></div></div>
           <div class="d3-spa"><button type="button" class="btn small" data-d3="cezoom:in">확대</button><button type="button" class="btn small" data-d3="cezoom:out">축소</button><button type="button" class="btn small ghost" data-d3="cewipe:1">사진과 점 지우기</button></div><div class="d3-cept"></div><div class="d3-spa"><label>자 1–2 사이 실제 길이 <input type="number" inputmode="decimal" min="0" max="300" step="any" data-cemm> mm</label></div><p class="d3-smsg d3-cemmst" aria-live="polite"></p></div>
         <div class="d3-spa"><label>환자 성별 <select data-cesex><option value="">미입력</option><option value="M">남성</option><option value="F">여성</option></select></label><label>생년월일 <input type="date" data-cebirth></label></div>
