@@ -714,6 +714,16 @@
         }
       }
     },
+    "확대·축소": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom"
+          }
+        }
+      }
+    },
     "확인": {
       "localizations": {
         "en": {

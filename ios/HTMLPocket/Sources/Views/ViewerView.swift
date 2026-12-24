@@ -139,46 +139,17 @@ struct ViewerView: View {
                     Label("더보기", systemImage: "ellipsis.circle")
                 }
             }
-            ToolbarItemGroup(placement: .bottomBar) {
-                Picker("보기", selection: $showSource) {
-                    Text("미리보기").tag(false)
-                    Text("소스").tag(true)
-                }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                Spacer()
-                Button { setZoom(zoom - 0.1) } label: {
-                    Label("축소", systemImage: "minus.magnifyingglass")
-                }
-                .keyboardShortcut("-", modifiers: .command)
-                Button { setZoom(1) } label: {
-                    Text("\(Int((zoom * 100).rounded()))%").monospacedDigit()
-                }
-                .keyboardShortcut("0", modifiers: .command)
-                .accessibilityLabel("100%로")
-                .accessibilityValue("\(Int((zoom * 100).rounded()))%")
-                Button { setZoom(zoom + 0.1) } label: {
-                    Label("확대", systemImage: "plus.magnifyingglass")
-                }
-                .keyboardShortcut("=", modifiers: .command)
-                Spacer()
-                Button {
-                    if showSource { findInSource.toggle() } else { web.showFind() }
-                } label: {
-                    Label("찾기", systemImage: "magnifyingglass")
-                }
-                .keyboardShortcut("f", modifiers: .command)
-                Button { jsEnabled.toggle() } label: {
-                    Label(jsEnabled ? LocalizedStringKey("JavaScript 켜짐") : LocalizedStringKey("JavaScript 꺼짐"),
-                          systemImage: jsEnabled ? "bolt.fill" : "bolt.slash")
-                }
-                .keyboardShortcut("j", modifiers: [.command, .shift])
-            }
         }
+        // Not a system bottom toolbar: the iOS 26+ look moves buttons that don't fit into an
+        // overflow menu, and there the preview/source switch ignored some taps.
+        .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         .focusedSceneValue(\.viewerActions, ViewerActions(
             edit: { startEditing(fileURL, page: current) },
             toggleSource: { showSource.toggle() },
             print: { web.printPage(named: pdfName(current, item)) },
+            zoomIn: { setZoom(zoom + 0.1) },
+            zoomOut: { setZoom(zoom - 0.1) },
+            actualSize: { setZoom(1) },
             canPrint: !showSource))
         #if DEBUG
         .onAppear {
@@ -209,6 +180,56 @@ struct ViewerView: View {
             Button("저장") { store.rename(item, to: newName) }
         }
     }
+
+    private var bottomBar: some View {
+        HStack(spacing: 12) {
+            Picker("보기", selection: $showSource) {
+                Text("미리보기").tag(false)
+                Text("소스").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .fixedSize()
+            Menu {
+                // Stays open so the size can be stepped several times.
+                Group {
+                    Button { setZoom(zoom + 0.1) } label: {
+                        Label("확대", systemImage: "plus.magnifyingglass")
+                    }
+                    Button { setZoom(zoom - 0.1) } label: {
+                        Label("축소", systemImage: "minus.magnifyingglass")
+                    }
+                }
+                .menuActionDismissBehavior(.disabled)
+                Button { setZoom(1) } label: {
+                    Label("100%로", systemImage: "1.magnifyingglass")
+                }
+            } label: {
+                Text(zoomText).monospacedDigit().fixedSize().frame(minWidth: 52, minHeight: 44)
+            }
+            .accessibilityLabel("확대·축소")
+            .accessibilityValue(zoomText)
+            Button {
+                if showSource { findInSource.toggle() } else { web.showFind() }
+            } label: {
+                Label("찾기", systemImage: "magnifyingglass").frame(minWidth: 44, minHeight: 44)
+            }
+            .keyboardShortcut("f", modifiers: .command)
+            Button { jsEnabled.toggle() } label: {
+                Label(jsEnabled ? LocalizedStringKey("JavaScript 켜짐") : LocalizedStringKey("JavaScript 꺼짐"),
+                      systemImage: jsEnabled ? "bolt.fill" : "bolt.slash").frame(minWidth: 44, minHeight: 44)
+            }
+            .keyboardShortcut("j", modifiers: [.command, .shift])
+        }
+        .labelStyle(.iconOnly)
+        .font(.body.weight(.medium))
+        .imageScale(.large)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    private var zoomText: String { "\(Int((zoom * 100).rounded()))%" }
 
     /// "about" for a folder's about.html, or the item's name without .html for one file.
     private func pdfName(_ page: String, _ item: LibraryItem) -> String {

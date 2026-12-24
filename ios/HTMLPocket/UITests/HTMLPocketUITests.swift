@@ -199,13 +199,23 @@ final class HTMLPocketUITests: XCTestCase {
         XCTAssertEqual(count.label, "2 / 3줄", "next match")
     }
 
+    private func waitValue(_ element: XCUIElement, _ value: String) -> Bool {
+        let match = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
+        return XCTWaiter.wait(for: [match], timeout: 5) == .completed
+    }
+
     func testZoom() {
         open(todo)
-        XCTAssertTrue(app.buttons["100%로"].waitForExistence(timeout: 10))
+        let zoom = app.buttons["확대·축소"]
+        XCTAssertTrue(zoom.waitForExistence(timeout: 10))
+        zoom.tap()
         app.buttons["확대"].tap()
-        XCTAssertEqual(app.buttons["100%로"].value as? String, "110%")
+        app.buttons["확대"].tap()  // the menu stays open for repeated steps
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        XCTAssertTrue(waitValue(zoom, "120%"))
+        zoom.tap()
         app.buttons["100%로"].tap()
-        XCTAssertEqual(app.buttons["100%로"].value as? String, "100%")
+        XCTAssertTrue(waitValue(zoom, "100%"))
     }
 
     func testPasteCodeCreatesFile() {
