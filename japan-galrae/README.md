@@ -9,6 +9,8 @@
 | `stage17_trip_date.py` | 계획 탭의 출발 날짜 기능을 넣은 빌드 단계 (Version 72). 쉬는 날 규칙 42곳(`CLD`)이 들어 있음 |
 | `holidays.js` | 일본 공휴일 계산과 "공휴일이면 다음 날 휴무" 처리 (Version 73~74에서 게시된 페이지에 직접 넣은 코드) |
 | `holidays_test.js` | 위 계산을 따로 돌려 보는 테스트. `node holidays_test.js` |
+| `app/index.html` | 게시된 앱 페이지 사본 (Version 74, 2026-12-24에 내려받음). 지도·호텔 데이터 파일(`data/`)은 들어 있지 않음 |
+| `livetest.js` | 위 사본을 로컬 서버(8768)로 띄워 계획 탭을 돌려 보는 테스트 |
 | `datetest.js`, `datetest2.js` | 날짜 기능 화면 테스트 (Playwright, 로컬 서버 8768번 포트 기준) |
 
 ## 여기에 없는 것
@@ -19,7 +21,7 @@
 - 영업시간 원본 `hours_*.json` 7개와 공식 페이지 확인 기록 `verify_*.json`
 - 지도·경로 원본(`geo/`)과 생성 스크립트
 - 검수 스크립트 `audit.js` 등과 버전별 백업
-- 게시된 앱의 `index.html`과 데이터 파일 사본
+- 게시된 앱의 데이터 파일 사본 (`data/map/*.json`, `data/hotels/*.json` 등 38개)
 
 앱의 최신 상태는 게시된 아티팩트뿐이다. 영업시간(`HOURS`), 쉬는 날 규칙(`CLD`), 지도 데이터는 그 페이지와 딸린 데이터 파일 안에 들어 있다.
 
