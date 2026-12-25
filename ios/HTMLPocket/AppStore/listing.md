@@ -1,13 +1,13 @@
 # App Store 등록 정보 (초안)
 
 App Store Connect의 각 칸에 그대로 붙여 넣을 수 있게 칸별로 나눠 두었습니다. 글자 수 제한은 괄호 안에 있습니다.
-앱 이름은 아직 임시입니다. 확정하면 이름, 부제, 설명 첫 줄을 함께 바꿔 주세요.
+2026-12-25에 App Store Connect에 입력했습니다. 영어 이름 "HTML Pocket"은 다른 앱이 쓰고 있어 뒤에 설명을 붙였습니다.
 
 ## 한국어 (기본 언어)
 
 **이름** (30자 이내)
 ```
-HTML 포켓 - HTML 뷰어
+HTML 포켓
 ```
 
 **부제** (30자 이내)
@@ -72,7 +72,7 @@ HTML Pocket - HTML Viewer
 
 **Subtitle**
 ```
-Open your HTML files and folders
+Open your HTML files & folders
 ```
 
 **Promotional text**
@@ -141,6 +141,7 @@ html,viewer,webpage,source,code,offline,website,preview,htm,css,javascript,devel
 `screenshots/appstore/ko/`(한국어)와 `screenshots/appstore/en/`(영어)에 앱스토어 규격 크기로 들어 있습니다. CI가 실제 시뮬레이터에서 각 언어로 앱을 실행해 찍습니다.
 
 - iPhone 6.9형 (1320 × 2868): `iphone-1-library`, `iphone-2-viewer`, `iphone-3-folder`, `iphone-4-source`, `iphone-5-markdown`, `iphone-6-dark`
+- iPhone 중형 (1206 × 2622, 필수): `iphone-mid-*` 6장. 6.9형 사진을 줄여 만든 것입니다.
 - iPad 13형 (2064 × 2752): `ipad-1-viewer`, `ipad-2-folder`, `ipad-3-source`, `ipad-4-markdown`, `ipad-5-dark`
 
 ## 앱 언어
