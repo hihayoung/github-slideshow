@@ -1300,9 +1300,12 @@ function persist(force){
   try{
     const rev=localStorage.getItem(LS+'.rev');
     if(!force&&rev&&rev!==myRev){storeBad='tab';storeBar();return false}
-    numberPatients();localStorage.setItem(LS,JSON.stringify(state));bakSoon();myRev=uid();localStorage.setItem(LS+'.rev',myRev);
-    if(storeBad==='full'||storeBad==='tab'||force){storeBad='';storeBar()}renderBakNote();return true;
+    numberPatients();const js=JSON.stringify(state);if(!force&&!storeBad&&rev&&localStorage.getItem(LS)===js)return true;
+    localStorage.setItem(LS,js);myRev=uid();localStorage.setItem(LS+'.rev',myRev);
+    if(storeBad==='full'||storeBad==='tab'||force){storeBad='';storeBar()}
   }catch(e){storeBad='full';storeBar();return false}
+  if(mgReady){bakSoon();renderBakNote()} // saves during start-up come before these exist
+  return true;
 }
 function backup(){try{localStorage.setItem(LS+'.backup',JSON.stringify(state));return true}catch(e){return false}}
 function storeBar(){const b=$('storebar');if(!b)return;b.hidden=!storeBad;if(!storeBad)return;
@@ -6029,7 +6032,8 @@ document.addEventListener('focusout',e=>{if(hxWas&&e.target.id===hxWas.id){const
 /* badges beside a saved visit */
 function visitMeta(v){const st=activeStaff().length;return `<div class="vmeta">${st&&!v.conf?`<span class="un">미승인</span>${isDr()?`<button class="btn small" data-mg="v-ok" data-id="${v.id}">승인</button>`:''}`:''}${v.by?`<span>${esc((v.conf?v.conf.by:v.by).name)}</span>`:''}<button class="btn small ghost" data-mg="v-edit" data-id="${v.id}">수정</button>${(v.revs||[]).length?`<button class="btn small ghost" data-mg="v-hist" data-id="${v.id}">이력 ${v.revs.length}</button>`:''}</div>`}
 function renderBakNote(){const b=$('btn-mg'),real=state.patients.some(p=>!p.sample),old=!state.lastFile||Date.now()-new Date(state.lastFile)>7*86400000;b.classList.toggle('due',real&&old);b.title=real&&old?'파일 백업을 한 지 7일이 넘었습니다':''}
-function mgInit(){numberPatients();meBtn();renderBakNote();if(activeStaff().length)lockNow('',true)}
+var mgReady;
+function mgInit(){mgReady=true;numberPatients();meBtn();renderBakNote();if(activeStaff().length)lockNow('',true)}
 
 $('vdate').value=today();
 mgInit();
