@@ -201,6 +201,8 @@ struct ItemRow: View {
                 .foregroundStyle(kindColor)
                 .frame(width: min(tile, 58), height: min(tile, 58))
                 .background(kindColor.opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                // An opaque tile, so the icon still shows on the iPad's selected row, which is filled with the accent colour.
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.name)
                     .font(.body.weight(.medium))
@@ -231,7 +233,7 @@ struct ItemRow: View {
     /// A soft colour per kind, so files, folders and notes are told apart at a glance.
     private var kindColor: Color {
         item.kind == .folder ? Color(red: 0.78, green: 0.55, blue: 0.24)
-            : isMarkdown ? Color(red: 0.36, green: 0.45, blue: 0.68) : .accentColor
+            : isMarkdown ? Color(red: 0.36, green: 0.45, blue: 0.68) : Color("AccentColor")
     }
 
     private var meta: String {
