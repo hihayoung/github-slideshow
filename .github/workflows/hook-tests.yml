@@ -1,0 +1,29 @@
+name: Hook tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".claude/hooks/**"
+      - ".github/workflows/hook-tests.yml"
+  pull_request:
+    paths:
+      - ".claude/hooks/**"
+      - ".github/workflows/hook-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hook-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show tool versions
+        run: |
+          bash --version | head -1
+          jq --version
+      - name: Run hook regression tests
+        run: .claude/hooks/tests/run.sh -v
