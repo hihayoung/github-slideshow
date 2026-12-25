@@ -35,6 +35,9 @@ targets:
       path: Sources/Support/Info.plist
       properties:
         CFBundleDisplayName: HTML 포켓
+        # Without these XcodeGen writes a fixed 1.0 (1), and Apple refuses a repeated build number.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: ko
         CFBundleLocalizations:
           - ko

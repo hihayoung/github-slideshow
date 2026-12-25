@@ -11,6 +11,9 @@ struct ViewerActions {
     var edit: () -> Void
     var toggleSource: () -> Void
     var print: () -> Void
+    var zoomIn: () -> Void
+    var zoomOut: () -> Void
+    var actualSize: () -> Void
     var canPrint: Bool
 }
 
@@ -45,6 +48,16 @@ struct PocketCommands: Commands {
             Button("인쇄") { viewer?.print() }
                 .keyboardShortcut("p", modifiers: .command)
                 .disabled(viewer?.canPrint != true)
+            Divider()
+            Button("확대") { viewer?.zoomIn() }
+                .keyboardShortcut("=", modifiers: .command)
+                .disabled(viewer == nil)
+            Button("축소") { viewer?.zoomOut() }
+                .keyboardShortcut("-", modifiers: .command)
+                .disabled(viewer == nil)
+            Button("100%로") { viewer?.actualSize() }
+                .keyboardShortcut("0", modifiers: .command)
+                .disabled(viewer == nil)
         }
     }
 }
