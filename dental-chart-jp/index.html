@@ -1279,7 +1279,7 @@ function tidy(d){
   for(const p of d.patients){p.id=p.id||uid();p.draft=S(p.draft);
     p.visits=p.visits.filter(v=>v&&typeof v==='object'&&/^\d{4}-\d{2}-\d{2}$/.test(v.date||''));
     p.voided=Array.isArray(p.voided)?p.voided.filter(v=>v&&v.void&&v.parsed):[];
-    if(p.binned!==undefined)p.binned=Array.isArray(p.binned)?p.binned.filter(x=>x&&x.id&&x.data&&(x.kind==='ceph'||x.kind==='scan'&&x.data.id)):[];
+    if(p.binned!==undefined)p.binned=Array.isArray(p.binned)?p.binned.filter(x=>x&&x.id&&x.data&&(x.kind==='ceph'||(x.kind==='scan'||x.kind==='photo')&&x.data.id)):[];
     p.sick=p.sick.filter(x=>x&&typeof x==='object'&&x.diagId).map(x=>Object.assign(x,{id:x.id||uid(),teeth:Array.isArray(x.teeth)?x.teeth:[],key:S(x.key),abbr:S(x.abbr),name:S(x.name),start:x.start||today()}));
     const miss=p.visits.filter(v=>!(v.parsed&&Array.isArray(v.parsed.groups)&&Array.isArray(v.parsed.rx)));
     miss.forEach(v=>v.parsed={groups:[],rx:[],warnings:[]});
@@ -2067,7 +2067,7 @@ return[M,cxVals(a,b,jp,1)[0]||'']}
         const mk=(P,date)=>{const c={pts:dmPx(P),v:{},mm:50,date};ceRecalc(c);return c};p.cephs=[{id:uid(),...mk(o.a,o.da)}];p.ceph={...mk(o.b,o.db),img:{id,w:1000,h:1200}};cxKeep(p);p.cephCmp={m:'sn',print:'all'}}
       catch(e){ceMsg='예시를 저장하지 못했습니다. 브라우저 저장 공간을 확인하세요.';return ceUI()}}
     if(!p.cephSets&&o.n)p.cephSets=[{id:uid(),sex:o.sex,from:o.from||18,to:o.to||null,v:JSON.parse(JSON.stringify(o.n.v)),src:o.n.src}];
-    if(isNew){numberPatients();LOG('예시 환자 추가',{p,c:clinDig(clinFlat(p)),info:p.name})}
+    if(isNew){numberPatients();const f=clinFlat(p);LOG('예시 환자 추가',{p,c:clinDig(f),info:p.name});clinB.set(p.id,f)}
     state.cur=p.id;persist();ceCur=null;ceZoom=1;ceSet=null;render();ceMsg='가상 환자의 예시입니다. 실제 사진이 아니며, 원래 환자는 환자 목록에서 다시 고르면 됩니다.';for(const d of host.querySelectorAll('.d3-ce,.d3-cx'))if(d.tagName==='DETAILS')d.open=true;ceUI()}
   function ceAct(n,v){
     if(n==='cedemo')return ceDemo(v);
@@ -2979,7 +2979,7 @@ document.addEventListener('click',e=>{
     pendingConfirm=null;
     if(saveVisit($('memo').value.trim()))toast('기록을 저장했습니다');
   }
-  else if(act==='clear'){(p.draftPhotos||[]).forEach(x=>dropPhoto(x.id));p.draftPhotos=[];renderDraftPhotos();p.draft='';$('memo').value='';persist();renderLive()}
+  else if(act==='clear'){binPhotos(p,(p.draftPhotos||[]).map(x=>x.id));renderDraftPhotos();p.draft='';$('memo').value='';persist();renderLive()}
   else if(act==='copy')copyWhat(b.dataset.what);
   else if(act==='delvisit'){
     const k='v'+b.dataset.id;
@@ -5772,7 +5772,7 @@ document.addEventListener('change',e=>{
 function closeLb(){$('lightbox').hidden=true;$('lb-img').removeAttribute('src')}
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
-  if(a==='ph-del'){const p=cur();p.draftPhotos=(p.draftPhotos||[]).filter(x=>x.id!==b.dataset.id);dropPhoto(b.dataset.id);persist();renderDraftPhotos();renderLive()}
+  if(a==='ph-del'){const p=cur();binPhotos(p,[b.dataset.id]);persist();renderDraftPhotos();renderLive()}
   else if(a==='lb'){const u=await photoUrl(b.dataset.id);if(!u){toast('이 브라우저에 사진이 없습니다');return}$('lb-img').src=u;$('lb-img').alt=b.dataset.kind||'';$('lb-cap').textContent=b.dataset.kind||'';$('lightbox').hidden=false;$('lightbox').querySelector('button').focus()}
   else if(a==='lb-close')closeLb();
 });
@@ -5894,7 +5894,7 @@ function clinSoon(){clearTimeout(clinT);clinT=setTimeout(()=>clinFlush(),2500)}
 /* auto: the app filled the values in, not a person. keep: the caller saves afterwards */
 function clinFlush(auto,keep){
   clearTimeout(clinT);if(!mgReady||storeBad==='broken'||storeBad==='tab')return;let n=0,M=null;
-  for(const[id,p]of clinAll()){const now=clinFlat(p),was=clinB.get(id);clinB.set(id,now);if(!was)continue;const R=clinDiff(was,now);if(!R.length)continue;
+  for(const[id,p]of clinAll()){const now=clinFlat(p),was=clinB.get(id)||{};clinB.set(id,now);/* a patient not seen before starts empty */const R=clinDiff(was,now);if(!R.length)continue;
     M=M||clinLast();const odd=M[id]&&M[id]!==clinDig(was);const three=/스캔|치아 폭|치열궁|스피|혼합치열|분석표 메모/,a=R.some(x=>three.test(x)&&!/^저장한|^기준값/.test(x)),b=R.some(x=>!three.test(x)||/^저장한|^기준값/.test(x));
     const act=id==='*'?'세팔로 기준값 변경':a&&b?'3D·세팔로 변경':a?'3D 측정 변경':'세팔로 변경';
     LOG(act+(auto?' (앱이 자동 계산)':''),{p:p==='*'?null:p,c:clinDig(now),info:(odd?'⚠ 고치기 전 값이 직전 이력과 달랐음 · ':'')+R.join(' · ')});n++}
@@ -5903,13 +5903,17 @@ function clinFlush(auto,keep){
 const BIN_MSG=x=>`${x} 휴지통으로 옮겼습니다. 「관리 → 휴지통」에서 되살릴 수 있습니다`;
 function binPut(p,kind,data,rot){clinFlush(0,true); // record what came before, or add + delete in one burst would cancel out
   (p.binned=p.binned||[]).push({id:uid(),kind,at:new Date().toISOString(),by:whoNow(),data:JSON.parse(JSON.stringify(data)),...(rot?{rot:[...rot]}:{})})}
-function binDrop(x){const id=x.kind==='scan'?x.data.id:x.data.img&&x.data.img.id;if(id)dropPhoto(id)}
-const binName=x=>x.kind==='scan'?`스캔 ${x.data.name} (${D3.KINDS[x.data.kind]||'—'})`:`세팔로 ${x.data.img?'사진':'계측점'} ${x.data.date?`[${x.data.date}]`:'[촬영일 없음]'} · 점 ${Object.keys(x.data.pts||{}).length}개`;
+const binFile=x=>x.kind==='ceph'?x.data.img&&x.data.img.id:x.data.id;
+function binDrop(x){const id=binFile(x);if(id)dropPhoto(id)}
+/* photos taken off the memo before it was saved */
+function binPhotos(p,ids){const L=(p.draftPhotos||[]).filter(x=>ids.includes(x.id));if(!L.length)return;
+  clinAct(p,'메모 사진 삭제',L.map(x=>x.kind).join(', '),()=>{L.forEach(x=>binPut(p,'photo',x));p.draftPhotos=p.draftPhotos.filter(x=>!L.includes(x))});toast(BIN_MSG(L.length>1?`사진 ${L.length}장을`:'사진을'))}
+const binName=x=>x.kind==='photo'?`메모 사진 (${x.data.kind})`:x.kind==='scan'?`스캔 ${x.data.name} (${D3.KINDS[x.data.kind]||'—'})`:`세팔로 ${x.data.img?'사진':'계측점'} ${x.data.date?`[${x.data.date}]`:'[촬영일 없음]'} · 점 ${Object.keys(x.data.pts||{}).length}개`;
 /* change the patient, and record it as one named act instead of a list of differences */
 function clinAct(p,act,info,fn){clinFlush(0,true);fn();const f=clinFlat(p);LOG(act,{p,c:clinDig(f),info});clinB.set(p.id,f)}
 function binBack(p,x){const swap=x.kind==='ceph'&&p.ceph&&(p.ceph.img||Object.keys(p.ceph.pts||{}).length);
-  clinAct(p,x.kind==='scan'?'스캔 되살림':'세팔로 되살림',binName(x)+(swap?' · 쓰던 사진과 점은 휴지통으로 옮김':''),()=>{p.binned=p.binned.filter(y=>y!==x);
-    if(x.kind==='scan'){p.scans=p.scans||[];if(!p.scans.length&&x.rot&&!p.scanRot)p.scanRot=x.rot;p.scans.push(x.data)}else{if(swap)binPut(p,'ceph',p.ceph);p.ceph=x.data}});return swap}
+  clinAct(p,{scan:'스캔 되살림',ceph:'세팔로 되살림',photo:'메모 사진 되살림'}[x.kind],binName(x)+(swap?' · 쓰던 사진과 점은 휴지통으로 옮김':''),()=>{p.binned=p.binned.filter(y=>y!==x);
+    if(x.kind==='photo')(p.draftPhotos=p.draftPhotos||[]).push(x.data);else if(x.kind==='scan'){p.scans=p.scans||[];if(!p.scans.length&&x.rot&&!p.scanRot)p.scanRot=x.rot;p.scans.push(x.data)}else{if(swap)binPut(p,'ceph',p.ceph);p.ceph=x.data}});return swap}
 /* on-screen measurements are not kept with the patient, so the trail is their only record */
 function measLog(act,info){if(!mgReady||!cur())return;clinFlush(0,true);LOG(act,{p:cur(),info});persist()}
 addEventListener('pagehide',()=>clinFlush());document.addEventListener('visibilitychange',()=>{if(document.hidden)clinFlush()});
@@ -6039,9 +6043,9 @@ async function mgDraw(){
     B.innerHTML=msg+`<label class="mg-in">진료월 <input type="month" data-mgc="ym" value="${mgYm}"></label><div class="mg-sc"><table class="mg-tb"><tr><th>환자</th><th>実日数</th><th>点数</th><th>窓口 부담</th><th>확인할 것</th></tr>${R.map(r=>`<tr><td>${esc(r.p.no)} ${esc(r.p.name)}</td><td>${r.days}</td><td>${r.pt.toLocaleString()}</td><td>${r.pay==null?'부담비율 없음':'¥'+r.pay.toLocaleString()}</td><td>${[r.est?'추정 점수 포함':'',r.unconf?`미승인 ${r.unconf}건`:'',(r.p.info||{}).insNo?'':'보험 정보 없음'].filter(Boolean).join(' · ')||'—'}</td></tr>`).join('')||'<tr><td colspan="5" class="dim">이 달의 기록이 없습니다.</td></tr>'}${R.length?`<tr><th>합계 ${R.length}명</th><th>${R.reduce((a,r)=>a+r.days,0)}</th><th>${R.reduce((a,r)=>a+r.pt,0).toLocaleString()}</th><th></th><th></th></tr>`:''}</table></div>
     <button class="btn primary" data-mg="csv">CSV로 저장</button><button class="btn" data-mg="csv-copy">CSV 복사</button>
     <p class="mg-w">이 CSV는 レセコン에 옮겨 적거나 대조할 때 쓰는 내역표입니다. 청구용 전자 レセプト(UKE) 파일이 아니라서 그대로 청구할 수 없습니다. 공비·고액요양비·병용 제한도 계산하지 않습니다.</p>`}
-  else if(t==='trash'){const T=state.trash||[];B.innerHTML=msg+`<p>삭제한 환자, 진료기록, 스캔, 세팔로 사진은 여기 남습니다. 診療録은 진료 완료일부터 5년 보존이 원칙입니다.</p><div class="mg-sc"><table class="mg-tb"><tr><th>환자</th><th>삭제</th><th></th></tr>${T.map(x=>`<tr><td>${esc(x.p.no||'')} ${esc(x.p.name)}<div class="dim">내원 ${x.p.visits.length}회</div></td><td>${jt(x.at)}<div class="dim">${esc(whoTxt(x.by))}</div></td><td><button class="btn small" data-mg="tr-back" data-id="${x.p.id}">되살리기</button> <button class="btn small danger" data-mg="tr-purge" data-id="${x.p.id}">${mgArm==='tr'+x.p.id?(keep5(x.p)?'5년이 안 됐습니다 · 그래도 완전 삭제':'완전 삭제 · 확인'):'완전 삭제'}</button></td></tr>`).join('')||'<tr><td colspan="3" class="dim">비어 있습니다.</td></tr>'}</table></div>
+  else if(t==='trash'){const T=state.trash||[];B.innerHTML=msg+`<p>삭제한 환자, 진료기록, 스캔, 세팔로 사진, 메모 사진은 여기 남습니다. 診療録은 진료 완료일부터 5년 보존이 원칙입니다.</p><div class="mg-sc"><table class="mg-tb"><tr><th>환자</th><th>삭제</th><th></th></tr>${T.map(x=>`<tr><td>${esc(x.p.no||'')} ${esc(x.p.name)}<div class="dim">내원 ${x.p.visits.length}회</div></td><td>${jt(x.at)}<div class="dim">${esc(whoTxt(x.by))}</div></td><td><button class="btn small" data-mg="tr-back" data-id="${x.p.id}">되살리기</button> <button class="btn small danger" data-mg="tr-purge" data-id="${x.p.id}">${mgArm==='tr'+x.p.id?(keep5(x.p)?'5년이 안 됐습니다 · 그래도 완전 삭제':'완전 삭제 · 확인'):'완전 삭제'}</button></td></tr>`).join('')||'<tr><td colspan="3" class="dim">비어 있습니다.</td></tr>'}</table></div>
     <h3>삭제한 진료기록</h3><div class="mg-sc"><table class="mg-tb"><tr><th>환자</th><th>진료일 · 내용</th><th></th></tr>${state.patients.flatMap(p=>(p.voided||[]).map(v=>`<tr><td>${esc(p.no)} ${esc(p.name)}</td><td>${esc(v.date)} ${esc(v.memo.slice(0,80))}<div class="dim">삭제 ${jt(v.void.at)} ${esc(whoTxt(v.void.by))}</div></td><td><button class="btn small" data-mg="v-back" data-id="${v.id}" data-p="${p.id}">되살리기</button></td></tr>`)).join('')||'<tr><td colspan="3" class="dim">없습니다.</td></tr>'}</table></div>
-    <h3>삭제한 스캔 · 세팔로 사진</h3><div class="mg-sc"><table class="mg-tb"><tr><th>환자</th><th>파일</th><th></th></tr>${state.patients.flatMap(p=>(p.binned||[]).slice().reverse().map(x=>`<tr><td>${esc(p.no)} ${esc(p.name)}</td><td>${x.kind==='ceph'&&x.data.img?`<img class="binimg" alt="" data-binimg="${esc(x.data.img.id)}">`:''}${esc(binName(x))}<div class="dim">${x.data.size?(x.data.size/1048576).toFixed(1)+'MB · ':''}삭제 ${jt(x.at)} ${esc(whoTxt(x.by))}</div></td><td><button class="btn small" data-mg="bin-back" data-id="${x.id}" data-p="${p.id}">되살리기</button> <button class="btn small danger" data-mg="bin-purge" data-id="${x.id}" data-p="${p.id}">${mgArm==='bin'+x.id?'되살릴 수 없습니다 · 완전 삭제':'완전 삭제'}</button></td></tr>`)).join('')||'<tr><td colspan="3" class="dim">없습니다.</td></tr>'}</table></div><p class="dim">휴지통의 파일도 이 브라우저의 저장 공간을 차지합니다. 백업 파일에도 함께 들어갑니다.</p>`;
+    <h3>삭제한 스캔 · 사진</h3><div class="mg-sc"><table class="mg-tb"><tr><th>환자</th><th>파일</th><th></th></tr>${state.patients.flatMap(p=>(p.binned||[]).slice().reverse().map(x=>`<tr><td>${esc(p.no)} ${esc(p.name)}</td><td>${x.kind!=='scan'&&binFile(x)?`<img class="binimg" alt="" data-binimg="${esc(binFile(x))}">`:''}${esc(binName(x))}<div class="dim">${x.data.size?(x.data.size/1048576).toFixed(1)+'MB · ':''}삭제 ${jt(x.at)} ${esc(whoTxt(x.by))}</div></td><td><button class="btn small" data-mg="bin-back" data-id="${x.id}" data-p="${p.id}">되살리기</button> <button class="btn small danger" data-mg="bin-purge" data-id="${x.id}" data-p="${p.id}">${mgArm==='bin'+x.id?'되살릴 수 없습니다 · 완전 삭제':'완전 삭제'}</button></td></tr>`)).join('')||'<tr><td colspan="3" class="dim">없습니다.</td></tr>'}</table></div><p class="dim">휴지통의 파일도 이 브라우저의 저장 공간을 차지합니다. 백업 파일에도 함께 들어갑니다.</p>`;
     B.querySelectorAll('[data-binimg]').forEach(i=>photoUrl(i.dataset.binimg).then(u=>{if(u)i.src=u;else i.remove()}).catch(()=>i.remove()))}
   else if(t==='check'){const st=activeStaff().length>0,fb=state.lastFile&&Date.now()-new Date(state.lastFile)<7*86400000,V=verifyLog();const O='ok',H='half',N='no';
     const C=[['작성자 · 확정자 이름과 시각을 남긴다',st?O:H,st?'담당자 로그인으로 기록됩니다. 시각은 이 컴퓨터 시계라서 시각 동기화를 켜 두어야 합니다.':'담당자를 등록하면 남습니다.'],['확정은 권한 있는 사람만, 대리 입력은 승인',st?O:H,'치과의사가 아닌 사람의 저장은 미승인으로 표시되고 치과의사가 승인합니다.'],['고치기 전후를 비교할 수 있고 순서를 안다',O,'진료기록은 수정 전 내용이 모두 남고, 3D 측정 · 세팔로는 바뀐 값이 앞뒤로 남습니다. 삭제한 기록도 휴지통과 출력물에 남습니다.'],['앱 밖에서 바꾼 것을 막는다',N,`바뀐 흔적은 찾을 수 있지만 (지금 ${V.good?'일치':'불일치 있음'}), 이 컴퓨터를 만질 수 있는 사람이 데이터를 통째로 바꾸는 것은 막지 못합니다. 서버 저장이 필요합니다.`],['바로 화면에 보이고 종이로 낼 수 있다 (見読性)',O,'환자 정보 창에서 차트 전체를 인쇄하거나 파일로 저장합니다.'],['보존 기간 동안 복원할 수 있다 (保存性)',fb?H:N,fb?'최근 7일 안에 파일 백업을 했습니다. 정기적으로 다른 곳에 보관해야 합니다.':'최근 7일 안에 만든 파일 백업이 없습니다.'],['자리를 비우면 화면이 잠긴다',st?O:N,st?`${state.lockMin||5}분 뒤 자동으로 잠깁니다.`:'담당자를 등록하면 켜집니다.'],['비밀번호 13자 이상 (2단계 인증이 없을 때)',st?O:N,'앱이 이 기준보다 짧은 비밀번호를 받지 않습니다.'],['2단계 인증',N,'브라우저 안에서만 도는 앱으로는 제대로 만들 수 없습니다. 기한은 원문에서 令和9年度와 다음 시스템 교체 시점으로 정하고 있습니다.'],['환자 데이터 암호화 · 접근 통제',N,'파일 백업만 암호화됩니다. 브라우저 안의 데이터는 암호화되지 않습니다.'],['전자 レセプト 청구 · 온라인 자격확인',N,'인증된 レセコン과 전용 회선 · 단말이 필요합니다. 이 앱은 내역 CSV까지만 만듭니다.'],['안전관리 책임자 · 운용관리규정 · 사고 대응 계획(BCP)',N,'앱이 아니라 치과에서 문서로 정해야 하는 항목입니다.']];
@@ -6082,8 +6086,8 @@ async function mgAct(b){const a=b.dataset.mg,say=m=>{mgMsg=m;mgDraw()};const arm
   if(a==='tr-purge'){if(!needDr())return;if(!arm('tr'+b.dataset.id))return;const i=state.trash.findIndex(x=>x.p.id===b.dataset.id),p=state.trash[i].p;D3.dropScans(p);const vs=[...p.visits,...(p.voided||[])];[...(p.draftPhotos||[]),...vs.flatMap(v=>v.photos||[])].forEach(x=>dropPhoto(x.id));state.trash.splice(i,1);LOG('환자 완전 삭제',{p,info:`${p.name} 내원 ${p.visits.length}회 [${vs.map(v=>v.id).join(',')}]`});persist();return say('완전히 삭제했습니다. 자동 백업에는 최대 30일 동안 남을 수 있습니다.')}
   if(a==='bin-back'||a==='bin-purge'){if(!needDr())return;const p=state.patients.find(x=>x.id===b.dataset.p),x=p&&(p.binned||[]).find(y=>y.id===b.dataset.id);if(!x)return mgDraw();const nm=binName(x);
     if(a==='bin-purge'){if(!arm('bin'+x.id))return;clinAct(p,'휴지통 파일 완전 삭제',nm,()=>{p.binned=p.binned.filter(y=>y!==x)});if(!persist())return say('저장하지 못했습니다. 위 안내를 확인하세요.');binDrop(x);return say(`완전히 삭제했습니다: ${nm}`)}
-    const id=x.kind==='scan'?x.data.id:x.data.img&&x.data.img.id;if(id&&!await photoGet(id).catch(()=>null))return say('이 브라우저에 파일이 없어 되살릴 수 없습니다. 파일 백업이 있으면 거기서 복원하세요.');if(!p.binned.includes(x))return mgDraw();
-    const swap=binBack(p,x),ok=persist();render();return say(ok?`되살렸습니다: ${nm}${swap?'. 쓰던 세팔로 사진과 점은 휴지통으로 옮겼습니다.':''}`:'저장하지 못했습니다. 위 안내를 확인하세요.')}
+    const id=binFile(x);if(id&&!await photoGet(id).catch(()=>null))return say('이 브라우저에 파일이 없어 되살릴 수 없습니다. 파일 백업이 있으면 거기서 복원하세요.');if(!p.binned.includes(x))return mgDraw();
+    const swap=binBack(p,x),ok=persist();render();return say(ok?`되살렸습니다: ${nm}${swap?'. 쓰던 세팔로 사진과 점은 휴지통으로 옮겼습니다.':x.kind==='photo'?`. ${p.name} 환자의 작성 중인 메모에 다시 붙였습니다.`:''}`:'저장하지 못했습니다. 위 안내를 확인하세요.')}
   if(a==='v-back'){if(!needDr())return;const p=state.patients.find(x=>x.id===b.dataset.p),i=p.voided.findIndex(v=>v.id===b.dataset.id),v=p.voided.splice(i,1)[0];(v.voidSick||[]).forEach(s=>{if(!p.sick.some(x=>x.id===s.id||(!x.outcome&&x.key===s.key&&x.diagId===s.diagId)))p.sick.push(s)});delete v.void;delete v.voidSick;p.visits.push(v);p.visits.sort((x,y)=>x.date.localeCompare(y.date));LOG('기록 되살림',{p,v,info:v.date});persist();render();return say('진료기록을 되살렸습니다.')}
   if(a==='pi-save'){const p=cur(),g=k=>$('mg-b').querySelector(`[data-pi="${k}"]`).value.trim(),no=g('no'),nm=g('name');if(!nm)return toast('이름은 비울 수 없습니다');if(!/^\d{1,10}$/.test(no))return toast('환자 번호는 숫자 10자리까지입니다');const N=no.padStart(5,'0');if([...state.patients,...(state.trash||[]).map(x=>x.p)].some(x=>x!==p&&x.no===N))return toast('이미 쓰는 환자 번호입니다');
     const bf={no:p.no,name:p.name,sex:(p.hx||{}).sex||'',birth:(p.hx||{}).birth||'',...(p.info||{})};p.no=N;p.name=nm;p.hx=p.hx||{};p.hx.sex=g('sex');p.hx.birth=g('birth');p.info={};['kana','addr','insNo','insKigo','insBan','insEda','ratio'].forEach(k=>p.info[k]=g(k));
