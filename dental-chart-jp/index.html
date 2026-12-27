@@ -1247,8 +1247,8 @@ function newSick(p,parsed,date){
 function addVisit(p,date,memo,photos){
   const parsed=parse(memo,p);const ns=newSick(p,parsed,date);
   p.sick.push(...ns);
-  p.visits.push({id:uid(),date,memo,parsed,photos:photos||[],sickIds:ns.map(x=>x.id),at:new Date().toISOString()});
-  p.visits.sort((a,b)=>a.date.localeCompare(b.date));
+  const v={id:uid(),date,memo,parsed,photos:photos||[],sickIds:ns.map(x=>x.id),at:new Date().toISOString()};p.visits.push(v);
+  p.visits.sort((a,b)=>a.date.localeCompare(b.date));return v;
 }
 function defaultSets(){return [
   {id:uid(),name:'抜髄 初回',site:'',text:'Pul。浸麻、麻抜、EMR、根貼。次回 根拡'},
@@ -1276,16 +1276,24 @@ function seed(){
 let storeBad='',storeRaw='',myRev=null;
 /* Repairs what can be repaired; returns null when it is not patient data. */
 function tidy(d){
-  if(!valid(d))return null;const S=x=>x==null?'':String(x);
+  if(!valid(d))return null;const S=x=>x==null?'':String(x),O=x=>x&&typeof x==='object'&&!Array.isArray(x);
+  /* imported files are not trusted: ids go into the page, so only plain ones are kept */
+  const fix=(x,k='id')=>{if(x[k]!=null&&!/^[\w.-]{1,80}$/.test(S(x[k])))x[k]=uid()},walk=x=>{if(Array.isArray(x))x.forEach(walk);else if(x&&typeof x==='object'){if('id'in x&&typeof x.id!=='object')fix(x);for(const k in x)if(k!=='log'&&k!=='logPrev')walk(x[k])}};
+  walk(d);const L=l=>Array.isArray(l)?l.filter(e=>O(e)&&typeof e.act==='string').map(e=>{e.n=+e.n||0;e.info=S(e.info);if(e.by&&!O(e.by))e.by=null;return e}):[];
+  if(d.log!==undefined)d.log=L(d.log);if(d.logPrev!==undefined)d.logPrev=(Array.isArray(d.logPrev)?d.logPrev:[]).map(L).filter(l=>l.length);
+  if(d.staff!==undefined){d.staff=(Array.isArray(d.staff)?d.staff:[]).filter(x=>O(x)&&x.id&&typeof x.name==='string'&&['dr','dh','st'].includes(x.role)&&typeof x.hash==='string'&&typeof x.salt==='string'&&x.iter>0&&x.iter<=5e6);if(!d.staff.some(x=>x.role==='dr'&&!x.off))d.staff=[]}
+  if(d.lockMin!==undefined&&!(d.lockMin>=1&&d.lockMin<=60))d.lockMin=5;
+  if(d.trash!==undefined){d.trash=(Array.isArray(d.trash)?d.trash:[]).filter(t=>O(t)&&valid({patients:[t.p]}));if(d.trash.length)tidy({patients:d.trash.map(t=>t.p)})}
   for(const p of d.patients){p.id=p.id||uid();p.draft=S(p.draft);
     p.visits=p.visits.filter(v=>v&&typeof v==='object'&&/^\d{4}-\d{2}-\d{2}$/.test(v.date||''));
-    p.voided=Array.isArray(p.voided)?p.voided.filter(v=>v&&v.void&&v.parsed):[];
-    if(p.binned!==undefined)p.binned=Array.isArray(p.binned)?p.binned.filter(x=>x&&x.id&&x.data&&(x.kind==='ceph'||x.kind==='memo'&&typeof x.data.text==='string'||(x.kind==='scan'||x.kind==='photo')&&x.data.id)):[];
+    p.voided=Array.isArray(p.voided)?p.voided.filter(v=>O(v)&&O(v.void)&&O(v.parsed)&&/^\d{4}-\d{2}-\d{2}$/.test(v.date||'')):[];
+    p.voided.forEach(v=>{v.id=v.id||uid();v.memo=S(v.memo);v.photos=Array.isArray(v.photos)?v.photos.filter(O):[]});
+    if(p.binned!==undefined)p.binned=Array.isArray(p.binned)?p.binned.filter(x=>O(x)&&x.id&&O(x.data)&&(x.kind==='ceph'||x.kind==='memo'&&typeof x.data.text==='string'||(x.kind==='scan'||x.kind==='photo')&&x.data.id)):[];
     p.sick=p.sick.filter(x=>x&&typeof x==='object'&&x.diagId).map(x=>Object.assign(x,{id:x.id||uid(),teeth:Array.isArray(x.teeth)?x.teeth:[],key:S(x.key),abbr:S(x.abbr),name:S(x.name),start:x.start||today()}));
     const miss=p.visits.filter(v=>!(v.parsed&&Array.isArray(v.parsed.groups)&&Array.isArray(v.parsed.rx)));
     miss.forEach(v=>v.parsed={groups:[],rx:[],warnings:[]});
     miss.forEach(v=>v.parsed=parse(S(v.memo),p));
-    p.visits.forEach(v=>{v.id=v.id||uid();v.memo=S(v.memo);v.photos=Array.isArray(v.photos)?v.photos:[]});
+    p.visits.forEach(v=>{v.id=v.id||uid();v.memo=S(v.memo);v.photos=Array.isArray(v.photos)?v.photos.filter(O):[];if(v.revs!==undefined)v.revs=Array.isArray(v.revs)?v.revs.filter(O).map(r=>Object.assign(r,{memo:S(r.memo)})):[]});
     if(p.hx&&typeof p.hx!=='object')p.hx={}}
   if(!d.patients.some(p=>p.id===d.cur))d.cur=d.patients[0]?.id||null;
   return d;
@@ -1310,7 +1318,10 @@ function persist(force){
   if(mgReady){bakSoon();clinSoon();renderBakNote()} // saves during start-up come before these exist
   return true;
 }
-function backup(){try{localStorage.setItem(LS+'.backup',JSON.stringify(state));return true}catch(e){return false}}
+/* the copy taken before data is replaced lives in IndexedDB: a second full copy in localStorage used up half the space */
+async function backup(js){js=js||JSON.stringify(state);const at=new Date().toISOString();
+  try{await bakDo('readwrite',s=>s.put({json:js,at},'undo'));try{localStorage.removeItem(LS+'.backup')}catch(e){}return true}catch(e){try{localStorage.setItem(LS+'.backup',js);return true}catch(_){return false}}}
+async function undoCopy(){let j=null;try{const r=await bakDo('readonly',s=>s.get('undo'));j=r&&r.json}catch(e){}if(!j)try{j=localStorage.getItem(LS+'.backup')}catch(e){}try{return j?tidy(JSON.parse(j)):null}catch(e){return null}}
 function storeBar(){const b=$('storebar');if(!b)return;b.hidden=!storeBad;if(!storeBad)return;
   b.innerHTML=({
    full:'<b>저장되지 않았습니다.</b> 브라우저 저장 공간이 가득 찼거나 막혀 있습니다. 이 화면을 닫기 전에 데이터를 복사해 두세요. <button class="btn small" data-act="st-copy">데이터 복사</button> <button class="btn small" data-act="st-retry">다시 저장</button>',
@@ -2267,8 +2278,8 @@ return[M,cxVals(a,b,jp,1)[0]||'']}
       host.addEventListener('click',act);host.querySelector('[data-d3open]').addEventListener('input',e=>{open=e.target.value/100;paint()});host.querySelector('[data-d3sel]').addEventListener('change',e=>pickTooth(e.target.value||null));options();resize();
       host.querySelector('[data-d3file]').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';addScans(f)});
       host.querySelector('.d3-files').addEventListener('change',e=>{const s=(last[0].scans||[]).find(x=>x.id===e.target.dataset.scankind);if(s){s.kind=e.target.value;persist();loadScans()}});
-      host.querySelectorAll('.d3-sp').forEach(x=>x.addEventListener('input',spInput));{const c=host.querySelector('.d3-ce');c.addEventListener('input',ceInput);c.addEventListener('toggle',ceUI);c.addEventListener('change',cxChange);c.querySelector('[data-cesex]').addEventListener('change',e=>{const p=last[0];const w=(p.hx||{}).sex;p.hx={...p.hx,sex:e.target.value};LOG('환자 정보 변경',{p,info:`성별: ${SEXKO[w]||'없음'} → ${SEXKO[e.target.value]||'없음'}`});ceSet=null;persist();ceUI()});
-        c.querySelector('[data-cebirth]').addEventListener('change',e=>{const p=last[0];const w=(p.hx||{}).birth;p.hx={...p.hx,birth:e.target.value};LOG('환자 정보 변경',{p,info:`생년월일: ${w||'없음'} → ${e.target.value||'없음'}`});ceSet=null;persist();renderHx();ceUI()});
+      host.querySelectorAll('.d3-sp').forEach(x=>x.addEventListener('input',spInput));{const c=host.querySelector('.d3-ce');c.addEventListener('input',ceInput);c.addEventListener('toggle',ceUI);c.addEventListener('change',cxChange);c.querySelector('[data-cesex]').addEventListener('change',e=>{const p=last[0];p.hx={...p.hx,sex:e.target.value};clinFlush(0,true);ceSet=null;persist();ceUI()});
+        c.querySelector('[data-cebirth]').addEventListener('change',e=>{const p=last[0];p.hx={...p.hx,birth:e.target.value};clinFlush(0,true);ceSet=null;persist();renderHx();ceUI()});
         c.querySelector('[data-cepick]').addEventListener('change',e=>{ceSet=e.target.value||null;ceDel=false;ceUI()});c.querySelector('[data-cesetsex]').addEventListener('change',e=>{ceEdit(o=>{o.sex=e.target.value});ceUI()});c.querySelector('[data-cefile]').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';ceAdd(f)});c.querySelector('.d3-cein').addEventListener('click',ceTap);const h=host.querySelector('.d3-sh');h.addEventListener('input',shInput);h.addEventListener('toggle',()=>{shUI();dlReady()})}host.querySelector('[data-spmixed]').addEventListener('change',e=>{const d=spData();d.mixed=e.target.checked;spSave(d);if(measuring==='tooth'){measuring='';pts=[];drawMeas();measUI()}spUI()});
       host.querySelector('[data-d3tint]').addEventListener('change',e=>{tint=e.target.checked;applyTint();paint()});
       const vw=host.querySelector('.d3-view');vw.addEventListener('dragover',e=>{e.preventDefault();vw.classList.add('over')});vw.addEventListener('dragleave',()=>vw.classList.remove('over'));vw.addEventListener('drop',e=>{e.preventDefault();vw.classList.remove('over');const f=[...e.dataTransfer.files];if(f.length){setMode3('scan');addScans(f)}});
@@ -2922,7 +2933,7 @@ function renderHx(){
     <label class="hx-in">복용약 <input id="hx-meds" value="${esc(h.meds||'')}" placeholder="예: ワーファリン, プラリア, リピトール"></label>
     <p class="dim" style="margin:0;font-size:13px">복용약 이름(일본어 상품명 · 일반명)을 적으면 항응고제 · 골흡수억제제 등은 자동으로 표시됩니다.</p></div>`:'');
 }
-document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.hx;if(!k)return;const p=cur();p.hx=p.hx||{};const s=new Set(p.hx.flags||[]);e.target.checked?s.add(k):s.delete(k);LOG('주의사항 변경',{p,info:`${HXL[k]} ${e.target.checked?'체크':'해제'}`});p.hx.flags=[...s];persist();renderHx();renderLive()});
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.hx;if(!k)return;const p=cur();p.hx=p.hx||{};const s=new Set(p.hx.flags||[]);e.target.checked?s.add(k):s.delete(k);p.hx.flags=[...s];persist();renderHx();renderLive()});
 document.addEventListener('input',e=>{if(!['hx-allergy','hx-meds','hx-kg','hx-birth'].includes(e.target.id))return;const p=cur();p.hx=p.hx||{};p.hx[{'hx-meds':'meds','hx-allergy':'allergy','hx-kg':'kg','hx-birth':'birth'}[e.target.id]]=e.target.value;persist();clearTimeout(window.__hxT);window.__hxT=setTimeout(()=>{renderLive();const sm=$('hxcard').querySelector('.hx-h');if(sm){const L=hxSummary(p);sm.innerHTML=`<b>환자 주의사항</b>${L.map(x=>`<span class="hxchip">${esc(x)}</span>`).join('')}<button class="btn small" data-act="hx-edit">닫기</button>`}},400)});
 
 function planNextInsert(gi,nx){
@@ -2957,14 +2968,13 @@ function saveVisit(memo){
   const p=cur();const ph=p.draftPhotos||[];if(!memo&&!ph.length){toast('메모가 비어 있습니다');return false}
   const stops=safety(parse(memo,p),p,memo).filter(x=>x.lv==='stop').map(x=>x.t);const key=JSON.stringify([p.id,memo,stops]);
   if(stops.length&&stopOk!==key){stopOk=key;renderLive();toast('금기 경고가 있습니다. 확인했으면 한 번 더 저장을 누르세요');return false}
-  stopOk=null;const snap=JSON.stringify({visits:p.visits,sick:p.sick,draft:p.draft,draftPhotos:ph});
-  addVisit(p,$('vdate').value||today(),memo,ph);if(stops.length)p.visits.find(v=>v.memo===memo&&!v.ack&&v.at===p.visits.reduce((a,x)=>(x.at||'')>a?x.at:a,'')).ack=stops;
-  const nv=p.visits.reduce((a,x)=>!a||(x.at||'')>(a.at||'')?x:a,null),nl=(state.log||[]).length;nv.by=whoNow();if(activeStaff().length)nv.conf=me&&me.role==='dr'?{by:whoNow(),at:nv.at}:null;LOG('기록 저장',{p,v:nv,info:nv.date+(stops.length?' · 금기 경고 확인 후 저장':'')});
+  stopOk=null;clinFlush(0,true);const snap=JSON.stringify({visits:p.visits,sick:p.sick,draft:p.draft,draftPhotos:ph});
+  const nv=addVisit(p,$('vdate').value||today(),memo,ph),nl=(state.log||[]).length;if(stops.length)nv.ack=stops;nv.by=whoNow();if(activeStaff().length)nv.conf=me&&me.role==='dr'?{by:whoNow(),at:nv.at}:null;LOG('기록 저장',{p,v:nv,info:nv.date+(stops.length?' · 금기 경고 확인 후 저장':'')});
   p.draftPhotos=[];p.draft='';
-  if(!persist()){state.log.length=nl;Object.assign(p,JSON.parse(snap));render();toast('저장하지 못했습니다. 위 안내를 확인하세요');return false}
+  if(!persist()){state.log.length=nl;Object.assign(p,JSON.parse(snap));clinB.set(p.id,clinFlat(p));render();toast('저장하지 못했습니다. 위 안내를 확인하세요');return false}
   $('memo').value='';renderDraftPhotos();render();return true;
 }
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;
   const act=b.dataset.act;const p=cur();
   if(!['delvisit','delpatient','import','reset','set-del','set-reset','save'].includes(act))pendingConfirm=null;
@@ -2983,16 +2993,15 @@ document.addEventListener('click',e=>{
   else if(act==='clear'){const text=$('memo').value,n=(p.draftPhotos||[]).length;binPhotos(p,(p.draftPhotos||[]).map(x=>x.id));renderDraftPhotos();if(text.trim()){clinAct(p,'메모 글 지움',`${text.trim().length}자`,()=>binPut(p,'memo',{text}));toast(BIN_MSG(n?`메모 글과 사진 ${n}장을`:'메모 글을'))}p.draft='';$('memo').value='';persist();renderLive()}
   else if(act==='copy')copyWhat(b.dataset.what);
   else if(act==='delvisit'){
-    const k='v'+b.dataset.id;
-    if(pendingConfirm===k){const dv=p.visits.find(v=>v.id===b.dataset.id);p.visits=p.visits.filter(v=>v!==dv);const was=p.sick;
+    const k='v'+b.dataset.id,tv=p.visits.find(v=>v.id===b.dataset.id);if(tv&&tv.conf&&!needDr())return;
+    if(pendingConfirm===k){pendingConfirm=null;const ok=tx(()=>{const dv=p.visits.find(v=>v.id===b.dataset.id);p.visits=p.visits.filter(v=>v!==dv);const was=p.sick;
       if(dv.sickIds)p.sick=p.sick.filter(x=>!dv.sickIds.includes(x.id)||p.visits.some(v=>v.parsed.groups.some(g=>g.palmer===x.key&&g.diags.some(d=>d.id===x.diagId))));
-      dv.voidSick=was.filter(x=>!p.sick.includes(x));dv.void={at:new Date().toISOString(),by:whoNow()};p.voided=[...(p.voided||[]),dv];LOG('기록 삭제',{p,v:dv,info:dv.date});
-      pendingConfirm=null;const ok=persist();render();if(ok)toast('휴지통으로 옮겼습니다')}
+      dv.voidSick=was.filter(x=>!p.sick.includes(x));dv.void={at:new Date().toISOString(),by:whoNow()};p.voided=[...(p.voided||[]),dv];LOG('기록 삭제',{p,v:dv,info:dv.date})});render();if(ok)toast('휴지통으로 옮겼습니다')}
     else{pendingConfirm=k;renderLive()}
   }
   else if(act==='delpatient'){
     const k='p'+p.id;
-    if(pendingConfirm===k){if(!needDr())return;state.trash=[...(state.trash||[]),{p,at:new Date().toISOString(),by:whoNow()}];LOG('환자 삭제',{p,info:p.name});state.patients=state.patients.filter(x=>x.id!==p.id);state.cur=state.patients[0]?.id||null;pendingConfirm=null;const ok=persist();render();if(ok)toast('환자를 휴지통으로 옮겼습니다')}
+    if(pendingConfirm===k){if(!needDr())return;pendingConfirm=null;const ok=tx(()=>{state.trash=[...(state.trash||[]),{p,at:new Date().toISOString(),by:whoNow()}];LOG('환자 삭제',{p,info:p.name});state.patients=state.patients.filter(x=>x.id!==p.id);state.cur=state.patients[0]?.id||null});render();if(ok)toast('환자를 휴지통으로 옮겼습니다')}
     else{pendingConfirm=k;render()}
   }
   else if(act==='heal'){const s=p.sick.find(x=>x.id===b.dataset.id);if(s){s.outcome='治ゆ';s.end=b.dataset.date;LOG('전귀 변경',{p,info:`${s.key} ${s.abbr} → 治ゆ`});persist();render()}}
@@ -3003,23 +3012,27 @@ document.addEventListener('click',e=>{
     d=tidy(d);if(!d){toast('환자 데이터가 아닙니다');return}
     if(!d.patients.length){toast('환자가 한 명도 없는 데이터라 불러오지 않았습니다');return}
     if(pendingConfirm!=='import'){pendingConfirm='import';b.textContent='지금 데이터를 대체합니다 · 확인';return}
-    if(!backup()){toast('지금 데이터를 백업하지 못해 멈췄습니다. 먼저 내보내기로 복사하세요');return}
-    adopt(d,'데이터 불러오기');pendingConfirm=null;b.textContent='불러오기';const ok=persist();render();$('exp').value=JSON.stringify(state,null,1);if(ok)toast('불러왔습니다');
+    pendingConfirm=null;b.textContent='불러오기';if(!await backup()){toast('지금 데이터를 따로 남기지 못해 멈췄습니다. 먼저 내보내기로 복사하세요');return}
+    if(!needDr())return;const ok=tx(()=>adopt(d,'데이터 불러오기'));settle();$('exp').value=JSON.stringify(state,null,1);if(ok)toast('불러왔습니다');
   }
-  else if(act==='undo-data'){if(!needDr())return;let d=null;try{d=tidy(JSON.parse(localStorage.getItem(LS+'.backup')))}catch(_){}
+  else if(act==='undo-data'){if(!needDr())return;const d=await undoCopy();
     if(!d){toast('되돌릴 이전 데이터가 없습니다');return}
-    const now=JSON.stringify(state);adopt(d,'직전 데이터로 되돌림');const ok=persist();if(ok)try{localStorage.setItem(LS+'.backup',now)}catch(_){}
-    render();$('exp').value=JSON.stringify(state,null,1);if(ok)toast('불러오기·초기화 직전 데이터로 되돌렸습니다')}
+    if(!needDr())return;const now=JSON.stringify(state),ok=tx(()=>adopt(d,'직전 데이터로 되돌림'));if(ok)await backup(now);
+    settle();$('exp').value=JSON.stringify(state,null,1);if(ok)toast('불러오기·초기화 직전 데이터로 되돌렸습니다')}
   else if(act==='st-copy')copyText(JSON.stringify(state,null,1));
   else if(act==='st-raw')copyText(storeRaw);
   else if(act==='st-ok'){storeBad='';storeBar()}
   else if(act==='st-retry'){if(persist())toast('저장했습니다')}
-  else if(act==='st-force'){if(persist(true)){storeBad='';storeBar();toast('이 탭 내용으로 저장했습니다')}}
-  else if(act==='st-reload'){const d=load();if(d){state=d;clinReset();if(activeStaff().length&&!me)lockNow('',true);if(!Array.isArray(state.sets))state.sets=defaultSets();storeBad='';storeBar();render();toast('바뀐 기록을 불러왔습니다')}}
+  else if(act==='st-force'){let raw=null,d=null;try{raw=localStorage.getItem(LS);d=tidy(JSON.parse(raw))}catch(_){}
+    const A=d?(d.staff||[]).filter(x=>!x.off):[];if(A.length&&!(me&&A.some(x=>x.id===me.id&&x.role==='dr'&&me.role==='dr'))){toast('다른 탭에 담당자가 등록되어 있습니다. 「바뀐 기록 불러오기」를 누르고 치과의사로 로그인하세요');return}
+    if(d&&!await backup(raw)){toast('다른 탭의 기록을 따로 남기지 못해 멈췄습니다. 먼저 데이터를 복사하세요');return}
+    if(d){const mine=state.log||[];state.staff=d.staff||[];state.log=d.log||[];state.logPrev=d.logPrev;mergeLogs(mine,state.logPrev);state.nextNo=Math.max(state.nextNo||1,d.nextNo||1);LOG('다른 탭의 기록 위에 덮어씀',{ds:visitMap(),cs:clinMap()});clinReset()}
+    if(persist(true)){storeBad='';storeBar();render();toast('이 탭 내용으로 저장했습니다. 다른 탭의 기록은 「데이터 내보내기 / 불러오기 → 직전 데이터로 되돌리기」로 볼 수 있습니다')}}
+  else if(act==='st-reload'){const d=load();if(d){state=d;clinReset();if(!Array.isArray(state.sets))state.sets=defaultSets();storeBad='';storeBar();settle();toast('바뀐 기록을 불러왔습니다')}}
   else if(act==='reset'){
     if(!needDr())return;if(pendingConfirm!=='reset'){pendingConfirm='reset';b.textContent='모든 데이터를 지웁니다 · 확인';return}
-    if(!backup()){toast('지금 데이터를 백업하지 못해 멈췄습니다. 먼저 내보내기로 복사하세요');return}
-    adopt(seed(),'샘플로 초기화');pendingConfirm=null;b.textContent='샘플로 초기화';persist();render();$('exp').value=JSON.stringify(state,null,1);toast('샘플 데이터로 되돌렸습니다');
+    pendingConfirm=null;b.textContent='샘플로 초기화';if(!await backup()){toast('지금 데이터를 따로 남기지 못해 멈췄습니다. 먼저 내보내기로 복사하세요');return}
+    if(!needDr())return;const ok=tx(()=>adopt(seed(),'샘플로 초기화'));settle();$('exp').value=JSON.stringify(state,null,1);if(ok)toast('샘플 데이터로 되돌렸습니다');
   }
 });
 document.addEventListener('change',e=>{
@@ -5734,7 +5747,7 @@ setMode(mode);
 const PHOTO_KINDS=['デンタル','パノラマ','口腔内','その他'];
 let idbP=null;
 function idb(){if(!idbP)idbP=new Promise((res,rej)=>{try{const r=indexedDB.open('dentalChartJP',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return idbP}
-async function idbDo(mode,fn){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('photos',mode);const r=fn(tx.objectStore('photos'));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)})}
+async function idbDo(mode,fn){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('photos',mode);const r=fn(tx.objectStore('photos'));tx.oncomplete=()=>res(r&&r.result);tx.onerror=tx.onabort=()=>rej(tx.error)})}
 const photoPut=(id,b)=>idbDo('readwrite',st=>st.put(b,id));
 const photoGet=id=>idbDo('readonly',st=>st.get(id));
 function dropPhoto(id){idbDo('readwrite',st=>st.delete(id)).catch(()=>{});if(urlCache[id]){URL.revokeObjectURL(urlCache[id]);delete urlCache[id]}}
@@ -5753,7 +5766,7 @@ function thumbHTML(ph,draft){
 function hydrate(root){root.querySelectorAll('img[data-photo]').forEach(async img=>{const u=await photoUrl(img.dataset.photo);if(u)img.src=u;else img.closest('.thumb')?.classList.add('missing')})}
 function renderDraftPhotos(){const p=cur();const list=(p&&p.draftPhotos)||[];$('draft-thumbs').innerHTML=list.map(x=>thumbHTML(x,true)).join('');hydrate($('draft-thumbs'))}
 async function addPhotos(files){
-  const p=cur();if(!p)return;p.draftPhotos=p.draftPhotos||[];let n=0;
+  const p=cur();if(!p||isLocked())return;p.draftPhotos=p.draftPhotos||[];let n=0;
   for(const f of files){
     if(!f||!/^image\//.test(f.type))continue;
     try{const b=await shrink(f);const id=uid();await photoPut(id,b);p.draftPhotos.push({id,kind:guessKind(f.name)});n++}
@@ -5766,7 +5779,7 @@ const memoPanel=$('memo').closest('.panel');
 memoPanel.addEventListener('dragover',e=>{if([...e.dataTransfer.items||[]].some(i=>i.kind==='file')){e.preventDefault();memoPanel.classList.add('dropping')}});
 memoPanel.addEventListener('dragleave',e=>{if(!memoPanel.contains(e.relatedTarget))memoPanel.classList.remove('dropping')});
 memoPanel.addEventListener('drop',e=>{memoPanel.classList.remove('dropping');if(e.dataTransfer.files.length){e.preventDefault();addPhotos([...e.dataTransfer.files])}});
-document.addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])].filter(f=>/^image\//.test(f.type));if(fs.length){e.preventDefault();addPhotos(fs)}});
+document.addEventListener('paste',e=>{if(isLocked())return;const fs=[...(e.clipboardData?.files||[])].filter(f=>/^image\//.test(f.type));if(fs.length){e.preventDefault();addPhotos(fs)}});
 document.addEventListener('change',e=>{
   if(e.target.dataset.act==='ph-kind'){const p=cur();const x=(p.draftPhotos||[]).find(y=>y.id===e.target.dataset.id);if(x){x.kind=e.target.value;persist();renderLive()}}
 });
@@ -5843,49 +5856,57 @@ const isDr=()=>!activeStaff().length||!!(me&&me.role==='dr');
 const needDr=()=>{if(isDr())return true;toast('치과의사로 로그인해야 할 수 있습니다');return false};
 const whoNow=()=>me?{id:me.id,name:me.name,role:me.role}:null;
 const whoTxt=w=>w?`${w.name}（${ROLE[w.role]||''}）`:'담당자 미등록';
-const visitDigest=v=>sha256(JSON.stringify([v.id,v.date,v.memo,(v.photos||[]).map(x=>x.id),v.void?1:0])).slice(0,24);
+const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x;
+const dig2=x=>'2:'+sha256(JSON.stringify(canon(x))).slice(0,24),visitDigest1=v=>sha256(JSON.stringify([v.id,v.date,v.memo,(v.photos||[]).map(x=>x.id),v.void?1:0])).slice(0,24);
+/* everything kept with the visit. Entries written before this version hold the shorter form, and are compared in it. */
+const visitDigest=v=>dig2(v),visitSame=(d,v)=>d===(String(d).startsWith('2:')?visitDigest(v):visitDigest1(v));
+const visitMap=()=>Object.fromEntries(allVisits().map(v=>[v.id,visitDigest(v)]));
 const allVisits=()=>[...state.patients,...(state.trash||[]).map(t=>t.p)].flatMap(p=>[...p.visits,...(p.voided||[])]);
 const entryHash=(prev,e)=>sha256(prev+JSON.stringify([e.n,e.at,e.by,e.act,e.pid,e.no,e.vid,e.info,e.d,e.ds,...(e.c||e.cs?[e.c||0,e.cs||0]:[])]));
 function LOG(act,o={}){
+  if(o.p&&!o.c&&mgReady){clinFlush(0,true);const f=clinFlat(o.p);o={...o,c:clinDig(f)};clinB.set(o.p.id,f)}
   const L=state.log=state.log||[],last=L[L.length-1];const e={n:last?last.n+1:1,at:new Date().toISOString(),by:o.by||whoNow(),act,pid:o.p?o.p.id:null,no:o.p?o.p.no||null:null,vid:o.v?o.v.id:null,info:o.info||'',d:o.v?visitDigest(o.v):null,ds:o.ds||null};if(o.c)e.c=o.c;if(o.cs)e.cs=o.cs;
   e.h=entryHash(last?last.h:'',e);L.push(e);return e}
 function verifyLog(){
   const L=state.log||[];let prev='',bad=null;for(const e of L){if(e.h!==entryHash(prev,e)){bad=e.n;break}prev=e.h}
   const D={};L.forEach(e=>{if(e.ds)Object.assign(D,e.ds);if(e.vid)D[e.vid]=e.d});
-  let ok=0,none=0;const changed=[];allVisits().forEach(v=>{if(!D[v.id])none++;else if(D[v.id]===visitDigest(v))ok++;else changed.push(v)});
+  let ok=0,none=0;const changed=[],unlogged=[];allVisits().forEach(v=>{if(!D[v.id]){if('by'in v)unlogged.push(v);else none++}else if(visitSame(D[v.id],v))ok++;else changed.push(v)}); // 'by' is written together with an entry
   const ids=new Set(allVisits().map(v=>v.id)),lastSet=L.map(e=>!!e.ds).lastIndexOf(true),gone=new Set();
   const from=lastSet>=0?Object.keys(L[lastSet].ds):[];const purged=new Set(L.filter(e=>e.act==='환자 완전 삭제').flatMap(e=>e.info.match(/\[(.*)\]$/)?.[1].split(',')||[]));
   [...from,...L.slice(lastSet+1).filter(e=>e.vid).map(e=>e.vid)].forEach(id=>{if(!ids.has(id)&&!purged.has(id))gone.add(id)});
-  const cl={ok:0,none:0,changed:[],missing:0},M=clinLast();clinAll().forEach(([id,p])=>{const f=clinFlat(p),has=Object.keys(f).length;if(!M[id]){if(has)cl.none++}else{if(M[id]===clinDig(f))cl.ok++;else cl.changed.push(id==='*'?'기준값':p.name);delete M[id]}});cl.missing=Object.keys(M).length;
-  return{bad,ok,none,changed,missing:gone.size,total:L.length,cl,good:!bad&&!changed.length&&!gone.size&&!cl.changed.length&&!cl.missing}}
+  const cl={ok:0,none:0,changed:[],missing:0},M=clinLast();clinAll().forEach(([id,p])=>{const f=clinFlat(p),has=Object.keys(f).some(k=>!/^[ihk]:/.test(k));if(!M[id]){if(has)cl.none++}else{if(clinSame(M[id],f))cl.ok++;else cl.changed.push(id==='*'?'기준값':p.name);delete M[id]}});cl.missing=Object.keys(M).length;
+  return{bad,ok,none,changed,missing:gone.size,unlogged,total:L.length,cl,good:!unlogged.length&&!bad&&!changed.length&&!gone.size&&!cl.changed.length&&!cl.missing}}
 /* ----- 3D measurements & cephalometry in the trail -----
    Every save is compared with the last recorded state, a couple of seconds after the last edit, so all ways of editing are covered. */
 const CLN={img:'세팔로 사진',mm:'자 눈금 길이(mm)',date:'세팔로 촬영일'},PTN=k=>({Pg:'Pog′',Wm:'대구치 교합',Wp:'소구치 교합',R1:'자 1',R2:'자 2',Pn:'코끝',Ls:'윗입술',Li:'아랫입술'})[k]||k.replace(/^(.1)r$/,'$1 치근첨');
+const INFL={kana:'フリガナ',addr:'주소',insNo:'保険者番号',insKigo:'記号',insBan:'番号',insEda:'枝番',ratio:'負担割合'};
 const cemN=k=>(D3.CEM.find(x=>x[0]===k)||[k,k])[1],clTxt=v=>v==null||v===''?'':typeof v==='object'?JSON.stringify(v):String(v);
 function clinFlat(p){ /* key → {l:label, t:text} or {l, s:{sub:text}} */
-  const o={},put=(k,l,t)=>{t=clTxt(t);if(t)o[k]={l,t}},vals=(c)=>Object.fromEntries([...Object.entries(c.v||{}).map(([k,v])=>[cemN(k),clTxt(v)]),...Object.entries(c.pts||{}).map(([k,v])=>['점 '+PTN(k),Array.isArray(v)?`(${v.join(', ')})`:clTxt(v)]),['자 눈금(mm)',clTxt(c.mm)],['촬영일',clTxt(c.date)]].filter(x=>x[1]));
+  const o={},put=(k,l,t,r)=>{t=clTxt(t);if(t)o[k]=r===undefined?{l,t}:{l,t,r}},vals=(c)=>Object.fromEntries([...Object.entries(c.v||{}).map(([k,v])=>[cemN(k),clTxt(v)]),...Object.entries(c.pts||{}).map(([k,v])=>['점 '+PTN(k),Array.isArray(v)?`(${v.join(', ')})`:clTxt(v)]),['자 눈금(mm)',clTxt(c.mm)],['촬영일',clTxt(c.date)]].filter(x=>x[1]));
   if(p==='*'){sets(state.cephSets);return o}
-  function sets(L){(Array.isArray(L)?L:[]).forEach(x=>{const s={'대상':D3.ceLab(x)};Object.entries(x.v||{}).forEach(([k,v])=>{if(Array.isArray(v)&&v.some(n=>n!=null))s[cemN(k)]=`${v[0]??'—'}${v[1]!=null?'±'+v[1]:''}`});if(x.src)s['출처']=x.src;o['n:'+x.id]={l:`기준값 [${D3.ceLab(x)}]`,s}})}
-  (p.scans||[]).forEach(s=>put('s:'+s.id,'스캔',`${s.name} (${D3.KINDS[s.kind]||s.kind||'—'})`));if(p.scanRot)put('rot','스캔 방향',p.scanRot.map(n=>Math.round(n*1000)/1000).join(', '));
+  function sets(L){(Array.isArray(L)?L:[]).forEach(x=>{const s={'대상':D3.ceLab(x)};Object.entries(x.v||{}).forEach(([k,v])=>{if(Array.isArray(v)&&v.some(n=>n!=null))s[cemN(k)]=`${v[0]??'—'}${v[1]!=null?'±'+v[1]:''}`});if(x.src)s['출처']=x.src;o['n:'+x.id]={l:`기준값 [${D3.ceLab(x)}]`,s,r:[x.sex,x.from,x.to,x.v,x.src]}})}
+  put('i:name','이름',p.name);put('i:no','환자 번호',p.no);{const h=p.hx||{},i=p.info||{};put('i:sex','성별',{M:'남성',F:'여성'}[h.sex]||h.sex);put('i:birth','생년월일',h.birth);for(const[k,l]of Object.entries(INFL))put('i:'+k,l,i[k]);put('h:allergy','알레르기',h.allergy);put('h:meds','복용약',h.meds);put('h:kg','체중(kg)',h.kg);(h.flags||[]).forEach(k=>put('h:f:'+k,HXL[k]||k,'체크'))}
+  (p.sick||[]).forEach(x=>put('k:'+x.id,'상병',JSON.stringify([x.key,x.diagId,x.name,x.start,x.end||'',x.outcome||''])));
+  (p.scans||[]).forEach(s=>put('s:'+s.id,'스캔',`${s.name} (${D3.KINDS[s.kind]||s.kind||'—'})`,[s.name,s.kind]));if(p.scanRot)put('rot','스캔 방향',p.scanRot.map(n=>Math.round(n*1000)/1000).join(', '));
   (p.binned||[]).forEach(x=>put('b:'+x.id,'휴지통',JSON.stringify([x.kind,x.at,x.data])));
   const d=p.space||{};if(d.mixed)put('mix','혼합치열로 분석','예');put('note','분석표 메모',d.note);
   for(const j of['U','L']){const q=d[j]||{},J=j==='U'?'상악':'하악';put('a'+j,`${J} 치열궁 길이(mm)`,q.arch);Object.entries(q.w||{}).forEach(([k,v])=>put('w'+k,`치아 폭 ${J} ${k[1]==='R'?'오른쪽':'왼쪽'} ${k.slice(2)}번(mm)`,v))}
   for(const r of['R','L'])if(d.spee&&d.spee[r])put('sp'+r,`스피 만곡 ${r==='R'?'오른쪽':'왼쪽'}(mm)`,d.spee[r].d);
   const c=p.ceph||{};if(c.img)put('img',CLN.img,`#${String(c.img.id).slice(-6)}`);put('mm',CLN.mm,c.mm);put('date',CLN.date,c.date);
   Object.entries(c.v||{}).forEach(([k,v])=>put('v:'+k,cemN(k),v));Object.entries(c.pts||{}).forEach(([k,v])=>put('p:'+k,'점 '+PTN(k),Array.isArray(v)?`(${v.join(', ')})`:v));
-  (p.cephs||[]).forEach(x=>{o['c:'+x.id]={l:`저장한 분석 [${x.date||'날짜 없음'}]`,s:vals(x)}});sets(p.cephSets);return o}
+  (p.cephs||[]).forEach(x=>{o['c:'+x.id]={l:`저장한 분석 [${x.date||'날짜 없음'}]`,s:vals(x),r:[x.v,x.pts,x.mm,x.date]}});sets(p.cephSets);return o}
 const srt=o=>Object.keys(o).sort().map(k=>[k,o[k].l,o[k].t||0,o[k].s?Object.keys(o[k].s).sort().map(q=>[q,o[k].s[q]]):0]);
-const clinDig=f=>sha256(JSON.stringify(srt(f))).slice(0,24),subTxt=s=>Object.entries(s).map(([k,v])=>k==='대상'?'':`${k} ${v}`).filter(Boolean).join(', ');
-function clinDiff(a,b){const R=[],ar=(l,x,y)=>`${l}: ${x||'없음'} → ${y||'없음'}`;
-  for(const k of new Set([...Object.keys(a),...Object.keys(b)])){const x=a[k],y=b[k];
-    if(k.startsWith('b:'))continue; // the removal itself is already listed
+const clinDig=f=>dig2(Object.keys(f).sort().map(k=>[k,f[k].r===undefined?f[k].t:f[k].r])),clinDig1=f=>sha256(JSON.stringify(srt(Object.fromEntries(Object.entries(f).filter(([k])=>!/^[ihk]:/.test(k)))))).slice(0,24),clinSame=(d,f)=>d===(String(d).startsWith('2:')?clinDig(f):clinDig1(f)),subTxt=s=>Object.entries(s).map(([k,v])=>k==='대상'?'':`${k} ${v}`).filter(Boolean).join(', ');
+function clinDiff(a,b){let g='';const G=[],R={push:t=>G.push([g,t])},ar=(l,x,y)=>`${l}: ${x||'없음'} → ${y||'없음'}`;
+  for(const k of new Set([...Object.keys(a),...Object.keys(b)])){const x=a[k],y=b[k];g=/^[ih]:/.test(k)?k[0]:/^(s:|rot|mix|note|a[UL]|w|sp)/.test(k)?'3':'c';
+    if(/^[bk]:/.test(k))continue; // removals and diagnoses are recorded by the act that made them
     if(k==='rot'){if((x||{}).t!==(y||{}).t)R.push('스캔 방향을 돌림');continue}
     if((x||y).s){if(!x)R.push(`${y.l} 추가: ${subTxt(y.s)}`);else if(!y)R.push(`${x.l} 삭제: ${subTxt(x.s)}`);
       else{const q=[...new Set([...Object.keys(x.s),...Object.keys(y.s)])].filter(n=>x.s[n]!==y.s[n]).map(n=>ar(n,x.s[n],y.s[n]));if(q.length)R.push(`${y.l} ${q.join(', ')}`)}}
     else if(k.startsWith('s:')){if(!x)R.push(`스캔 추가: ${y.t}`);else if(!y)R.push(`스캔 삭제: ${x.t}`);else if(x.t!==y.t)R.push(ar('스캔',x.t,y.t))}
     else if(k==='img'){if(!x)R.push('세팔로 사진 넣음');else if(!y)R.push('세팔로 사진 지움');else if(x.t!==y.t)R.push('세팔로 사진 바꿈')}
     else if((x||{}).t!==(y||{}).t)R.push(ar((y||x).l,(x||{}).t,(y||{}).t))}
-  return R}
+  return G}
 let clinB=new Map(),clinT=null;
 const clinAll=()=>[['*','*'],...[...state.patients,...(state.trash||[]).map(t=>t.p)].map(p=>[p.id,p])];
 const clinReset=()=>{clinB=new Map(clinAll().map(([id,p])=>[id,clinFlat(p)]))};
@@ -5896,9 +5917,10 @@ function clinSoon(){clearTimeout(clinT);clinT=setTimeout(()=>clinFlush(),2500)}
 function clinFlush(auto,keep){
   clearTimeout(clinT);if(!mgReady||storeBad==='broken'||storeBad==='tab')return;let n=0,M=null;
   for(const[id,p]of clinAll()){const now=clinFlat(p),was=clinB.get(id)||{};clinB.set(id,now);/* a patient not seen before starts empty */const R=clinDiff(was,now);if(!R.length)continue;
-    M=M||clinLast();const odd=M[id]&&M[id]!==clinDig(was);const three=/스캔|치아 폭|치열궁|스피|혼합치열|분석표 메모/,a=R.some(x=>three.test(x)&&!/^저장한|^기준값/.test(x)),b=R.some(x=>!three.test(x)||/^저장한|^기준값/.test(x));
-    const act=id==='*'?'세팔로 기준값 변경':a&&b?'3D·세팔로 변경':a?'3D 측정 변경':'세팔로 변경';
-    LOG(act+(auto?' (앱이 자동 계산)':''),{p:p==='*'?null:p,c:clinDig(now),info:(odd?'⚠ 고치기 전 값이 직전 이력과 달랐음 · ':'')+R.join(' · ')});n++}
+    M=M||clinLast();let odd=M[id]&&!clinSame(M[id],was);const has=x=>R.some(([q])=>q===x);
+    for(const set of['i','h','3c']){const T=R.filter(([q])=>set.includes(q)).map(x=>x[1]);if(!T.length)continue;
+      const act=id==='*'?'세팔로 기준값 변경':set==='i'?'환자 정보 변경':set==='h'?'주의사항 변경':has('3')&&has('c')?'3D·세팔로 변경':has('3')?'3D 측정 변경':'세팔로 변경';
+      LOG(act+(auto?' (앱이 자동 계산)':''),{p:p==='*'?null:p,c:clinDig(now),info:(odd?'⚠ 고치기 전 값이 직전 이력과 달랐음 · ':'')+T.join(' · ')});odd=false;n++}}
   if(n&&!keep)persist()}
 /* removed scans and ceph films: the file stays in IndexedDB until it is purged from the trash */
 const BIN_MSG=x=>`${x} 휴지통으로 옮겼습니다. 「관리 → 휴지통」에서 되살릴 수 있습니다`;
@@ -5909,11 +5931,11 @@ function binDrop(x){const id=binFile(x);if(id)dropPhoto(id)}
 /* photos taken off the memo before it was saved */
 function binPhotos(p,ids){const L=(p.draftPhotos||[]).filter(x=>ids.includes(x.id));if(!L.length)return;
   clinAct(p,'메모 사진 삭제',L.map(x=>x.kind).join(', '),()=>{L.forEach(x=>binPut(p,'photo',x));p.draftPhotos=p.draftPhotos.filter(x=>!L.includes(x))});toast(BIN_MSG(L.length>1?`사진 ${L.length}장을`:'사진을'))}
-const binName=x=>x.kind==='memo'?`메모 글 (${x.data.text.trim().length}자)`:x.kind==='photo'?`메모 사진 (${x.data.kind})`:x.kind==='scan'?`스캔 ${x.data.name} (${D3.KINDS[x.data.kind]||'—'})`:`세팔로 ${x.data.img?'사진':'계측점'} ${x.data.date?`[${x.data.date}]`:'[촬영일 없음]'} · 점 ${Object.keys(x.data.pts||{}).length}개`;
+const binName=x=>x.kind==='memo'?`메모 글 (${x.data.text.trim().length}자)`:x.kind==='photo'?`메모 사진 (${x.data.kind})`:x.kind==='scan'?`스캔 ${x.data.name} (${D3.KINDS[x.data.kind]||'—'})`:`세팔로 ${x.data.img?'사진':Object.keys(x.data.pts||{}).length?'계측점':'계측값'} ${x.data.date?`[${x.data.date}]`:'[촬영일 없음]'} · 점 ${Object.keys(x.data.pts||{}).length}개`;
 /* change the patient, and record it as one named act instead of a list of differences */
 function clinAct(p,act,info,fn){clinFlush(0,true);fn();const f=clinFlat(p);LOG(act,{p,c:clinDig(f),info});clinB.set(p.id,f)}
-function binBack(p,x){const swap=x.kind==='ceph'&&p.ceph&&(p.ceph.img||Object.keys(p.ceph.pts||{}).length);
-  clinAct(p,{scan:'스캔 되살림',ceph:'세팔로 되살림',photo:'메모 사진 되살림',memo:'메모 글 되살림'}[x.kind],binName(x)+(swap?' · 쓰던 사진과 점은 휴지통으로 옮김':''),()=>{p.binned=p.binned.filter(y=>y!==x);
+function binBack(p,x){const c0=p.ceph||{},swap=x.kind==='ceph'&&!!(c0.img||Object.keys(c0.pts||{}).length||Object.keys(c0.v||{}).length&&JSON.stringify(canon(c0.v))!==JSON.stringify(canon(x.data.v||{})));
+  clinAct(p,{scan:'스캔 되살림',ceph:'세팔로 되살림',photo:'메모 사진 되살림',memo:'메모 글 되살림'}[x.kind],binName(x)+(swap?' · 쓰던 사진·점·값은 휴지통으로 옮김':''),()=>{p.binned=p.binned.filter(y=>y!==x);
     if(x.kind==='memo'){const d=(p.draft||'').replace(/\s+$/,'');p.draft=d?d+'\n'+x.data.text:x.data.text}else if(x.kind==='photo')(p.draftPhotos=p.draftPhotos||[]).push(x.data);else if(x.kind==='scan'){p.scans=p.scans||[];if(!p.scans.length&&x.rot&&!p.scanRot)p.scanRot=x.rot;p.scans.push(x.data)}else{if(swap)binPut(p,'ceph',p.ceph);p.ceph=x.data}});return swap}
 /* on-screen measurements are not kept with the patient, so the trail is their only record */
 function measLog(act,info){if(!mgReady||!cur())return;clinFlush(0,true);LOG(act,{p:cur(),info});persist()}
@@ -5923,26 +5945,38 @@ function numberPatients(){
   const all=[...state.patients,...(state.trash||[]).map(t=>t.p)];let mx=state.nextNo||1;all.forEach(p=>{const n=parseInt(p.no,10);if(n>=mx)mx=n+1});
   const seen=new Set();all.forEach(p=>{if(!p.no||seen.has(p.no))p.no=String(mx++).padStart(5,'0');seen.add(p.no)});state.nextNo=mx}
 /* ----- replacing all data keeps the trail and the accounts ----- */
-function adopt(d,how){
+/* all or nothing: when the change cannot be stored, the screen goes back too */
+function tx(fn){clinFlush(0,true);const snap=JSON.stringify(state);fn();if(persist())return true;state=JSON.parse(snap);clinReset();toast('저장하지 못해 바꾸기 전으로 두었습니다. 위 안내를 확인하세요');return false}
+const isLocked=()=>activeStaff().length>0&&!me;
+const meGone=()=>activeStaff().length>0&&!(me&&activeStaff().some(s=>s.id===me.id&&s.role===me.role));
+function settle(){if(meGone()){lockNow('',true)}render()}
+/* a branch of the trail that is not in the main one is kept beside it, never dropped */
+function mergeLogs(other,more){const A=state.log||[],P=[...(state.logPrev||[]),...(more||[])];if(other&&other.length){let i=0;while(i<A.length&&i<other.length&&A[i].h===other[i].h)i++;if(i<other.length)P.push(other.slice(i))}
+  const seen=new Set();state.logPrev=P.filter(l=>l.length&&!seen.has(l[0].h)&&seen.add(l[0].h));if(!state.logPrev.length)delete state.logPrev}
+let undoOpen=false; // data was replaced on a machine without accounts by data with accounts: the way back stays open until someone logs in
+function adopt(d,how,o={}){
   clinFlush(0,true);
-  const old=state,oL=old.log||[],dL=d.log||[];const same=!oL.length||!dL.length||oL[0].h===dL[0].h;
+  const old=state,oL=old.log||[],dL=d.log||[],had=(old.staff||[]).some(s=>!s.off),same=!oL.length||!dL.length||oL[0].h===dL[0].h;
   state=d;if(!Array.isArray(state.sets))state.sets=defaultSets();
-  if(same){state.log=oL.length>=dL.length?oL:dL;state.staff=(old.staff||[]).length?old.staff:d.staff||[];state.logPrev=old.logPrev||d.logPrev}
-  else{state.logPrev=[...(d.logPrev||[]),oL];if(!(d.staff||[]).length)state.staff=old.staff||[]}
-  state.lockMin=old.lockMin||d.lockMin;state.nextNo=Math.max(old.nextNo||1,d.nextNo||1);
+  const mine=!same||oL.length>=dL.length;state.log=mine?oL:dL;state.logPrev=old.logPrev;mergeLogs(mine?dL:oL,d.logPrev);
+  state.staff=o.staff||(had?old.staff:d.staff||[]);undoOpen=!had&&!o.staff&&activeStaff().length>0;
+  state.lockMin=old.lockMin||d.lockMin;state.lastFile=old.lastFile;state.nextNo=Math.max(old.nextNo||1,d.nextNo||1);
   numberPatients();state.cur=state.patients.some(p=>p.id===state.cur)?state.cur:state.patients[0]?.id||null;
-  LOG(how,{ds:Object.fromEntries(allVisits().map(v=>[v.id,visitDigest(v)])),cs:clinMap(),info:`환자 ${state.patients.length}명`});clinReset();
-  if(activeStaff().length&&!(me&&activeStaff().some(s=>s.id===me.id)))lockNow('',true)}
+  LOG(how,{ds:visitMap(),cs:clinMap(),info:`환자 ${state.patients.length}명`});clinReset()}
+addEventListener('storage',e=>{if(e.key!==LS||!e.newValue)return;let A;try{A=(JSON.parse(e.newValue).staff||[]).filter(s=>!s.off)}catch(_){return}
+  if(!A.length||me&&A.some(s=>s.id===me.id&&s.role===me.role))return;if(storeBad)backup();const d=load();if(!d)return;state=d;clinReset();storeBad='';storeBar();lockNow('다른 탭에서 담당자가 바뀌어 잠갔습니다',true);render()});
 /* ----- automatic copies in this browser ----- */
 let bakP=null,bakT=null,bakLast='';
 function bakDb(){if(!bakP)bakP=new Promise((res,rej)=>{try{const r=indexedDB.open('dentalChartJPbak',1);r.onupgradeneeded=()=>r.result.createObjectStore('copies');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return bakP}
 async function bakDo(mode,fn){const db=await bakDb();return new Promise((res,rej)=>{const tx=db.transaction('copies',mode),r=fn(tx.objectStore('copies'));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}
 function bakSoon(){clearTimeout(bakT);bakT=setTimeout(()=>bakSave().catch(()=>{bakLast='fail'}),3000)}
+const bakOld=()=>{const d=new Date();d.setDate(d.getDate()-30);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 async function bakSave(){
   if(storeBad)return;const d=new Date(),key=`${today()} ${String(d.getHours()).padStart(2,'0')}`;
   await bakDo('readwrite',s=>s.put({at:d.toISOString(),n:state.patients.length,v:state.patients.reduce((a,p)=>a+p.visits.length,0),json:JSON.stringify(state)},key));bakLast=d.toISOString();
-  const keys=(await bakDo('readonly',s=>s.getAllKeys())).sort().reverse(),keep=new Set(keys.slice(0,12)),day=new Set();
-  for(const k of keys){const x=k.slice(0,10);if(!day.has(x)&&day.size<30){day.add(x);keep.add(k)}}
+  const keys=(await bakDo('readonly',s=>s.getAllKeys())).filter(k=>k!=='undo').sort().reverse(),keep=new Set(keys.slice(0,3)),day=new Set(),old=bakOld();
+  keys.slice(3,12).forEach(k=>{if(k.slice(0,10)>=old)keep.add(k)});
+  for(const k of keys){const x=k.slice(0,10);if(!day.has(x)&&x>=old){day.add(x);keep.add(k)}}
   const del=keys.filter(k=>!keep.has(k));if(del.length)await bakDo('readwrite',s=>{del.forEach(k=>s.delete(k))})}
 /* ----- file backup: password-encrypted, photos and scans included ----- */
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
@@ -5957,30 +5991,48 @@ async function saveFile(name,data){
   if(x){try{await x.save({filename:name,data});return true}catch(e){const c=e&&e.code;if(c!=='declined')toast(c==='rate_limited'?'잠시 뒤 다시 눌러 주세요':'이 화면에서는 파일을 저장할 수 없습니다. 컴퓨터 브라우저에서 열어 주세요');return false}}
   if(window.claude){toast('이 화면에서는 파일을 저장할 수 없습니다. 컴퓨터 브라우저에서 열어 주세요');return false}
   const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return true}
+const PIECE=6*1048576,aad=n=>new TextEncoder().encode('dcjp-'+n);
+/* only files that some record still points to */
+const usedFiles=ids=>{const js=JSON.stringify(state);return ids.filter(id=>js.includes(JSON.stringify(id)))};
 async function makeBackup(pw){
-  clinFlush();
-  const ids=await idbDo('readonly',s=>s.getAllKeys()).catch(()=>[]),files=[];let lost=0;
-  for(const id of ids){try{const f=await photoGet(id);files.push({id,type:f.type||'',b:b64(new Uint8Array(await f.arrayBuffer()))})}catch(e){lost++}}
-  const raw=new TextEncoder().encode(JSON.stringify({fmt:'dcjp',v:1,at:new Date().toISOString(),state,files}));
-  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await(await pbkey(pw,salt,ITER)).key();
-  const ct=new Uint8Array(await subtle().encrypt({name:'AES-GCM',iv},k,raw));
-  return{text:JSON.stringify({fmt:'dcjp-enc',v:1,iter:ITER,salt:b64(salt),iv:b64(iv),data:b64(ct)}),files:files.length,lost}}
-async function openBackup(text,pw){
-  const o=JSON.parse(text);if(o.fmt!=='dcjp-enc')throw Error('fmt');
-  const k=await(await pbkey(pw,unb64(o.salt),o.iter)).key();return JSON.parse(new TextDecoder().decode(await subtle().decrypt({name:'AES-GCM',iv:unb64(o.iv)},k,unb64(o.data))))}
+  clinFlush();const js=JSON.stringify(state),ids=usedFiles(await idbDo('readonly',s=>s.getAllKeys()).catch(()=>[]));let lost=0,done=0,n=0;
+  const salt=crypto.getRandomValues(new Uint8Array(16)),k=await(await pbkey(pw,salt,ITER)).key(),out=[new Blob([JSON.stringify({fmt:'dcjp-enc',v:2,iter:ITER,salt:b64(salt)})+'\n'])];
+  const add=async(head,body)=>{const h=new TextEncoder().encode(JSON.stringify(head)),u=new Uint8Array(4+h.length+body.length);new DataView(u.buffer).setUint32(0,h.length);u.set(h,4);u.set(body,4+h.length);
+    const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await subtle().encrypt({name:'AES-GCM',iv,additionalData:aad(n++)},k,u));out.push(new Blob([b64(iv)+' '+b64(ct)+'\n']))};
+  const split=async(head,u)=>{let i=0;do{await add({...head,i,end:(i+1)*PIECE>=u.length},u.subarray(i*PIECE,(i+1)*PIECE));i++}while(i*PIECE<u.length)};
+  await split({t:'state'},new TextEncoder().encode(js));
+  for(const id of ids){let f;try{f=await photoGet(id);if(!f)throw 0;await split({t:'file',id,type:f.type||''},new Uint8Array(await f.arrayBuffer()));done++}catch(e){if(f&&e!==0)throw e;lost++}}
+  await add({t:'end',files:done},new Uint8Array());return{blob:new Blob(out),files:done,lost}}
+async function*lines(blob){const r=blob.stream().getReader(),d=new TextDecoder();let part=[];for(;;){const{done,value}=await r.read();if(done)break;const t=d.decode(value,{stream:true}).split('\n');part.push(t[0]);for(let i=1;i<t.length;i++){yield part.join('');part=[t[i]]}}const x=part.join('');if(x)yield x}
+/* reads the file to its end before anything is replaced; each(file) then receives the files one at a time */
+async function openBackup(blob,pw){
+  let head;for await(const l of lines(blob.slice(0,4096))){try{head=JSON.parse(l)}catch(e){}break}
+  if(!head||head.fmt!=='dcjp-enc'){const o=JSON.parse(await blob.text());if(o.fmt!=='dcjp-enc')throw Error('fmt');if(!(o.iter>0&&o.iter<=5e6))throw Error('fmt');
+    const k=await(await pbkey(pw,unb64(o.salt),o.iter)).key(),x=JSON.parse(new TextDecoder().decode(await subtle().decrypt({name:'AES-GCM',iv:unb64(o.iv)},k,unb64(o.data))));
+    return{state:x.state,count:(x.files||[]).length,each:async fn=>{for(const f of x.files||[])await fn(f.id,new Blob([unb64(f.b)],{type:f.type}))}}}
+  if(!(head.iter>0&&head.iter<=5e6))throw Error('fmt');const k=await(await pbkey(pw,unb64(head.salt),head.iter)).key();
+  const run=async(onState,onFile)=>{let n=-1,buf=[],end=null,count=0;for await(const l of lines(blob)){if(n<0){n=0;continue}const[iv,ct]=l.split(' ');const u=new Uint8Array(await subtle().decrypt({name:'AES-GCM',iv:unb64(iv),additionalData:aad(n++)},k,unb64(ct))),hl=new DataView(u.buffer).getUint32(0),h=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl)));
+      if(h.t==='end'){end=h;continue}if(h.t==='state'?onState:onFile)buf.push(u.slice(4+hl));if(h.end){if(h.t==='state'){if(onState)onState(await new Blob(buf).text())}else{count++;if(onFile)await onFile(h.id,new Blob(buf,{type:h.type}))}buf=[]}}
+    if(!end||end.files!==count)throw Error('cut');return count};
+  let st;const count=await run(t=>{st=JSON.parse(t)},null);return{state:st,count,each:fn=>run(null,fn)}}
 /* ----- lock ----- */
-let lastTouch=Date.now(),fails=0,failUntil=0;
-['pointerdown','keydown','input','wheel'].forEach(t=>addEventListener(t,()=>{lastTouch=Date.now()},{passive:true,capture:true}));
-setInterval(()=>{if(micState==='listening')lastTouch=Date.now();if(me&&Date.now()-lastTouch>(state.lockMin||5)*60000)lockNow('오래 사용하지 않아 잠갔습니다')},5000);
+let lastTouch=Date.now(),fails=0,failUntil=0;try{failUntil=Math.min(+localStorage.getItem(LS+'.wait')||0,Date.now()+30000)}catch(e){}
+const idleOut=()=>me&&micState!=='listening'&&Date.now()-lastTouch>(state.lockMin||5)*60000,IDLE_MSG='오래 사용하지 않아 잠갔습니다';
+let edKeep=null; // an amendment cut off by the lock
+['pointerdown','keydown','input','wheel'].forEach(t=>addEventListener(t,e=>{if(idleOut()){lockNow(IDLE_MSG);e.stopImmediatePropagation();return}lastTouch=Date.now()},{passive:true,capture:true})); // after sleep the first touch comes before the timer
+setInterval(()=>{if(micState==='listening')lastTouch=Date.now();if(idleOut())lockNow(IDLE_MSG)},5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&idleOut())lockNow(IDLE_MSG)});
 function lockNow(msg,quiet){
-  if(!activeStaff().length)return;clinFlush(0,quiet);if(me&&!quiet)LOG('잠금',{});me=null;mgClose();if(!quiet)persist();
+  if(!activeStaff().length)return;if(micState==='listening'||micState==='starting')micCancel();
+  if(!$('mg').hidden&&mgTab==='edit'&&$('ed-memo'))edKeep={id:mgEdit,memo:$('ed-memo').value,date:$('ed-date').value,why:$('ed-why').value};
+  closeLb();clinFlush(0,quiet);if(me&&!quiet)LOG('잠금',{});me=null;mgClose();if(!quiet)persist();
   const L=$('lock');document.documentElement.classList.add('locked');L.hidden=false;
-  L.innerHTML=`<form class="lockbox" id="lockform"><h2>歯科カルテ整理帳</h2><p>${esc(msg||'담당자를 고르고 비밀번호를 입력하세요')}</p><label>담당자<select id="lk-who">${activeStaff().map(s=>`<option value="${s.id}">${esc(s.name)}（${ROLE[s.role]}）</option>`).join('')}</select></label><label>비밀번호<input id="lk-pw" type="password" autocomplete="current-password"></label><button class="btn primary" type="submit">열기</button><p class="lk-msg" id="lk-msg" role="alert"></p></form>`;$('lk-pw').focus()}
+  L.innerHTML=`<form class="lockbox" id="lockform"><h2>歯科カルテ整理帳</h2><p>${esc(msg||'담당자를 고르고 비밀번호를 입력하세요')}</p><label>담당자<select id="lk-who">${activeStaff().map(s=>`<option value="${s.id}">${esc(s.name)}（${ROLE[s.role]}）</option>`).join('')}</select></label><label>비밀번호<input id="lk-pw" type="password" autocomplete="current-password"></label><button class="btn primary" type="submit">열기</button>${undoOpen?'<button class="btn" type="button" data-mg="lk-undo">복원 취소하고 이전 데이터로 돌아가기</button>':''}<p class="lk-msg" id="lk-msg" role="alert"></p></form>`;$('lk-pw').focus()}
 document.addEventListener('submit',async e=>{if(e.target.id!=='lockform')return;e.preventDefault();const m=$('lk-msg'),s=activeStaff().find(x=>x.id===$('lk-who').value),pw=$('lk-pw').value;
   if(Date.now()<failUntil){m.textContent=`${Math.ceil((failUntil-Date.now())/1000)}초 뒤에 다시 시도하세요`;return}
   m.textContent='확인 중…';const h=await(await pbkey(pw,unb64(s.salt),s.iter)).bits().catch(()=>'');
-  if(h!==s.hash){fails++;if(fails>=5){failUntil=Date.now()+30000;fails=0}LOG('로그인 실패',{by:{id:s.id,name:s.name,role:s.role}});persist();m.textContent='비밀번호가 맞지 않습니다';$('lk-pw').value='';return}
-  fails=0;me={id:s.id,name:s.name,role:s.role};lastTouch=Date.now();$('lock').hidden=true;$('lock').innerHTML='';document.documentElement.classList.remove('locked');LOG('로그인',{});persist();render();meBtn()});
+  if(h!==s.hash){fails++;if(fails>=5){failUntil=Date.now()+30000;fails=0;try{localStorage.setItem(LS+'.wait',failUntil)}catch(e){}}LOG('로그인 실패',{by:{id:s.id,name:s.name,role:s.role}});persist();m.textContent='비밀번호가 맞지 않습니다';$('lk-pw').value='';return}
+  fails=0;undoOpen=false;me={id:s.id,name:s.name,role:s.role};lastTouch=Date.now();$('lock').hidden=true;$('lock').innerHTML='';document.documentElement.classList.remove('locked');LOG('로그인',{});persist();render();meBtn()});
 function meBtn(){const b=$('btn-me');b.hidden=!me;if(me)b.textContent=`🔒 ${me.name} 잠그기`}
 /* ----- amending a visit: the old text stays ----- */
 function amendVisit(p,v,date,memo,why){
@@ -6031,14 +6083,16 @@ async function mgDraw(){
     <h3>자동 잠금</h3><label class="mg-in"><select data-mgc="lock">${[1,3,5,10,15,30].map(m=>`<option ${m===(state.lockMin||5)?'selected':''}>${m}</option>`).join('')}</select> 분 동안 쓰지 않으면 잠금 (녹음 중 제외)</label>
     <p class="mg-w">⚠ 비밀번호를 잊으면 찾아 줄 방법이 없습니다. 잠금은 화면을 가리는 기능이고, 이 컴퓨터 안의 데이터 자체를 암호화하지는 않습니다. 컴퓨터 로그인 비밀번호와 디스크 암호화도 꼭 켜 두세요.</p>`}
   else if(t==='log'){const V=verifyLog(),L=(state.log||[]).slice(-300).reverse(),good=V.good;const nm=id=>{const p=state.patients.find(x=>x.id===id)||(state.trash||[]).map(x=>x.p).find(x=>x.id===id);return p?p.name:'—'};
-    B.innerHTML=msg+`<p class="${good?'mg-ok':'mg-w'}">${good?`✓ 이력 ${V.total}건의 연결이 맞고, 이력에 있는 진료기록 ${V.ok}건${V.cl.ok?`과 3D·세팔로 자료 ${V.cl.ok}건`:''}의 내용이 일치합니다.`:`⚠ ${[V.bad?`이력 ${V.bad}번부터 연결이 맞지 않습니다`:'',V.changed.length?`앱을 거치지 않고 바뀐 기록 ${V.changed.length}건 (${V.changed.map(v=>v.date).join(', ')})`:'',V.missing?`이력에는 있는데 사라진 기록 ${V.missing}건`:'',V.cl.changed.length?`이력과 다른 3D·세팔로 자료 ${V.cl.changed.length}건 (${V.cl.changed.map(esc).join(', ')})`:'',V.cl.missing?`이력에는 있는데 사라진 3D·세팔로 자료 ${V.cl.missing}건`:''].filter(Boolean).join(' · ')}`}${V.none||V.cl.none?` <span class="dim">이력 기능 이전에 만든 ${[V.none?`기록 ${V.none}건`:'',V.cl.none?`3D·세팔로 자료 ${V.cl.none}건`:''].filter(Boolean).join('과 ')}은 비교할 수 없습니다.</span>`:''}</p>
+    B.innerHTML=msg+`<p class="${good&&V.total?'mg-ok':'mg-w'}">${good&&!V.total?'아직 이력이 없습니다.':good?`✓ 이력 ${V.total}건의 연결이 맞고, 이력에 있는 진료기록 ${V.ok}건${V.cl.ok?`과 환자 자료 ${V.cl.ok}건`:''}의 내용이 일치합니다.`:`⚠ ${[V.bad?`이력 ${V.bad}번부터 연결이 맞지 않습니다`:'',V.changed.length?`앱을 거치지 않고 바뀐 기록 ${V.changed.length}건 (${V.changed.map(v=>v.date).join(', ')})`:'',V.missing?`이력에는 있는데 사라진 기록 ${V.missing}건`:'',V.unlogged.length?`이력이 없어진 기록 ${V.unlogged.length}건 (${V.unlogged.slice(0,8).map(v=>v.date).join(', ')})`:'',V.cl.changed.length?`이력과 다른 환자 자료 ${V.cl.changed.length}건 (${V.cl.changed.map(esc).join(', ')})`:'',V.cl.missing?`이력에는 있는데 사라진 환자 자료 ${V.cl.missing}건`:''].filter(Boolean).join(' · ')}`}${V.none||V.cl.none?` <span class="dim">이력 기능 이전에 만든 ${[V.none?`기록 ${V.none}건`:'',V.cl.none?`3D·세팔로 자료 ${V.cl.none}건`:''].filter(Boolean).join('과 ')}은 비교할 수 없습니다.</span>`:''}</p>
     <div class="mg-sc"><table class="mg-tb"><tr><th>번호</th><th>일시</th><th>담당자</th><th>환자</th><th>한 일</th></tr>${L.map(e=>`<tr><td>${e.n}</td><td>${jt(e.at)}</td><td>${esc(e.by?whoTxt(e.by):'—')}</td><td>${e.pid?esc((e.no||'')+' '+nm(e.pid)):'—'}</td><td>${esc(e.act)}${e.info?infoBox(e):''}</td></tr>`).join('')||'<tr><td colspan="5" class="dim">아직 이력이 없습니다.</td></tr>'}</table></div>
-    <p class="dim">시각은 이 컴퓨터의 시계 기준입니다. 최근 300건을 표시합니다. 3D 측정과 세팔로 변경은 손을 멈추고 2~3초 뒤에 한 건으로 묶여 남습니다.</p>`}
-  else if(t==='bak'){let keys=[];try{keys=await bakDo('readonly',s=>s.getAllKeys());keys.sort().reverse()}catch(e){keys=null}if(mgTab!=='bak'||$('mg').hidden)return;const f=state.lastFile,dd=f?Math.floor((Date.now()-new Date(f))/86400000):null;
+    ${(state.logPrev||[]).map((l,i)=>`<details class="dim"><summary>갈라졌던 이전 이력 ${i+1} · ${l.length}건 (${jt(l[0].at)} ~ ${jt(l[l.length-1].at)})</summary>${l.slice(-300).reverse().map(e=>`<div>${jt(e.at)} · ${esc(e.by?whoTxt(e.by):'—')} · ${esc(e.act)}${e.info?` · ${esc(e.info.replace(/ \[.*\]$/,''))}`:''}</div>`).join('')}</details>`).join('')}
+    <p class="dim">대조하는 것은 진료기록(이전 내용·작성자·승인 포함), 상병, 주의사항, 환자 정보, 3D·세팔로 값, 휴지통입니다. 이력 전체를 함께 다시 만든 조작이나 맨 끝을 잘라 낸 것은 찾지 못합니다. 시각은 이 컴퓨터의 시계 기준입니다. 최근 300건을 표시합니다. 환자 정보, 주의사항, 3D 측정, 세팔로 변경은 손을 멈추고 2~3초 뒤에 한 건으로 묶여 남습니다.</p>`}
+  else if(t==='bak'){let keys=[];try{keys=(await bakDo('readonly',s=>s.getAllKeys())).filter(k=>k!=='undo');keys.sort().reverse()}catch(e){keys=null}if(mgTab!=='bak'||$('mg').hidden)return;const f=state.lastFile,dd=f?Math.floor((Date.now()-new Date(f))/86400000):null;
     B.innerHTML=msg+`<h3>파일 백업 (사진 · 스캔 포함, 암호화)</h3><p class="${f&&dd<7?'mg-ok':'mg-w'}">${f?`마지막 파일 백업: ${jt(f)} (${dd}일 전)`:'아직 파일로 백업하지 않았습니다.'}</p><div class="mg-f"><label>백업 비밀번호 (${PW_RULE})<input id="bk-pw" type="password" autocomplete="new-password"></label></div><button class="btn primary" data-mg="bk-save">백업 파일 만들기</button>
     <p class="dim">USB나 다른 컴퓨터에 옮겨 두세요. 이 비밀번호를 잊으면 백업을 열 수 없습니다.</p>
+    ${(u=>`<p class="${u>.8?'mg-w':'dim'}">글 자료 저장 공간 약 ${Math.min(100,Math.round(u*100))}% 사용${u>.8?'. 거의 찼습니다. 지금 파일 백업을 만들고, 휴지통의 필요 없는 환자를 완전 삭제하세요. 가득 차면 새 기록이 저장되지 않습니다.':' (사진·스캔은 따로 계산)'}</p>`)(lsUse())}
     <h3>백업 파일에서 복원</h3><div class="mg-f"><label>백업 파일<input id="bk-file" type="file" accept=".json,application/json"></label><label>그 파일의 비밀번호<input id="bk-pw2" type="password" autocomplete="off"></label></div><button class="btn" data-mg="bk-open">${mgArm==='bk-open'?'지금 데이터를 바꿉니다 · 확인':'복원'}</button>
-    <h3>자동 백업 (이 브라우저 안)</h3><p class="dim">저장할 때마다 자동으로 남깁니다. 최근 12개와 30일치의 하루 마지막 상태를 둡니다. 사진 · 스캔은 들어가지 않습니다. 브라우저 데이터를 지우거나 컴퓨터가 고장 나면 함께 사라지니 파일 백업을 대신하지 못합니다.</p>
+    <h3>자동 백업 (이 브라우저 안)</h3><p class="dim">저장할 때마다 자동으로 남깁니다. 최근 30일 동안의 하루 마지막 상태와 가장 새로운 3개를 둡니다. 오래된 것은 다음에 저장할 때 지웁니다. 사진 · 스캔은 들어가지 않습니다. 브라우저 데이터를 지우거나 컴퓨터가 고장 나면 함께 사라지니 파일 백업을 대신하지 못합니다.</p>
     ${keys===null?'<p class="mg-w">이 브라우저에서는 자동 백업을 쓸 수 없습니다. 파일 백업을 자주 하세요.</p>':`<div class="mg-sc"><table class="mg-tb"><tr><th>시각</th><th></th></tr>${keys.map(k=>`<tr><td>${esc(k)}시</td><td><button class="btn small" data-mg="bak-restore" data-k="${esc(k)}">${mgArm==='bak'+k?'이 상태로 되돌림 · 확인':'이 상태로 되돌리기'}</button></td></tr>`).join('')||'<tr><td colspan="2" class="dim">아직 없습니다. 기록을 저장하면 몇 초 뒤 생깁니다.</td></tr>'}</table></div>`}`}
   else if(t==='month'){mgYm=mgYm||today().slice(0,7);const R=monthRows(mgYm);
     B.innerHTML=msg+`<label class="mg-in">진료월 <input type="month" data-mgc="ym" value="${mgYm}"></label><div class="mg-sc"><table class="mg-tb"><tr><th>환자</th><th>実日数</th><th>点数</th><th>窓口 부담</th><th>확인할 것</th></tr>${R.map(r=>`<tr><td>${esc(r.p.no)} ${esc(r.p.name)}</td><td>${r.days}</td><td>${r.pt.toLocaleString()}</td><td>${r.pay==null?'부담비율 없음':'¥'+r.pay.toLocaleString()}</td><td>${[r.est?'추정 점수 포함':'',r.unconf?`미승인 ${r.unconf}건`:'',(r.p.info||{}).insNo?'':'보험 정보 없음'].filter(Boolean).join(' · ')||'—'}</td></tr>`).join('')||'<tr><td colspan="5" class="dim">이 달의 기록이 없습니다.</td></tr>'}${R.length?`<tr><th>합계 ${R.length}명</th><th>${R.reduce((a,r)=>a+r.days,0)}</th><th>${R.reduce((a,r)=>a+r.pt,0).toLocaleString()}</th><th></th><th></th></tr>`:''}</table></div>
@@ -6046,70 +6100,76 @@ async function mgDraw(){
     <p class="mg-w">이 CSV는 レセコン에 옮겨 적거나 대조할 때 쓰는 내역표입니다. 청구용 전자 レセプト(UKE) 파일이 아니라서 그대로 청구할 수 없습니다. 공비·고액요양비·병용 제한도 계산하지 않습니다.</p>`}
   else if(t==='trash'){const T=state.trash||[];B.innerHTML=msg+`<p>삭제한 환자, 진료기록, 스캔, 세팔로 사진, 메모 사진과 글은 여기 남습니다. 診療録은 진료 완료일부터 5년 보존이 원칙입니다.</p><div class="mg-sc"><table class="mg-tb"><tr><th>환자</th><th>삭제</th><th></th></tr>${T.map(x=>`<tr><td>${esc(x.p.no||'')} ${esc(x.p.name)}<div class="dim">내원 ${x.p.visits.length}회</div></td><td>${jt(x.at)}<div class="dim">${esc(whoTxt(x.by))}</div></td><td><button class="btn small" data-mg="tr-back" data-id="${x.p.id}">되살리기</button> <button class="btn small danger" data-mg="tr-purge" data-id="${x.p.id}">${mgArm==='tr'+x.p.id?(keep5(x.p)?'5년이 안 됐습니다 · 그래도 완전 삭제':'완전 삭제 · 확인'):'완전 삭제'}</button></td></tr>`).join('')||'<tr><td colspan="3" class="dim">비어 있습니다.</td></tr>'}</table></div>
     <h3>삭제한 진료기록</h3><div class="mg-sc"><table class="mg-tb"><tr><th>환자</th><th>진료일 · 내용</th><th></th></tr>${state.patients.flatMap(p=>(p.voided||[]).map(v=>`<tr><td>${esc(p.no)} ${esc(p.name)}</td><td>${esc(v.date)} ${esc(v.memo.slice(0,80))}<div class="dim">삭제 ${jt(v.void.at)} ${esc(whoTxt(v.void.by))}</div></td><td><button class="btn small" data-mg="v-back" data-id="${v.id}" data-p="${p.id}">되살리기</button></td></tr>`)).join('')||'<tr><td colspan="3" class="dim">없습니다.</td></tr>'}</table></div>
-    <h3>삭제한 스캔 · 사진 · 메모 글</h3><div class="mg-sc"><table class="mg-tb"><tr><th>환자</th><th>내용</th><th></th></tr>${state.patients.flatMap(p=>(p.binned||[]).slice().reverse().map(x=>`<tr><td>${esc(p.no)} ${esc(p.name)}</td><td>${x.kind!=='scan'&&binFile(x)?`<img class="binimg" alt="" data-binimg="${esc(binFile(x))}">`:''}${esc(binName(x))}${x.kind==='memo'?`<div class="binmemo">${esc(x.data.text.trim())}</div>`:''}<div class="dim">${x.data.size?(x.data.size/1048576).toFixed(1)+'MB · ':''}삭제 ${jt(x.at)} ${esc(whoTxt(x.by))}</div></td><td><button class="btn small" data-mg="bin-back" data-id="${x.id}" data-p="${p.id}">되살리기</button> <button class="btn small danger" data-mg="bin-purge" data-id="${x.id}" data-p="${p.id}">${mgArm==='bin'+x.id?'되살릴 수 없습니다 · 완전 삭제':'완전 삭제'}</button></td></tr>`)).join('')||'<tr><td colspan="3" class="dim">없습니다.</td></tr>'}</table></div><p class="dim">휴지통의 파일도 이 브라우저의 저장 공간을 차지합니다. 백업 파일에도 함께 들어갑니다.</p>`;
+    <h3>삭제한 스캔 · 사진 · 메모 글</h3><div class="mg-sc"><table class="mg-tb"><tr><th>환자</th><th>내용</th><th></th></tr>${state.patients.flatMap(p=>(p.binned||[]).slice().reverse().map(x=>`<tr><td>${esc(p.no)} ${esc(p.name)}</td><td>${x.kind!=='scan'&&binFile(x)?`<img class="binimg" alt="" data-binimg="${esc(binFile(x))}">`:''}${esc(binName(x))}${x.kind==='memo'?`<div class="binmemo">${esc(x.data.text.trim())}</div>`:''}<div class="dim">${x.data.size?(x.data.size/1048576).toFixed(1)+'MB · ':''}삭제 ${jt(x.at)} ${esc(whoTxt(x.by))}</div></td><td><button class="btn small" data-mg="bin-back" data-id="${x.id}" data-p="${p.id}">되살리기</button> <button class="btn small danger" data-mg="bin-purge" data-id="${x.id}" data-p="${p.id}">${mgArm==='bin'+x.id?'되살릴 수 없습니다 · 완전 삭제':'완전 삭제'}</button></td></tr>`)).join('')||'<tr><td colspan="3" class="dim">없습니다.</td></tr>'}</table></div><p class="dim">휴지통의 파일도 이 브라우저의 저장 공간을 차지합니다. 백업 파일에도 함께 들어갑니다.</p><div id="spare"></div>`;
+    spareFiles().then(L=>{const q=$('spare');if(q&&L.length)q.innerHTML=`<p class="mg-w">초기화나 복원 뒤에 남은, 어느 기록에도 쓰이지 않는 파일이 ${L.length}개 있습니다. 지우면 자동 백업이나 직전 데이터로 되돌렸을 때 그 사진·스캔이 보이지 않습니다.</p><button class="btn small danger" data-mg="spare">${mgArm==='spare'?'되살릴 수 없습니다 · 모두 지움':'쓰이지 않는 파일 지우기'}</button>`});
     B.querySelectorAll('[data-binimg]').forEach(i=>photoUrl(i.dataset.binimg).then(u=>{if(u)i.src=u;else i.remove()}).catch(()=>i.remove()))}
   else if(t==='check'){const st=activeStaff().length>0,fb=state.lastFile&&Date.now()-new Date(state.lastFile)<7*86400000,V=verifyLog();const O='ok',H='half',N='no';
-    const C=[['작성자 · 확정자 이름과 시각을 남긴다',st?O:H,st?'담당자 로그인으로 기록됩니다. 시각은 이 컴퓨터 시계라서 시각 동기화를 켜 두어야 합니다.':'담당자를 등록하면 남습니다.'],['확정은 권한 있는 사람만, 대리 입력은 승인',st?O:H,'치과의사가 아닌 사람의 저장은 미승인으로 표시되고 치과의사가 승인합니다.'],['고치기 전후를 비교할 수 있고 순서를 안다',O,'진료기록은 수정 전 내용이 모두 남고, 3D 측정 · 세팔로는 바뀐 값이 앞뒤로 남습니다. 삭제한 기록도 휴지통과 출력물에 남습니다.'],['앱 밖에서 바꾼 것을 막는다',N,`바뀐 흔적은 찾을 수 있지만 (지금 ${V.good?'일치':'불일치 있음'}), 이 컴퓨터를 만질 수 있는 사람이 데이터를 통째로 바꾸는 것은 막지 못합니다. 서버 저장이 필요합니다.`],['바로 화면에 보이고 종이로 낼 수 있다 (見読性)',O,'환자 정보 창에서 차트 전체를 인쇄하거나 파일로 저장합니다.'],['보존 기간 동안 복원할 수 있다 (保存性)',fb?H:N,fb?'최근 7일 안에 파일 백업을 했습니다. 정기적으로 다른 곳에 보관해야 합니다.':'최근 7일 안에 만든 파일 백업이 없습니다.'],['자리를 비우면 화면이 잠긴다',st?O:N,st?`${state.lockMin||5}분 뒤 자동으로 잠깁니다.`:'담당자를 등록하면 켜집니다.'],['비밀번호 13자 이상 (2단계 인증이 없을 때)',st?O:N,'앱이 이 기준보다 짧은 비밀번호를 받지 않습니다.'],['2단계 인증',N,'브라우저 안에서만 도는 앱으로는 제대로 만들 수 없습니다. 기한은 원문에서 令和9年度와 다음 시스템 교체 시점으로 정하고 있습니다.'],['환자 데이터 암호화 · 접근 통제',N,'파일 백업만 암호화됩니다. 브라우저 안의 데이터는 암호화되지 않습니다.'],['전자 レセプト 청구 · 온라인 자격확인',N,'인증된 レセコン과 전용 회선 · 단말이 필요합니다. 이 앱은 내역 CSV까지만 만듭니다.'],['안전관리 책임자 · 운용관리규정 · 사고 대응 계획(BCP)',N,'앱이 아니라 치과에서 문서로 정해야 하는 항목입니다.']];
+    const C=[['작성자 · 확정자 이름과 시각을 남긴다',st?O:H,st?'담당자 로그인으로 기록됩니다. 시각은 이 컴퓨터 시계라서 시각 동기화를 켜 두어야 합니다.':'담당자를 등록하면 남습니다.'],['확정은 권한 있는 사람만, 대리 입력은 승인',st?O:H,'치과의사가 아닌 사람의 저장은 미승인으로 표시되고 치과의사가 승인합니다.'],['고치기 전후를 비교할 수 있고 순서를 안다',O,'진료기록은 수정 전 내용이 모두 남고, 3D 측정 · 세팔로는 바뀐 값이 앞뒤로 남습니다. 삭제한 기록도 휴지통과 출력물에 남습니다.'],['앱 밖에서 바꾼 것을 막는다',N,`일부만 고친 흔적은 찾을 수 있지만 (지금 ${V.good?'일치':'불일치 있음'}), 이 컴퓨터를 만질 수 있는 사람이 이력까지 통째로 바꾸거나 지우는 것은 막지도 찾지도 못합니다. 서버 저장이 필요합니다.`],['바로 화면에 보이고 종이로 낼 수 있다 (見読性)',O,'환자 정보 창에서 차트 전체를 인쇄하거나 파일로 저장합니다.'],['보존 기간 동안 복원할 수 있다 (保存性)',fb?H:N,fb?'최근 7일 안에 파일 백업을 했습니다. 정기적으로 다른 곳에 보관해야 합니다.':'최근 7일 안에 만든 파일 백업이 없습니다.'],['자리를 비우면 화면이 잠긴다',st?O:N,st?`${state.lockMin||5}분 뒤 자동으로 잠깁니다.`:'담당자를 등록하면 켜집니다.'],['비밀번호 13자 이상 (2단계 인증이 없을 때)',st?O:N,'앱이 이 기준보다 짧은 비밀번호를 받지 않습니다.'],['2단계 인증',N,'브라우저 안에서만 도는 앱으로는 제대로 만들 수 없습니다. 기한은 원문에서 令和9年度와 다음 시스템 교체 시점으로 정하고 있습니다.'],['환자 데이터 암호화 · 접근 통제',N,'파일 백업만 암호화됩니다. 브라우저 안의 데이터는 암호화되지 않습니다.'],['전자 レセプト 청구 · 온라인 자격확인',N,'인증된 レセコン과 전용 회선 · 단말이 필요합니다. 이 앱은 내역 CSV까지만 만듭니다.'],['안전관리 책임자 · 운용관리규정 · 사고 대응 계획(BCP)',N,'앱이 아니라 치과에서 문서로 정해야 하는 항목입니다.']];
     B.innerHTML=msg+`<p>厚生労働省 「医療情報システムの安全管理に関するガイドライン 第7.0版」(令和8年6月)을 바탕으로 추린 점검표입니다. 전체 요건이 아니며, 통과를 보증하지 않습니다.</p><table class="mg-tb mg-ck"><tr><th>요건</th><th>이 앱</th></tr>${C.map(([a,s,b])=>`<tr><td>${esc(a)}</td><td><b class="ck-${s}">${{ok:'기능 있음',half:'일부만',no:'안 됨'}[s]}</b><div class="dim">${esc(b)}</div></td></tr>`).join('')}</table><p class="mg-w"><b>결론:</b> 「안 됨」이 남아 있으므로 실제 환자의 정식 診療録으로 쓰면 안 됩니다. 개원할 때는 인증된 전자차트 · レセコン을 도입하고, 이 앱은 연습과 초안 작성에 쓰세요.</p>`}
   else if(t==='info'){const p=cur(),i=p.info||{},h=p.hx||{},F=(k,l,v,x='')=>`<label>${l}<input data-pi="${k}" value="${esc(v||'')}" ${x}></label>`;
     B.innerHTML=msg+`<p class="mg-w">지금은 연습용입니다. 실제 환자의 이름 · 주소 · 보험 번호는 넣지 마세요. AI로 정리할 때는 이 중 나이만 보냅니다.</p><div class="mg-f">${F('no','환자 번호',p.no)}${F('name','이름',p.name)}${F('kana','フリガナ',i.kana)}<label>성별<select data-pi="sex">${[['','—'],['M','남'],['F','여']].map(([k,l])=>`<option value="${k}" ${(h.sex||'')===k?'selected':''}>${l}</option>`).join('')}</select></label>${F('birth','생년월일',h.birth,'type="date"')}${F('addr','주소',i.addr)}${F('insNo','保険者番号',i.insNo,'inputmode="numeric"')}${F('insKigo','記号',i.insKigo)}${F('insBan','番号',i.insBan)}${F('insEda','枝番',i.insEda,'inputmode="numeric"')}<label>負担割合<select data-pi="ratio">${['','1','2','3'].map(k=>`<option value="${k}" ${String(i.ratio||'')===k?'selected':''}>${k?k+'割':'—'}</option>`).join('')}</select></label></div><button class="btn primary" data-mg="pi-save">저장</button>
     <h3>차트 전체</h3><button class="btn" data-mg="ch-print">인쇄</button><button class="btn" data-mg="ch-save">파일로 저장</button>`}
-  else if(t==='edit'){const p=cur(),v=p.visits.find(x=>x.id===mgEdit);if(!v)return mgClose();
-    B.innerHTML=msg+`<div class="mg-f"><label>진료일<input id="ed-date" type="date" value="${v.date}"></label><label>고치는 이유<input id="ed-why" placeholder="예: 부위 오기"></label></div><label class="mg-ta">내용<textarea id="ed-memo" rows="7">${esc(v.memo)}</textarea></label><p class="dim">고치기 전 내용은 지워지지 않고 이력에 남습니다.</p><button class="btn primary" data-mg="ed-save">${mgArm?'금기 경고 확인함 · 저장':'고친 내용 저장'}</button><button class="btn" data-mg="close">취소</button>`}
+  else if(t==='edit'){const p=cur(),v=p.visits.find(x=>x.id===mgEdit);if(!v)return mgClose();const K=edKeep&&edKeep.id===v.id?edKeep:null;edKeep=null;
+    B.innerHTML=msg+(K?'<p class="mg-msg">잠기기 전에 적던 내용입니다. 아직 저장되지 않았습니다.</p>':'')+`<div class="mg-f"><label>진료일<input id="ed-date" type="date" value="${esc(K?K.date:v.date)}"></label><label>고치는 이유<input id="ed-why" value="${esc(K?K.why:'')}" placeholder="예: 부위 오기"></label></div><label class="mg-ta">내용<textarea id="ed-memo" rows="7">${esc(K?K.memo:v.memo)}</textarea></label><p class="dim">고치기 전 내용은 지워지지 않고 이력에 남습니다.</p><button class="btn primary" data-mg="ed-save">${mgArm?'금기 경고 확인함 · 저장':'고친 내용 저장'}</button><button class="btn" data-mg="close">취소</button>`}
   else if(t==='hist'){const p=cur(),v=p.visits.find(x=>x.id===mgEdit);if(!v)return mgClose();const R=[...(v.revs||[]),{date:v.date,memo:v.memo,at:v.editedAt||v.at,by:v.editedBy||v.by,now:1}];
     B.innerHTML=R.map((r,i)=>`<div class="mg-rev"><b>${r.now?'현재':`${i+1}번째 내용`}</b> <span class="dim">${esc(r.date)} · ${jt(r.at)} · ${esc(whoTxt(r.by))}</span><pre>${i?diffHTML(R[i-1].memo,r.memo):esc(r.memo)}</pre>${r.why?`<div class="dim">이 내용을 고친 이유: ${esc(r.why)}</div>`:''}</div>`).reverse().join('')+'<p class="dim">빨간 취소선은 빠진 글자, 초록은 들어간 글자입니다.</p>'}
 }
+async function spareFiles(){const ids=await idbDo('readonly',s=>s.getAllKeys()).catch(()=>[]),used=new Set(usedFiles(ids));return ids.filter(id=>!used.has(id))}
+const LSMAX=5e6,lsUse=()=>{try{let n=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+localStorage.getItem(k).length}return n/LSMAX}catch(e){return 0}};
 const keep5=p=>{if(p.sample)return false;const l=p.visits[p.visits.length-1];if(!l)return false;const d=new Date();d.setFullYear(d.getFullYear()-5);return new Date(l.date)>d};
 function diffHTML(a,b){let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;let j=0;while(j<a.length-i&&j<b.length-i&&a[a.length-1-j]===b[b.length-1-j])j++;const d=a.slice(i,a.length-j),n=b.slice(i,b.length-j);return esc(b.slice(0,i))+(d?`<del>${esc(d)}</del>`:'')+(n?`<ins>${esc(n)}</ins>`:'')+esc(b.slice(b.length-j))}
-async function mgAct(b){const a=b.dataset.mg,say=m=>{mgMsg=m;mgDraw()};const arm=k=>{if(mgArm===k){mgArm='';return true}mgArm=k;mgMsg='';b.textContent=({'bk-open':'지금 데이터를 바꿉니다 · 확인'})[k]||b.textContent;if(k!=='bk-open')mgDraw();return false};
+async function mgAct(b){
+  if(isLocked()&&b.dataset.mg!=='lk-undo')return;
+ const a=b.dataset.mg,say=m=>{mgMsg=m;mgDraw()};const arm=k=>{if(mgArm===k){mgArm='';return true}mgArm=k;mgMsg='';b.textContent=({'bk-open':'지금 데이터를 바꿉니다 · 확인'})[k]||b.textContent;if(k!=='bk-open')mgDraw();return false};
   if(a==='open')return mgOpen(b.dataset.t||(['info','edit','hist'].includes(mgTab)?'staff':mgTab));if(a==='close')return mgClose();if(a==='tab'){mgTab=b.dataset.t;mgMsg='';mgArm='';return mgDraw()}
   if(a==='lock')return lockNow('잠갔습니다');
   if(a==='info'){if(cur())mgOpen('info');return}
   if(a==='v-edit'||a==='v-hist'){mgEdit=b.dataset.id;return mgOpen(a==='v-edit'?'edit':'hist')}
-  if(a==='v-ok'){if(!needDr())return;const p=cur(),v=p.visits.find(x=>x.id===b.dataset.id);v.conf={by:whoNow(),at:new Date().toISOString()};LOG('기록 승인',{p,v,info:v.date});persist();render();return toast('승인했습니다')}
+  if(a==='lk-undo'){if(!undoOpen)return;const d=await undoCopy();if(!d)return toast('이전 데이터를 찾지 못했습니다');if(!undoOpen)return;const ok=tx(()=>adopt(d,'복원 취소',{staff:d.staff||[]}));if(ok){undoOpen=false;$('lock').hidden=true;$('lock').innerHTML='';document.documentElement.classList.remove('locked');settle();toast('복원하기 전 데이터로 돌아왔습니다')}return}
+  if(a==='v-ok'){if(!needDr())return;const p=cur(),v=p.visits.find(x=>x.id===b.dataset.id);const ok=tx(()=>{v.conf={by:whoNow(),at:new Date().toISOString()};LOG('기록 승인',{p,v,info:v.date})});render();return ok&&toast('승인했습니다')}
   if(a==='staff-add'){if(!subtle())return say('이 화면에서는 비밀번호를 안전하게 저장할 수 없어 등록할 수 없습니다');if(!needDr())return;const n=$('st-name').value.trim(),r=$('st-role').value,p1=$('st-pw').value;
     if(!n)return toast('이름을 적으세요');if(!pwOk(p1))return toast(`비밀번호는 ${PW_RULE}이어야 합니다`);if(p1!==$('st-pw2').value)return toast('비밀번호 확인이 다릅니다');b.disabled=true;
     const salt=crypto.getRandomValues(new Uint8Array(16)),hash=await(await pbkey(p1,salt,ITER)).bits();state.staff=state.staff||[];let s=state.staff.find(x=>x.name===n);const isNew=!s;
     if(s&&s.role==='dr'&&r!=='dr'&&activeStaff().filter(x=>x.role==='dr').length<2){b.disabled=false;return toast('마지막 치과의사의 역할은 바꿀 수 없습니다')}
     if(!s){s={id:uid(),name:n};state.staff.push(s)}Object.assign(s,{role:r,salt:b64(salt),iter:ITER,hash,off:false});const first=!me;if(first)me={id:s.id,name:n,role:r};
     LOG(isNew?'담당자 등록':'비밀번호 변경',{info:`${n}（${ROLE[r]}）`});if(!persist())return say('저장하지 못했습니다');meBtn();render();return say(isNew?`${n} 님을 등록했습니다.${first?' 이제 이 담당자로 로그인되어 있습니다.':''}`:`${n} 님의 비밀번호를 바꿨습니다.`)}
-  if(a==='staff-off'){if(!needDr())return;const s=state.staff.find(x=>x.id===b.dataset.id);if(!s.off&&s.role==='dr'&&activeStaff().filter(x=>x.role==='dr').length<2)return toast('마지막 치과의사는 중지할 수 없습니다');if(me&&s.id===me.id)return toast('지금 로그인한 담당자는 중지할 수 없습니다');s.off=!s.off;LOG(s.off?'담당자 사용 중지':'담당자 다시 사용',{info:s.name});persist();return mgDraw()}
+  if(a==='staff-off'){if(!needDr())return;const s=state.staff.find(x=>x.id===b.dataset.id);if(!s.off&&s.role==='dr'&&activeStaff().filter(x=>x.role==='dr').length<2)return toast('마지막 치과의사는 중지할 수 없습니다');if(me&&s.id===me.id)return toast('지금 로그인한 담당자는 중지할 수 없습니다');tx(()=>{s.off=!s.off;LOG(s.off?'담당자 사용 중지':'담당자 다시 사용',{info:s.name})});return mgDraw()}
   if(a==='bk-save'){if(!subtle())return say('이 화면에서는 암호화 백업을 만들 수 없습니다');const pw=$('bk-pw').value;if(!pwOk(pw))return toast(`비밀번호는 ${PW_RULE}이어야 합니다`);b.disabled=true;b.textContent='만드는 중…';
-    try{const r=await makeBackup(pw);const ok=await saveFile(`dental-chart-backup_${today()}.json`,r.text);if(!ok){b.disabled=false;b.textContent='백업 파일 만들기';return}state.lastFile=new Date().toISOString();LOG('파일 백업',{info:`사진·스캔 ${r.files}개`});persist();renderBakNote();return say(`백업 파일을 만들었습니다 (사진·스캔 ${r.files}개 포함${r.lost?`, 읽지 못한 파일 ${r.lost}개`:''}).`)}catch(e){return say('백업을 만들지 못했습니다. 저장 공간을 확인하고 다시 눌러 주세요.')}}
+    try{const r=await makeBackup(pw);const ok=await saveFile(`dental-chart-backup_${today()}.json`,r.blob);if(!ok){b.disabled=false;b.textContent='백업 파일 만들기';return}state.lastFile=new Date().toISOString();LOG('파일 백업',{info:`사진·스캔 ${r.files}개`});persist();renderBakNote();return say(`백업 파일을 만들었습니다 (사진·스캔 ${r.files}개 포함${r.lost?`, 읽지 못한 파일 ${r.lost}개`:''}).`)}catch(e){return say('백업을 만들지 못했습니다. 저장 공간을 확인하고 다시 눌러 주세요.')}}
   if(a==='bk-open'){if(!needDr())return;const f=$('bk-file').files[0],pw=$('bk-pw2').value;if(!f||!pw)return toast('백업 파일과 비밀번호를 넣으세요');if(!arm('bk-open'))return;
-    let o;try{o=await openBackup(await f.text(),pw)}catch(e){return say(e.message==='fmt'?'이 앱의 백업 파일이 아닙니다.':'열 수 없습니다. 비밀번호가 다르거나 파일이 손상됐습니다. 지금 데이터는 그대로입니다.')}
-    const d=tidy(o.state);if(!d||!d.patients.length)return say('백업에 환자 데이터가 없습니다. 지금 데이터는 그대로입니다.');if(!backup())return say('지금 데이터를 따로 남기지 못해 멈췄습니다. 먼저 파일 백업을 만드세요.');
-    let bad=0;for(const x of o.files||[])try{await photoPut(x.id,new Blob([unb64(x.b)],{type:x.type}))}catch(e){bad++}
-    adopt(d,'백업 파일 복원');const ok=persist();render();return say(ok?`복원했습니다: 환자 ${d.patients.length}명, 사진·스캔 ${(o.files||[]).length-bad}개${bad?`, 넣지 못한 파일 ${bad}개`:''}. 잘못 복원했다면 「데이터 내보내기 / 불러오기」의 「직전 데이터로 되돌리기」를 누르세요.`:'저장하지 못했습니다. 위 안내를 확인하세요.')}
-  if(a==='bak-restore'){if(!needDr())return;if(!arm('bak'+b.dataset.k))return;let d=null;try{d=tidy(JSON.parse((await bakDo('readonly',s=>s.get(b.dataset.k))).json))}catch(e){}if(!d)return say('이 백업을 읽지 못했습니다. 지금 데이터는 그대로입니다.');if(!backup())return say('지금 데이터를 따로 남기지 못해 멈췄습니다.');adopt(d,'자동 백업 복원');const ok=persist();render();return say(ok?`${b.dataset.k}시 상태로 되돌렸습니다.`:'저장하지 못했습니다.')}
+    let o;b.disabled=true;b.textContent='읽는 중…';try{o=await openBackup(f,pw)}catch(e){return say(e.message==='fmt'||e instanceof SyntaxError?'이 앱의 백업 파일이 아닙니다.':'열 수 없습니다. 비밀번호가 다르거나 파일이 손상됐습니다. 지금 데이터는 그대로입니다.')}
+    const d=tidy(o.state);if(!d||!d.patients.length)return say('백업에 환자 데이터가 없습니다. 지금 데이터는 그대로입니다.');if(!await backup())return say('지금 데이터를 따로 남기지 못해 멈췄습니다. 브라우저 저장 공간을 비운 뒤 다시 하세요.');
+    let bad=0;try{await o.each(async(id,x)=>{try{if(!/^[\w.-]{1,80}$/.test(id))throw 0;await photoPut(id,x)}catch(e){bad++}})}catch(e){return say('파일을 옮기는 중에 멈췄습니다. 지금 데이터는 그대로입니다.')}
+    if(!needDr())return;const ok=tx(()=>adopt(d,'백업 파일 복원'));settle();if(isLocked())return;return say(ok?`복원했습니다: 환자 ${d.patients.length}명, 사진·스캔 ${o.count-bad}개${bad?`, 넣지 못한 파일 ${bad}개`:''}. 잘못 복원했다면 「데이터 내보내기 / 불러오기」의 「직전 데이터로 되돌리기」를 누르세요.`:'저장하지 못해 복원하지 않았습니다. 지금 데이터는 그대로입니다.')}
+  if(a==='bak-restore'){if(!needDr())return;if(!arm('bak'+b.dataset.k))return;let d=null;try{d=tidy(JSON.parse((await bakDo('readonly',s=>s.get(b.dataset.k))).json))}catch(e){}if(!d)return say('이 백업을 읽지 못했습니다. 지금 데이터는 그대로입니다.');if(!await backup())return say('지금 데이터를 따로 남기지 못해 멈췄습니다.');if(!needDr())return;const ok=tx(()=>adopt(d,'자동 백업 복원'));settle();return say(ok?`${b.dataset.k}시 상태로 되돌렸습니다.`:'저장하지 못해 되돌리지 않았습니다.')}
   if(a==='csv')return void await saveFile(`receipt-check_${mgYm}.csv`,monthCsv(mgYm));if(a==='csv-copy')return copyText(monthCsv(mgYm).slice(1));
-  if(a==='tr-back'){if(!needDr())return;const i=state.trash.findIndex(x=>x.p.id===b.dataset.id),x=state.trash.splice(i,1)[0];state.patients.push(x.p);LOG('환자 되살림',{p:x.p});persist();render();return say(`${x.p.name} 환자를 되살렸습니다.`)}
-  if(a==='tr-purge'){if(!needDr())return;if(!arm('tr'+b.dataset.id))return;const i=state.trash.findIndex(x=>x.p.id===b.dataset.id),p=state.trash[i].p;D3.dropScans(p);const vs=[...p.visits,...(p.voided||[])];[...(p.draftPhotos||[]),...vs.flatMap(v=>v.photos||[])].forEach(x=>dropPhoto(x.id));state.trash.splice(i,1);LOG('환자 완전 삭제',{p,info:`${p.name} 내원 ${p.visits.length}회 [${vs.map(v=>v.id).join(',')}]`});persist();return say('완전히 삭제했습니다. 자동 백업에는 최대 30일 동안 남을 수 있습니다.')}
+  if(a==='tr-back'){if(!needDr())return;const x=(state.trash||[]).find(x=>x.p.id===b.dataset.id);if(!x)return mgDraw();const ok=tx(()=>{state.trash=state.trash.filter(y=>y!==x);state.patients.push(x.p);LOG('환자 되살림',{p:x.p})});render();return say(ok?`${x.p.name} 환자를 되살렸습니다.`:'저장하지 못해 되살리지 않았습니다.')}
+  if(a==='tr-purge'){if(!needDr())return;if(!arm('tr'+b.dataset.id))return;const x=(state.trash||[]).find(x=>x.p.id===b.dataset.id);if(!x)return mgDraw();const p=x.p,vs=[...p.visits,...(p.voided||[])];
+    const ok=tx(()=>{state.trash=state.trash.filter(y=>y!==x);LOG('환자 완전 삭제',{p,info:`${p.name} 내원 ${p.visits.length}회 [${vs.map(v=>v.id).join(',')}]`})});if(!ok)return say('저장하지 못해 삭제하지 않았습니다. 파일도 그대로입니다.');
+    D3.dropScans(p);[...(p.draftPhotos||[]),...vs.flatMap(v=>v.photos||[])].forEach(x=>dropPhoto(x.id));return say('완전히 삭제했습니다. 브라우저 안의 자동 백업에는 한동안(보통 30일), 수정 이력에는 이름과 바뀐 내용이 남습니다.')}
+  if(a==='spare'){if(!needDr())return;if(!arm('spare'))return;const L=await spareFiles();L.forEach(dropPhoto);LOG('쓰이지 않는 파일 정리',{info:`${L.length}개`});persist();await new Promise(r=>setTimeout(r,150));return say(`파일 ${L.length}개를 지웠습니다.`)}
   if(a==='bin-back'||a==='bin-purge'){if(!needDr())return;const p=state.patients.find(x=>x.id===b.dataset.p),x=p&&(p.binned||[]).find(y=>y.id===b.dataset.id);if(!x)return mgDraw();const nm=binName(x);
-    if(a==='bin-purge'){if(!arm('bin'+x.id))return;clinAct(p,'휴지통 파일 완전 삭제',nm,()=>{p.binned=p.binned.filter(y=>y!==x)});if(!persist())return say('저장하지 못했습니다. 위 안내를 확인하세요.');binDrop(x);return say(`완전히 삭제했습니다: ${nm}`)}
+    if(a==='bin-purge'){if(!arm('bin'+x.id))return;if(!tx(()=>clinAct(p,'휴지통 파일 완전 삭제',nm,()=>{p.binned=p.binned.filter(y=>y!==x)})))return say('저장하지 못해 삭제하지 않았습니다. 파일도 그대로입니다.');binDrop(x);return say(`완전히 삭제했습니다: ${nm}`)}
     const id=binFile(x);if(id&&!await photoGet(id).catch(()=>null))return say('이 브라우저에 파일이 없어 되살릴 수 없습니다. 파일 백업이 있으면 거기서 복원하세요.');if(!p.binned.includes(x))return mgDraw();
-    const swap=binBack(p,x),ok=persist();render();return say(ok?`되살렸습니다: ${nm}${swap?'. 쓰던 세팔로 사진과 점은 휴지통으로 옮겼습니다.':x.kind==='photo'||x.kind==='memo'?`. ${p.name} 환자의 작성 중인 메모에 다시 넣었습니다.`:''}`:'저장하지 못했습니다. 위 안내를 확인하세요.')}
-  if(a==='v-back'){if(!needDr())return;const p=state.patients.find(x=>x.id===b.dataset.p),i=p.voided.findIndex(v=>v.id===b.dataset.id),v=p.voided.splice(i,1)[0];(v.voidSick||[]).forEach(s=>{if(!p.sick.some(x=>x.id===s.id||(!x.outcome&&x.key===s.key&&x.diagId===s.diagId)))p.sick.push(s)});delete v.void;delete v.voidSick;p.visits.push(v);p.visits.sort((x,y)=>x.date.localeCompare(y.date));LOG('기록 되살림',{p,v,info:v.date});persist();render();return say('진료기록을 되살렸습니다.')}
+    if(!needDr())return;let swap;const ok=tx(()=>{swap=binBack(p,x)});render();return say(ok?`되살렸습니다: ${nm}${swap?'. 쓰던 세팔로 사진·점·값은 휴지통으로 옮겼습니다.':x.kind==='photo'||x.kind==='memo'?`. ${p.name} 환자의 작성 중인 메모에 다시 넣었습니다.`:''}`:'저장하지 못해 되살리지 않았습니다.')}
+  if(a==='v-back'){if(!needDr())return;const ok=tx(()=>{const p=state.patients.find(x=>x.id===b.dataset.p),i=p.voided.findIndex(v=>v.id===b.dataset.id),v=p.voided.splice(i,1)[0];(v.voidSick||[]).forEach(s=>{if(!p.sick.some(x=>x.id===s.id||(!x.outcome&&x.key===s.key&&x.diagId===s.diagId)))p.sick.push(s)});delete v.void;delete v.voidSick;p.visits.push(v);p.visits.sort((x,y)=>x.date.localeCompare(y.date));LOG('기록 되살림',{p,v,info:v.date})});render();return say(ok?'진료기록을 되살렸습니다.':'저장하지 못해 되살리지 않았습니다.')}
   if(a==='pi-save'){const p=cur(),g=k=>$('mg-b').querySelector(`[data-pi="${k}"]`).value.trim(),no=g('no'),nm=g('name');if(!nm)return toast('이름은 비울 수 없습니다');if(!/^\d{1,10}$/.test(no))return toast('환자 번호는 숫자 10자리까지입니다');const N=no.padStart(5,'0');if([...state.patients,...(state.trash||[]).map(x=>x.p)].some(x=>x!==p&&x.no===N))return toast('이미 쓰는 환자 번호입니다');
-    const bf={no:p.no,name:p.name,sex:(p.hx||{}).sex||'',birth:(p.hx||{}).birth||'',...(p.info||{})};p.no=N;p.name=nm;p.hx=p.hx||{};p.hx.sex=g('sex');p.hx.birth=g('birth');p.info={};['kana','addr','insNo','insKigo','insBan','insEda','ratio'].forEach(k=>p.info[k]=g(k));
-    const af={no:p.no,name:p.name,sex:p.hx.sex,birth:p.hx.birth,...p.info},LB={no:'번호',name:'이름',sex:'성별',birth:'생년월일',kana:'フリガナ',addr:'주소',insNo:'保険者番号',insKigo:'記号',insBan:'番号',insEda:'枝番',ratio:'負担割合'};const ch=Object.keys(af).filter(k=>(bf[k]||'')!==(af[k]||''));if(ch.length)LOG('환자 정보 변경',{p,info:ch.map(k=>`${LB[k]}: ${bf[k]||'없음'} → ${af[k]||'없음'}`).join(' · ')});const ok=persist();render();return say(ok?'저장했습니다.':'저장하지 못했습니다.')}
+    const ok=tx(()=>{p.no=N;p.name=nm;p.hx=p.hx||{};p.hx.sex=g('sex');p.hx.birth=g('birth');p.info={};['kana','addr','insNo','insKigo','insBan','insEda','ratio'].forEach(k=>p.info[k]=g(k));
+    clinFlush(0,true)});render();if(!ok)return;return say('저장했습니다.')}
   if(a==='ch-print'){const p=cur();return chartPrint(p)}if(a==='ch-save'){const p=cur();return void await saveFile(`chart_${p.no}_${today()}.html`,chartDoc(p))}
   if(a==='ed-save'){const p=cur(),v=p.visits.find(x=>x.id===mgEdit),d=$('ed-date').value,m=$('ed-memo').value.trim(),w=$('ed-why').value.trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!m)return toast('진료일과 내용을 적으세요');if(d===v.date&&m===v.memo)return toast('바뀐 내용이 없습니다');if(!w)return toast('고치는 이유를 적으세요');
     const stops=safety(parse(m,p),p,m).filter(x=>x.lv==='stop').map(x=>x.t),key=JSON.stringify([v.id,m,stops]);if(stops.length&&mgArm!==key){mgArm=key;b.textContent='금기 경고 확인함 · 저장';let q=$('mg-b').querySelector('.mg-msg');if(!q){q=document.createElement('p');q.className='mg-msg mg-w';$('mg-b').prepend(q)}q.textContent='금기: '+stops.join(' / ');return}
-    const snap=JSON.stringify({visits:p.visits,sick:p.sick}),n=(state.log||[]).length;amendVisit(p,v,d,m,w);if(stops.length)v.ack=stops;LOG('기록 수정',{p,v,info:`${d} · 이유: ${w}`});if(!persist()){Object.assign(p,JSON.parse(snap));state.log.length=n;render();return say('저장하지 못했습니다. 위 안내를 확인하세요.')}mgClose();render();return toast('고친 내용을 저장했습니다')}
+    clinFlush(0,true);const snap=JSON.stringify({visits:p.visits,sick:p.sick}),n=(state.log||[]).length;amendVisit(p,v,d,m,w);if(stops.length)v.ack=stops;LOG('기록 수정',{p,v,info:`${d} · 이유: ${w}`});if(!persist()){Object.assign(p,JSON.parse(snap));state.log.length=n;clinB.set(p.id,clinFlat(p));render();return toast('저장하지 못했습니다. 적은 내용은 이 창에 그대로 있으니 복사해 두세요')}edKeep=null;mgClose();render();return toast('고친 내용을 저장했습니다')}
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-mg]');if(b)mgAct(b);else if(e.target.id==='mg')mgClose()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mg]');if(b)mgAct(b);else if(e.target.id==='mg'&&!['edit','info'].includes(mgTab))mgClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('mg').hidden&&!['edit','info'].includes(mgTab))mgClose()});
-document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.mgc;if(k==='lock'){state.lockMin=+e.target.value;LOG('자동 잠금 변경',{info:e.target.value+'분'});persist()}else if(k==='ym'&&e.target.value){mgYm=e.target.value;mgDraw()}});
-/* caution edits: one entry per finished change */
-let hxWas=null;
-document.addEventListener('focusin',e=>{if(/^hx-/.test(e.target.id||''))hxWas={id:e.target.id,v:e.target.value,p:cur()}});
-document.addEventListener('focusout',e=>{if(hxWas&&e.target.id===hxWas.id){const w=hxWas;hxWas=null;if(e.target.value!==w.v&&state.patients.includes(w.p)){LOG('주의사항 변경',{p:w.p,info:`${{'hx-allergy':'알레르기','hx-meds':'복용약','hx-kg':'체중','hx-birth':'생년월일'}[w.id]||w.id}: ${w.v||'없음'} → ${e.target.value||'없음'}`});persist()}}});
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.mgc;if(k==='lock'){if(!needDr())return void mgDraw();state.lockMin=+e.target.value;LOG('자동 잠금 변경',{info:e.target.value+'분'});persist()}else if(k==='ym'&&e.target.value){mgYm=e.target.value;mgDraw()}});
 /* badges beside a saved visit */
 function visitMeta(v){const st=activeStaff().length;return `<div class="vmeta">${st&&!v.conf?`<span class="un">미승인</span>${isDr()?`<button class="btn small" data-mg="v-ok" data-id="${v.id}">승인</button>`:''}`:''}${v.by?`<span>${esc((v.conf?v.conf.by:v.by).name)}</span>`:''}<button class="btn small ghost" data-mg="v-edit" data-id="${v.id}">수정</button>${(v.revs||[]).length?`<button class="btn small ghost" data-mg="v-hist" data-id="${v.id}">이력 ${v.revs.length}</button>`:''}</div>`}
-function renderBakNote(){const b=$('btn-mg'),real=state.patients.some(p=>!p.sample),old=!state.lastFile||Date.now()-new Date(state.lastFile)>7*86400000;b.classList.toggle('due',real&&old);b.title=real&&old?'파일 백업을 한 지 7일이 넘었습니다':''}
+function renderBakNote(){const b=$('btn-mg'),real=state.patients.some(p=>!p.sample),old=!state.lastFile||Date.now()-new Date(state.lastFile)>7*86400000;full=lsUse()>.8;b.classList.toggle('due',real&&old||full);b.title=full?'저장 공간이 거의 찼습니다. 관리 → 백업을 확인하세요':real&&old?'파일 백업을 한 지 7일이 넘었습니다':''}
 var mgReady;
-function mgInit(){mgReady=true;numberPatients();clinReset();meBtn();renderBakNote();if(activeStaff().length)lockNow('',true)}
+function mgInit(){mgReady=true;try{const o=localStorage.getItem(LS+'.backup');if(o)bakDo('readwrite',s=>s.put({json:o,at:''},'undo')).then(()=>localStorage.removeItem(LS+'.backup')).catch(()=>{})}catch(e){}
+  numberPatients();clinReset();meBtn();renderBakNote();if(activeStaff().length)lockNow('',true)}
 
 $('vdate').value=today();
 mgInit();
