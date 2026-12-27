@@ -5988,7 +5988,7 @@ async function pbkey(pw,salt,iter){const k=await subtle().importKey('raw',new Te
 const ITER=300000;
 async function saveFile(name,data){
   const x=window.claude&&window.claude.use?await window.claude.use('downloads').catch(()=>null):null;
-  if(x){try{await x.save({filename:name,data});return true}catch(e){const c=e&&e.code;if(c!=='declined')toast(c==='rate_limited'?'잠시 뒤 다시 눌러 주세요':'이 화면에서는 파일을 저장할 수 없습니다. 컴퓨터 브라우저에서 열어 주세요');return false}}
+  if(x){try{await x.save({filename:name,data});return true}catch(e){const c=e&&e.code;if(c!=='declined')toast(c==='rate_limited'?'잠시 뒤 다시 눌러 주세요':c==='too_large'?'이 기기에서 저장하기에는 파일이 너무 큽니다. 컴퓨터 브라우저에서 만들어 주세요':'이 화면에서는 파일을 저장할 수 없습니다. 컴퓨터 브라우저에서 열어 주세요');return false}}
   if(window.claude){toast('이 화면에서는 파일을 저장할 수 없습니다. 컴퓨터 브라우저에서 열어 주세요');return false}
   const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return true}
 const PIECE=6*1048576,aad=n=>new TextEncoder().encode('dcjp-'+n);
@@ -6135,7 +6135,7 @@ async function mgAct(b){
     LOG(isNew?'담당자 등록':'비밀번호 변경',{info:`${n}（${ROLE[r]}）`});if(!persist())return say('저장하지 못했습니다');meBtn();render();return say(isNew?`${n} 님을 등록했습니다.${first?' 이제 이 담당자로 로그인되어 있습니다.':''}`:`${n} 님의 비밀번호를 바꿨습니다.`)}
   if(a==='staff-off'){if(!needDr())return;const s=state.staff.find(x=>x.id===b.dataset.id);if(!s.off&&s.role==='dr'&&activeStaff().filter(x=>x.role==='dr').length<2)return toast('마지막 치과의사는 중지할 수 없습니다');if(me&&s.id===me.id)return toast('지금 로그인한 담당자는 중지할 수 없습니다');tx(()=>{s.off=!s.off;LOG(s.off?'담당자 사용 중지':'담당자 다시 사용',{info:s.name})});return mgDraw()}
   if(a==='bk-save'){if(!subtle())return say('이 화면에서는 암호화 백업을 만들 수 없습니다');const pw=$('bk-pw').value;if(!pwOk(pw))return toast(`비밀번호는 ${PW_RULE}이어야 합니다`);b.disabled=true;b.textContent='만드는 중…';
-    try{const r=await makeBackup(pw);const ok=await saveFile(`dental-chart-backup_${today()}.json`,r.blob);if(!ok){b.disabled=false;b.textContent='백업 파일 만들기';return}state.lastFile=new Date().toISOString();LOG('파일 백업',{info:`사진·스캔 ${r.files}개`});persist();renderBakNote();return say(`백업 파일을 만들었습니다 (사진·스캔 ${r.files}개 포함${r.lost?`, 읽지 못한 파일 ${r.lost}개`:''}).`)}catch(e){return say('백업을 만들지 못했습니다. 저장 공간을 확인하고 다시 눌러 주세요.')}}
+    try{const r=await makeBackup(pw);const ok=await saveFile(`dental-chart-backup_${today()}.json`,r.blob);if(!ok){b.disabled=false;b.textContent='백업 파일 만들기';return}state.lastFile=new Date().toISOString();LOG('파일 백업',{info:`사진·스캔 ${r.files}개`});persist();renderBakNote();return say(`백업 파일을 만들었습니다 (사진·스캔 ${r.files}개 포함${r.lost?`, 읽지 못한 파일 ${r.lost}개`:''}).`)}catch(e){return say('백업을 만들지 못했습니다. 사진·스캔이 아주 많으면 메모리가 모자랄 수 있습니다. 다른 탭을 닫고 다시 눌러 주세요.')}}
   if(a==='bk-open'){if(!needDr())return;const f=$('bk-file').files[0],pw=$('bk-pw2').value;if(!f||!pw)return toast('백업 파일과 비밀번호를 넣으세요');if(!arm('bk-open'))return;
     let o;b.disabled=true;b.textContent='읽는 중…';try{o=await openBackup(f,pw)}catch(e){return say(e.message==='fmt'||e instanceof SyntaxError?'이 앱의 백업 파일이 아닙니다.':'열 수 없습니다. 비밀번호가 다르거나 파일이 손상됐습니다. 지금 데이터는 그대로입니다.')}
     const d=tidy(o.state);if(!d||!d.patients.length)return say('백업에 환자 데이터가 없습니다. 지금 데이터는 그대로입니다.');if(!await backup())return say('지금 데이터를 따로 남기지 못해 멈췄습니다. 브라우저 저장 공간을 비운 뒤 다시 하세요.');
