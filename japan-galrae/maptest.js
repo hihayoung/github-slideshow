@@ -1,0 +1,11 @@
+const {chromium}=require('playwright');const fs=require('fs');const L='libs/node_modules/';
+(async()=>{const b=await chromium.launch();const errs=[];const ctx=await b.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
+await p.route('**/cdnjs.cloudflare.com/**',r=>{const u=r.request().url();r.fulfill({body:fs.readFileSync(u.includes('d3')?L+'d3/dist/d3.min.js':L+'topojson/dist/topojson.min.js'),contentType:'application/javascript'})});
+await p.route('**/fonts.g*/**',r=>r.abort());
+await p.goto('http://localhost:8768/index.html#plan',{waitUntil:'load'});await p.waitForTimeout(400);
+await p.click('#p_quick button[data-id="sapporo"]');await p.click('#p_mbGo');await p.waitForTimeout(300);
+await p.click('.maptg >> nth=0');await p.waitForTimeout(2500);
+console.log('map shapes',await p.$$eval('.dmap svg path',x=>x.length),'pins',await p.$$eval('.dmap .pin',x=>x.length),'guide rows',await p.$$eval('.navp li',x=>x.length));
+await p.click('.hbtn >> nth=0');await p.fill('.hpan input[type=search]','호텔');await p.waitForTimeout(1200);console.log('hotel results',await p.$$eval('.hpick',x=>x.length));
+await p.evaluate(()=>{location.hash='map'});await p.waitForTimeout(1500);console.log('47 map lands',await p.$$eval('#m_map .land',x=>x.length));
+console.log('errs',errs);await b.close()})();
