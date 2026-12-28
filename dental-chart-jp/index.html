@@ -286,6 +286,8 @@ i.est{font-style:normal;font-size:11px;color:#b45309;border:1px solid currentCol
 .ai-tips .tip{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.55}.ai-tips .tip:last-child{border-bottom:0}.ai-tips .tsrc{display:block;font-size:12px;margin-top:2px}
 .hxcard{margin:0 0 12px;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--surface)}
 .hx-h{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:14px}.hx-h b{margin-right:4px}.hx-h .btn{margin-left:auto}
+.pr h3{margin:14px 0 6px}.pr h3:first-child{margin-top:0}.pr p{line-height:1.7}.pr-did{margin:0 0 14px;padding-left:1.3em;line-height:1.7}.pr-in{display:block;font-weight:600;margin:12px 0}.pr-in input,.pr-in textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px;font:inherit;font-weight:400;padding:9px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:inherit}.pr-row{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:10px 0}.pr-row input,.pr-row select{font:inherit;padding:6px}
+.pr-m{font-family:var(--f-ui);font-size:12px;font-weight:600;border:1px solid currentColor;border-radius:99px;padding:0 7px;white-space:nowrap}.pr-m.ok,.pr-v.ok{color:var(--accent)}.pr-m.no,.pr-v.no{color:var(--stamp)}.pr-v{font-weight:700;font-size:16px;margin:4px 0 8px}.pr-miss td,.pr-diff td,.pr-extra td{background:var(--warn-soft)}.pr-ai{border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;margin-bottom:14px}
 .hxok,.hxask{font-size:13.5px;padding:2px 9px;border-radius:99px;font-weight:600;border:1px solid currentColor}.hxask{background:var(--warn-soft);color:var(--warn)}.hxok{border-color:var(--line)}
 .hxnote,.dupbox,.ackbox{margin:0 0 12px;border:1.5px solid var(--warn);border-radius:var(--r);padding:10px 12px;background:var(--warn-soft);font-size:14px;line-height:1.6}.hxnote>div,.dupbox>div{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.hxnote p{margin:6px 0 0;font-size:12.5px}.ackbox label{display:flex;flex-direction:column;gap:5px;font-weight:600}.ackbox input,.dupbox input{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:inherit;min-width:0;width:100%;box-sizing:border-box}
 .bakline{margin:0;padding:0 12px 12px;font-size:12.5px;line-height:1.55}.bakline.due{color:var(--warn);font-weight:600}.btn:disabled{opacity:.45;cursor:not-allowed}#modetag{align-self:center;white-space:nowrap}.nofill{border:1.5px solid var(--stamp);color:var(--stamp);font-weight:700;padding:2px 9px;border-radius:var(--r);font-size:13px}.rxnone{border:1px dashed var(--line);border-radius:var(--r);padding:14px;font-weight:600;margin-bottom:12px}
@@ -439,7 +441,7 @@ i.est{font-style:normal;font-size:11px;color:#b45309;border:1px solid currentCol
 
 <header class="top"><div class="in">
   <div class="brand"><h1>歯科カルテ整理帳</h1><p id="brand-sub">메모를 적으면 2号紙 · 1号紙 · 処方箋 · 患者説明으로 정리합니다</p></div>
-  <div class="top-actions"><span class="modes" role="group" aria-label="모드"><button data-act="mode" data-m="clinic" aria-pressed="true">진료 기록</button><button data-act="mode" data-m="lecture" aria-pressed="false">강의 노트</button></span><button class="btn" data-mg="lock" id="btn-me" hidden></button><button class="btn" data-mg="open" id="btn-mg">관리</button><span class="nofill" id="modetag"></span><button class="btn" data-act="toggle-data" id="btn-data">데이터 내보내기 / 불러오기</button></div>
+  <div class="top-actions"><span class="modes" role="group" aria-label="모드"><button data-act="mode" data-m="clinic" aria-pressed="true">진료 기록</button><button data-act="mode" data-m="lecture" aria-pressed="false">강의 노트</button><button data-act="mode" data-m="practice" aria-pressed="false">연습 문제</button></span><button class="btn" data-mg="lock" id="btn-me" hidden></button><button class="btn" data-mg="open" id="btn-mg">관리</button><span class="nofill" id="modetag"></span><button class="btn" data-act="toggle-data" id="btn-data">데이터 내보내기 / 불러오기</button></div>
 </div></header>
 <div class="notice"><div>프로토타입입니다. 정리는 이 브라우저 안에서 이루어지고, AI로 정리할 때(녹음을 멈출 때 포함)만 메모·녹음·첨부 사진·강의 원문과 그 환자의 나이·주의사항(알레르기·병력·복용약)·진행 중인 상병이 Claude로 보내집니다. 이름과 생년월일은 보내지 않습니다. 실제 환자 정보는 넣지 말고 가상 증례로 써 보세요. 정리 결과, 특히 처방 내용은 반드시 직접 확인하세요.</div></div>
 
@@ -556,6 +558,11 @@ i.est{font-style:normal;font-size:11px;color:#b45309;border:1px solid currentCol
     </div>
     <div class="panel-b" id="out"></div>
   </section>
+</main>
+<main class="layout pr" id="practice" hidden>
+  <aside class="panel patients"><div class="panel-h"><h2>연습 문제</h2></div><div class="plist" id="pr-list"></div><div class="panel-b" id="pr-stat"></div></aside>
+  <section class="panel"><div class="panel-h"><h2>문제와 내 답</h2><span class="dim" style="font-size:13px">모두 가상 증례</span></div><div class="panel-b" id="pr-q"></div></section>
+  <section class="panel"><div class="panel-h"><h2>비교</h2></div><div class="panel-b" id="pr-out" aria-live="polite"></div></section>
 </main>
 <main class="layout lec" id="lecture" hidden>
   <aside class="panel patients">
@@ -1341,6 +1348,7 @@ function tidy(d){
   walk(d);const L=l=>Array.isArray(l)?l.filter(e=>O(e)&&typeof e.act==='string').map(e=>{e.n=+e.n||0;e.info=S(e.info);if(e.by&&!O(e.by))e.by=null;return e}):[];
   if(d.log!==undefined)d.log=L(d.log);if(d.logPrev!==undefined)d.logPrev=(Array.isArray(d.logPrev)?d.logPrev:[]).map(L).filter(l=>l.length);
   if(d.staff!==undefined){d.staff=(Array.isArray(d.staff)?d.staff:[]).filter(x=>O(x)&&x.id&&typeof x.name==='string'&&['dr','dh','st'].includes(x.role)&&typeof x.hash==='string'&&typeof x.salt==='string'&&x.iter>0&&x.iter<=5e6);if(!d.staff.some(x=>x.role==='dr'&&!x.off))d.staff=[]}
+  if(d.practice!==undefined)d.practice={log:(O(d.practice)&&Array.isArray(d.practice.log)?d.practice.log:[]).filter(x=>O(x)&&typeof x.id==='string').slice(-300).map(x=>({at:S(x.at),id:x.id,dx:x.dx==null?null:x.dx?1:0,pt:x.pt?1:0,miss:Array.isArray(x.miss)?x.miss.map(S).slice(0,12):[]}))};
   if(d.lockMin!==undefined&&!(d.lockMin>=1&&d.lockMin<=60))d.lockMin=5;
   if(d.trash!==undefined){d.trash=(Array.isArray(d.trash)?d.trash:[]).filter(t=>O(t)&&valid({patients:[t.p]}));if(d.trash.length)tidy({patients:d.trash.map(t=>t.p)})}
   for(const p of d.patients){p.id=p.id||uid();p.draft=S(p.draft);
@@ -2677,7 +2685,7 @@ function billVisit(v,prev,p){
     if(ids.has('apico')){const ct=/CT|顕微鏡/.test(raw);for(let i=0;i<nT;i++)add(gi,`歯根端切除手術（${ct?'歯科CT・手術用顕微鏡使用':'上記以外'}）`,ct?P(2000,3000):P(1350,2025))}
     if(ids.has('shotai'))add(gi,'頰、口唇、舌小帯形成術',P(630,945));
     if(ids.has('konkaku'))note('根管拡大은 抜髄·感根処 점수에 포함되어 따로 계산하지 않습니다.');
-    if(ids.has('sekkai'))add(gi,/智歯周囲|歯肉弁/.test(raw)||g.diags.some(d=>d.id==='Perico')?'口腔内消炎手術（智歯周囲炎の歯肉弁切除等）':/骨膜下|口蓋/.test(raw)?'口腔内消炎手術（骨膜下膿瘍等）':'口腔内消炎手術（歯肉膿瘍等）',/智歯周囲|歯肉弁/.test(raw)||g.diags.some(d=>d.id==='Perico')?P(120,156):/骨膜下|口蓋/.test(raw)?P(230,345):P(180,234),true);
+    if(ids.has('sekkai'))add(gi,/智歯周囲|歯肉弁/.test(raw)||g.diags.some(d=>d.id==='Perico')?'口腔内消炎手術（智歯周囲炎の歯肉弁切除等）':/骨膜下|口蓋/.test(raw)?'口腔内消炎手術（骨膜下膿瘍等）':'口腔内消炎手術（歯肉膿瘍等）',/智歯周囲|歯肉弁/.test(raw)||g.diags.some(d=>d.id==='Perico')?P(120,156):/骨膜下|口蓋/.test(raw)?P(230,345):P(180,234),!/智歯周囲|歯肉弁|骨膜下|口蓋|歯肉膿瘍/.test(raw));
     if(ids.has('jokyo')){const k=/著しく/.test(raw)?2:/困難/.test(raw)?1:0;for(let i=0;i<nT;i++)add(gi,`除去（${['簡単','困難','著しく困難'][k]}）`,P([20,48,80],[30,72,120])[k],k===0)}
     if(ids.has('denma'))add(gi,'伝達麻酔',P(42,63));
     const incl=['kanbatsu','kankon','batsu','nanbatsu','sekkai','srp','sc','keisei','cr','chikuzo','sokuha','ibutsu','onzon','pcapD','pulpot','sealant','kotei','fop','enap','pcur','gect','sokotsu','apico','shotai'].some(x=>ids.has(x));
@@ -3363,9 +3371,99 @@ function initDict(){if(dict)return Promise.resolve(dict);if(dictInit)return dict
 }catch(e){dictErr=(e&&(e.code||e.message))||'error';return null}finally{dictInit=null}})();return dictInit}
 initDict();
 
+/* ---------- practice: write diagnosis and points first, then compare ----------
+   Fictional cases. q = what is found, did = what was done, a = the same visit as a memo; points always come from billVisit(a). */
+const PRC=[
+ {id:'p1',t:'밤에 아픈 어금니',who:'34세 · 초진',q:'右下6：자발통, 야간통, 뜨거운 것에 심해지고 오래 남는 통증. 타진통（−）. EPT 생활반응（＋）. X선에서 치수에 가까운 깊은 우식, 근첨부 이상 없음.',did:['デンタルX線 1枚（デジタル）','浸潤麻酔','抜髄（3根管）','根管長測定 EMR（3根管）'],s:'右下6',dx:['Pul'],a:'右下6 Pul。デンタル1枚。浸麻、麻抜、EMR 3根管。',why:'자발통·야간통·온열통이 오래 남고 치수가 살아 있으면 비가역성 치수염을 먼저 생각합니다. 침윤마취는 발수에 포함되어 따로 받지 않습니다.'},
+ {id:'p2',t:'씹으면 아픈 앞니',who:'52세 · 초진',q:'左上2：자발통 없음. 타진통（＋）, 근첨부 압통（＋）. EPT 반응 없음. X선에서 근첨부 투과상. 근관치료를 받은 적 없음.',did:['デンタルX線 1枚（デジタル）','感染根管処置（1根管）','根管長測定 EMR（1根管）'],s:'左上2',dx:['Per'],a:'左上2 Per。デンタル1枚。感根処、EMR 1根管。',why:'치수 반응이 없고 타진통과 근첨부 투과상이 있으면 근첨성 치주염입니다. 이미 실활한 치아라 발수가 아니라 감염근관처치입니다.'},
+ {id:'p3',t:'입이 잘 안 벌어지는 사랑니',who:'24세 · 초진',q:'左下8：반매복. 치관 주위 잇몸의 발적·종창·배농. 개구장애 있음. 우식 없음. 인접치 이상 없음.',did:['パノラマ撮影（デジタル）','浸潤麻酔','歯肉弁切除（消炎手術）'],s:'左下8',dx:['Perico'],a:'左下8 Perico。パノラマ。浸麻、歯肉弁 切開。',why:'반매복 지치 주위의 종창과 개구장애는 지치주위염의 전형입니다. 소염수술은 부위에 따라 점수가 다르고, 마취는 수술에 포함됩니다.'},
+ {id:'p4',t:'찬물에 시린 작은어금니',who:'29세 · 초진',q:'右上4：원심면에 상아질까지 간 우식 와동. 찬물에 잠깐 시리고 바로 사라짐. 자발통 없음. 타진통（−）. EPT 생활반응（＋）. 치수까지는 거리가 있음.',did:['浸潤麻酔','CR充填 光重合型（2面・複雑）'],s:'右上4',dx:['C2'],a:'右上4 C2。浸麻、CR充填 2面 複雑。',why:'상아질까지 간 우식이고 치수 증상이 없으면 C2입니다. 충전은 형성, 충전, 재료의 세 항목으로 나뉩니다.'},
+ {id:'p5',t:'발치 후 더 아파짐',who:'31세 · 재진',before:'3일 전: 左下8 지치주위염으로 발치함.',q:'左下8 발치와：발치 다음 날부터 통증이 심해짐. 혈병이 없고 골면이 드러남. 배농 없음, 발열 없음.',did:['浸潤麻酔','抜歯窩再掻爬手術'],s:'左下8',dx:['Dry'],prev:[['2026-12-07','左下8 Perico。浸麻、抜歯、縫合。']],a:'左下8 ドライソケット。浸麻、抜歯窩再掻爬。',why:'혈병이 없어지고 골이 드러난 심한 통증은 드라이소켓입니다. 상병이 이어지는 중이므로 재진입니다.'},
+ {id:'p6',t:'칫솔질할 때 피가 남',who:'27세 · 초진',q:'全顎：변연치은 발적·종창, BOP（＋）, 치태 많음. 포켓 전부 3mm 이하. X선에서 골흡수 없음. 현재치 28개.',did:['パノラマ撮影（デジタル）','歯周基本検査（現在歯28）','スケーリング（全顎）'],s:'全顎',dx:['G'],a:'全顎 G。パノラマ。歯周基本検査 現在歯28。SC。',why:'부착 소실과 골흡수가 없으면 치은염입니다. 스케일링은 3분의 1악 단위로, 전악이면 6구역입니다.'},
+ {id:'p7',t:'잇몸이 내려간 느낌',who:'58세 · 초진',q:'全顎：포켓 4~6mm, BOP（＋）, 치은연하치석. 동요도 1도인 치아 있음. X선에서 수평성 골흡수. 현재치 18개.',did:['パノラマ撮影（デジタル）','歯周精密検査（現在歯18）'],s:'全顎',dx:['P'],a:'全顎 P。パノラマ。歯周精密検査 現在歯18。',why:'깊은 포켓과 골흡수가 있으면 치주염입니다. 치주검사는 종류와 현재 치아 수로 점수가 정해집니다.'},
+ {id:'p8',t:'바람에 시린 송곳니',who:'45세 · 초진',q:'左上3：찬바람과 칫솔질에 순간적으로 시림. 치경부 치근이 조금 드러남. 우식 없음, 쐐기상 결손 없음. 타진통（−）. 자발통 없음.',did:['知覚過敏処置（1歯）'],s:'左上3',dx:['Hys'],a:'左上3 Hys。Hys処。',ok:['Rec'],why:'우식 없이 자극에 짧게 시리면 상아질지각과민증입니다. 처치는 3치까지와 4치 이상으로 나뉩니다.'},
+ {id:'p9',t:'근관치료 이어서',who:'34세 · 재진',before:'2주 전: 右下6 치수염으로 발수함.',q:'右下6：증상 없음. 타진통（−）. 근관 안이 깨끗하고 건조함.',did:['根管充填（3根管、加圧なし）','デンタルX線 1枚（デジタル）'],s:'右下6',dx:['Pul'],prev:[['2026-11-26','右下6 Pul。浸麻、麻抜 3根管。']],a:'右下6 RCF 3根管。デンタル1枚。',why:'새 진단이 아니라 치수염 치료가 이어지는 것이므로 같은 상병명의 재진입니다. 가압을 하지 않았으므로 가압근관충전은 없습니다.'},
+ {id:'p10',t:'넘어져 부딪힌 앞니',who:'22세 · 초진',q:'右上1：넘어져 부딪힘. 구개측으로 변위, 동요도 2도. 치관·치근 파절선 없음. X선에서 치근막강이 넓어짐.',did:['デンタルX線 1枚（デジタル）','暫間固定（外傷による脱臼）'],s:'右上1',dx:['Lux'],a:'右上1 脱臼。デンタル1枚。暫間固定。',ok:['OccT'],why:'파절선 없이 변위와 동요가 있으면 치아 탈구입니다. 외상에 의한 고정은 「困難なもの」입니다.'},
+ {id:'p11',t:'다섯 살 아이 어금니',who:'5세 · 초진',birth:'2021-04-10',q:'左下E：교합면 1면에 상아질까지 간 우식. 찬 것에 잠깐 아픔. 자발통 없음. 타진통（−）. 잇몸 종창 없음.',did:['CR充填 光重合型（1面・単純）'],s:'左下E',dx:['C2'],a:'左下E C2。CR充填 単純。',why:'6세 미만은 진찰료 가산이 붙고, 처치도 괄호 안의 점수를 씁니다. 재료료는 그대로입니다.'},
+ {id:'p12',t:'신경치료했던 어금니가 갑자기',who:'63세 · 초진 · 알레르기 없음',q:'右上6：실활치. 협측 한 곳만 12mm로 깊은 포켓. 씹을 때 통증. X선에서 치근 옆을 따라 투과상. 치근에 세로 파절선이 보임.',did:['デンタルX線 1枚（デジタル）','浸潤麻酔','抜歯','縫合','院外処方（抗菌薬・鎮痛薬）'],s:'右上6',dx:['hasetsu'],a:'右上6 歯根破折。デンタル1枚。浸麻、抜歯、縫合。\nサワシリン250mg 1回1カプセル 1日3回 毎食後 3日分\nロキソニン60mg 1回1錠 頓用 5回分',why:'실활치에서 한 곳만 좁고 깊은 포켓은 치근 수직파절을 의심하는 소견입니다. 발치에 마취와 봉합이 포함되고, 원외처방이면 처방전료가 붙습니다.'}];
+const PRD='2026-12-10';
+/* the kind of a fee line, whatever name it was written with; order matters */
+const PRK=[['乳幼児・幼児加算',/乳幼児|幼児加算|유유아|유아\s?가산|영유아/],['初診料',/初診|초진/],['再診料',/再診|재진/],['物価対応料',/物価|물가/],['抜歯窩再掻爬',/再[掻搔]爬|재소파/],['暫間固定',/固定|고정/],['根管貼薬',/貼薬|根貼|첩약/],['加圧根管充填',/加圧|가압/],['根管充填',/根管充填|根充|RCF|근관\s?충전|근충/i],['EMR',/EMR|根管長|근관장/i],['感染根管処置',/感染根管|感根|감염\s?근관|감근/],['抜髄',/抜髄|麻抜|발수/],['充填材料',/材料|재료/],['充填の形成',/充填形成|充形|충전\s?형성|와동\s?형성|(?<!歯冠)形成/],['充填',/充填|CR|レジン|충전|레진/i],['知覚過敏処置',/知覚過敏|Hys|과민/i],['歯周病検査',/歯周.*検査|基本検査|精密検査|치주.*검사|P検/],['スケーリング',/スケーリング|(?<![A-Z])SC(?![A-Z])|스케일링/i],['パノラマ',/パノラマ|pano|파노라마/i],['デンタルX線',/デンタル|X線|X-?P|レントゲン|単純撮影|치근단|엑스레이|방사선/i],['消炎手術',/消炎|切開|歯肉弁|소염|절개/],['難抜歯加算',/難抜/],['抜歯',/抜歯|발치/],['処方箋料',/処方|처방/],['浸潤麻酔',/麻酔|浸麻|마취/],['縫合',/縫合|봉합/]];
+const prKey=n=>(PRK.find(([,re])=>re.test(n))||[''])[0];
+/* "初診料 272" per line; a line that is only a number, or starts with 合計, is the total */
+function prPoints(t){const L=[];let total=null;
+  for(const l0 of toHalf(t||'').split(/\n/)){const l=l0.trim().replace(/(\d),(?=\d{3}(?!\d))/g,'$1');if(!l)continue;const m=l.match(/^(.*?)[\s:：=]*(\d+)\s*(?:点|점)?$/);
+    if(!m){L.push({name:l,pt:null});continue}const nm=m[1].trim();if(!nm||/^(?:合計|総計|計|합계|총점|total)$/i.test(nm))total=+m[2];else L.push({name:nm,pt:+m[2]})}
+  const sum=L.reduce((a,x)=>a+(x.pt||0),0);return{L,sum,total:total==null&&L.length?sum:total,typed:total}}
+function prCompare(items,U){const used=new Set(),R=[],find=f=>U.L.findIndex((u,i)=>!used.has(i)&&f(u));
+  const got=items.map(()=>-1),pass=f=>items.forEach((x,i)=>{if(got[i]<0){const j=find(u=>f(u,x));if(j>=0){got[i]=j;used.add(j)}}});
+  pass((u,x)=>prKey(u.name)&&prKey(u.name)===prKey(x.name)&&u.pt===x.pt);pass((u,x)=>prKey(u.name)&&prKey(u.name)===prKey(x.name));pass((u,x)=>!prKey(u.name)&&u.pt===x.pt);
+  items.forEach((x,i)=>{const u=U.L[got[i]];R.push({name:x.name,pt:x.pt,est:x.est,mine:u||null,st:!u?'miss':u.pt===x.pt?'ok':'diff',k:prKey(x.name)||x.name})});
+  U.L.forEach((u,i)=>{if(!used.has(i))R.push({name:u.name,pt:null,mine:u,st:'extra',k:prKey(u.name)||u.name})});return R}
+function prDx(c,txt){const d=parse(`${c.s} ${txt}`,mkPatient('x')),mine=d.groups.flatMap(g=>[...g.diags,...(g.sus||[])]),ids=x=>parse(`${c.s} ${x}`,mkPatient('x')).groups.flatMap(g=>g.diags)[0];
+  const want=c.dx.map(x=>ids({hasetsu:'破折',Lux:'脱臼',Dry:'ドライソケット'}[x]||x)),has=w=>mine.find(m=>m.id===w.id);
+  const all=want.every(has),stage=want.filter(w=>has(w)&&has(w).abbr!==w.abbr&&/\d/.test(w.abbr)),more=mine.filter(m=>!want.some(w=>w.id===m.id));
+  const okMore=more.filter(m=>(c.ok||[]).includes(m.id)),bad=more.filter(m=>!(c.ok||[]).includes(m.id));
+  return{want,mine,st:!txt.trim()?'none':!mine.length?'unknown':!all?'no':stage.length?'stage':bad.length?'more':'ok',stage,okMore,bad}}
+function prVisit(c){const P=mkPatient('x');if(c.birth)P.hx={birth:c.birth};(c.prev||[]).forEach(([d,m])=>addVisit(P,d,m));
+  if(c.again){P.visits.push({id:'w',date:'2000-01-01',memo:'',parsed:{groups:[],rx:[],warnings:[]},photos:[]});P.sick.push({id:'w',key:'',teeth:[],diagId:'x',abbr:'',name:'',start:'2000-01-01',end:'',outcome:''})}
+  const date=c.date||PRD,parsed=parse(c.a,P);return{parsed,B:billVisit({id:'q',date,memo:c.a,parsed,photos:[]},P.visits,P)}}
+const PR={cur:'p1',in:{},res:null,own:{a:'',again:false,birth:''},ai:null,busy:false};
+const prLog=()=>(state.practice&&Array.isArray(state.practice.log)?state.practice:(state.practice={log:[]})).log;
+const prLast=id=>[...prLog()].reverse().find(x=>x.id===id);
+const prAll=x=>x.dx!==0&&x.pt===1;
+function prSave(id,dx,pt,miss){const L=prLog();L.push({at:new Date().toISOString(),id,dx,pt,miss:miss.slice(0,12)});if(L.length>300)L.splice(0,L.length-300);persist()}
+function renderPr(){
+  const own=PR.cur==='own',c=PRC.find(x=>x.id===PR.cur),L=prLog(),I=PR.in[PR.cur]=PR.in[PR.cur]||{dx:'',pt:''};
+  const mark=id=>{const r=prLast(id);return r?prAll(r)?'<span class="pr-m ok">맞음</span>':'<span class="pr-m no">다시</span>':''};
+  $('pr-list').innerHTML=PRC.map((x,i)=>`<button class="pbtn" data-pr="pick" data-id="${x.id}" aria-current="${x.id===PR.cur}"><span class="nm" style="font-family:var(--f-ui);font-size:15px">${i+1}. ${esc(x.t)} ${mark(x.id)}</span><span class="meta">${esc(x.who)}</span></button>`).join('')+`<button class="pbtn" data-pr="pick" data-id="own" aria-current="${own}"><span class="nm" style="font-family:var(--f-ui);font-size:15px">내 증례로 연습</span><span class="meta">직접 쓴 가상 증례의 점수 비교</span></button>`;
+  $('pr-q').innerHTML=(own?`<h3>내 가상 증례</h3><label class="pr-in">소견과 오늘 한 처치 <textarea id="pr-own" rows="5" placeholder="예: 右下6 自発痛、打診痛（−）。デンタル1枚。浸麻、麻抜、EMR 3根管。">${esc(PR.own.a)}</textarea></label><div class="pr-row"><label>진료 구분 <select id="pr-again"><option value="">초진</option><option value="1" ${PR.own.again?'selected':''}>재진 (치료 중)</option></select></label><label>생년월일 (6세 미만일 때) <input type="date" id="pr-birth" value="${esc(PR.own.birth)}"></label></div><p class="dim">실제 환자 이야기는 쓰지 마세요. 「AI 진단 후보 보기」를 누르면 이 글이 Claude로 보내집니다.</p>`
+    :`<h3>${esc(c.t)} <span class="dim" style="font-weight:400">${esc(c.who)}</span></h3>${c.before?`<p><b>지난 진료</b><br>${esc(c.before)}</p>`:''}<p><b>오늘 소견</b><br>${esc(c.q)}</p><p style="margin-bottom:4px"><b>오늘 한 처치</b></p><ul class="pr-did">${c.did.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`)
+    +`<label class="pr-in">내 진단명 <input id="pr-dx" value="${esc(I.dx)}" placeholder="병명이나 약어, 한국어도 됩니다" autocomplete="off"></label>
+    <label class="pr-in">내 점수 (한 줄에 항목 하나) <textarea id="pr-pt" rows="7" placeholder="初診料 000&#10;항목 이름 000&#10;합계만 알면 숫자만">${esc(I.pt)}</textarea></label><p class="dim" id="pr-sum"></p>
+    <div class="pr-row"><button class="btn primary" data-pr="grade">비교하기</button><button class="btn" data-pr="giveup">모르겠음 · 답 보기</button>${own?`<button class="btn" data-pr="ai" ${PR.busy?'disabled':''}>${PR.busy?'AI가 읽는 중…':'AI 진단 후보 보기'}</button>`:''}</div>
+    <p class="dim">${wareki(PRD)} 진료, ${PT_VER} 点数表 기준. 歯科疾患管理料처럼 신고·문서 요건이 있는 항목은 문제에 적힌 경우만 셉니다.${billCfg().bukka?' 物価対応料도 셉니다.':''}</p>`;
+  prSum();$('pr-out').innerHTML=PR.res&&PR.res.id===PR.cur?prResult(PR.res):`<div class="empty">진단명과 점수를 먼저 쓰고 「비교하기」를 누르세요.<br>답은 그 전에 나오지 않습니다.</div>`;
+  const n=L.length,dx=L.filter(x=>x.dx!=null),miss={};L.slice(-60).forEach(x=>(x.miss||[]).forEach(k=>miss[k]=(miss[k]||0)+1));const top=Object.entries(miss).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  $('pr-stat').innerHTML=n?`<h3>내 연습 기록</h3><p>${n}번 비교 · 진단 맞음 ${dx.filter(x=>x.dx===1).length}/${dx.length} · 점수 모두 맞음 ${L.filter(x=>x.pt===1).length}/${n}</p>${top.length?`<p>자주 틀린 항목: ${top.map(([k,v])=>`${esc(k)} ${v}번`).join(', ')}</p>`:''}<div class="pr-row"><button class="btn small" data-pr="wrong">틀린 문제 풀기</button><button class="btn small ghost" data-pr="reset">${PR.arm?'정말 지우기':'기록 지우기'}</button></div>`:''}
+function prSum(){const el=$('pr-sum');if(!el)return;const U=prPoints($('pr-pt').value);el.textContent=U.L.length?`적은 항목의 합: ${U.sum}점${U.typed!=null&&U.typed!==U.sum?` (합계로 적은 ${U.typed}점과 다릅니다)`:''}`:U.typed!=null?`합계만 비교합니다: ${U.typed}점`:''}
+const PR_ST={ok:'맞음',diff:'점수가 다름',miss:'빠짐',extra:'앱의 답에 없음'};
+function prResult(r){const{B,D,R,U,c}=r,ds={ok:'맞음',more:'맞지만 더 적은 진단이 있음',stage:'병명은 맞고 단계가 다름',no:'다름',unknown:'앱이 모르는 이름이라 비교하지 못함',none:'쓰지 않음'};
+  const tot=U.total,only=!U.L.length&&U.typed!=null;
+  return `<h3>진단</h3>`+(D?`<p class="pr-v ${D.st==='ok'?'ok':'no'}">${ds[D.st]}</p><table class="mg-tb"><tr><th>예시 답</th><td><b>${D.want.map(x=>esc(x.abbr)).join(', ')}</b> ${D.want.map(x=>esc(x.name)).join(', ')}</td></tr><tr><th>내 답</th><td>${esc(r.dx||'—')}</td></tr></table>${D.okMore.length?`<p class="dim">${D.okMore.map(x=>esc(x.name)).join(', ')}도 이 소견에서 함께 적을 수 있습니다.</p>`:''}${D.bad.length?`<p class="dim">${D.bad.map(x=>esc(x.name)).join(', ')}은(는) 이 소견만으로는 근거가 부족합니다.</p>`:''}<p>${esc(c.why)}</p>`
+    :`<p>내 진단: <b>${esc(r.dx||'—')}</b></p><p class="dim">직접 쓴 증례의 진단은 앱이 정답을 정하지 않습니다. 「AI 진단 후보 보기」는 참고 의견만 보여 줍니다.</p>`)+
+  `<h3>점수</h3><p class="pr-v ${r.pt===1?'ok':'no'}">${tot==null?`앱의 답 ${B.total}점`:tot===B.total?`합계 맞음 · ${B.total}점${r.pt===1||only?'':'. 항목은 다른 곳이 있습니다'}`:`내 합계 ${tot}점 · 앱의 답 ${B.total}점 (${tot>B.total?'+':'−'}${Math.abs(tot-B.total)})`}</p>
+  <div class="mg-sc" style="max-height:none"><table class="mg-tb"><tr><th>항목</th><th>앱</th><th>나</th><th>결과</th></tr>${R.map(x=>`<tr class="pr-${only||tot==null?'':x.st}"><td>${esc(x.name)}${x.est?' <i class="est">추정</i>':''}${x.st==='extra'?'':x.mine&&x.mine.name!==x.name?`<div class="dim">내가 쓴 이름: ${esc(x.mine.name)}</div>`:''}</td><td>${x.pt==null?'—':x.pt}</td><td>${x.mine?x.mine.pt==null?'점수 없음':x.mine.pt:'—'}</td><td>${only||tot==null?'':PR_ST[x.st]}</td></tr>`).join('')}<tr><th>合計</th><th>${B.total}</th><th>${tot==null?'—':tot}</th><th></th></tr></table></div>
+  ${B.est?'<p class="dim">「추정」은 문제에 적힌 내용만으로 정해지지 않아 앱이 가정한 항목입니다.</p>':''}${B.notes.length?`<details open><summary>왜 이 점수인가</summary><ul class="pr-did">${B.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></details>`:''}
+  <p class="dim">진단은 전형적인 소견의 예시 답이고, 점수는 이 앱의 계산입니다. 의심스러우면 교과서와 点数表로 확인하세요.</p>
+  <div class="pr-row"><button class="btn" data-pr="again">다시 풀기</button>${PR.cur==='own'?'':'<button class="btn primary" data-pr="next">다음 문제</button>'}</div>`}
+function prGrade(give){const own=PR.cur==='own',I=PR.in[PR.cur];
+  const c=own?{a:PR.own.a+(I.dx.trim()?'\n':''),again:PR.own.again,birth:PR.own.birth}:PRC.find(x=>x.id===PR.cur);
+  if(own&&!PR.own.a.trim())return toast('소견과 처치를 먼저 쓰세요');if(!give&&(!I.dx.trim()||!I.pt.trim()))return toast(!I.dx.trim()?'진단명을 먼저 쓰세요. 모르면 「모르겠음」을 누르세요':'점수를 먼저 쓰세요. 모르면 「모르겠음」을 누르세요');
+  const{parsed,B}=prVisit(c);if(own&&!parsed.groups.length&&!parsed.rx.length)return toast('앱이 읽을 수 있는 처치가 없습니다. 右下6 CR充填처럼 부위와 처치를 쓰세요');
+  const U=prPoints(I.pt),R=prCompare(B.items,U),D=own?null:prDx(c,I.dx),only=!U.L.length&&U.typed!=null,pt=U.total===B.total&&(only||R.every(x=>x.st==='ok'))?1:0;
+  PR.res={id:PR.cur,c,B,U,R,D,pt,dx:I.dx.trim()};
+  prSave(PR.cur,D?(D.st==='ok'?1:0):null,pt,[...(D&&D.st!=='ok'?['진단: '+D.want.map(x=>x.abbr).join(',')]:[]),...(only||!U.L.length?[]:R.filter(x=>x.st!=='ok').map(x=>x.k))]);renderPr();
+  if(innerWidth<1100)$('pr-out').scrollIntoView({block:'start'})}
+async function prAi(){const memo=PR.own.a.trim();if(!memo)return toast('소견과 처치를 먼저 쓰세요');if(!sampleFn)return toast('이 화면에서는 AI를 쓸 수 없습니다. claude.ai 웹(Chrome)이나 데스크톱 앱에서 열어 주세요');if(PR.busy)return;
+  PR.busy=true;renderPr();let html='';
+  try{const r=await sampleFn.json(`歯科の学習用の架空症例です。所見だけを根拠に、考えられる診断名を可能性の高い順に最大3つ挙げてください。書かれていない所見を作らないこと。根拠が足りなければ空配列にし、need に必要な検査を書くこと。why と need は韓国語で短く。JSON だけで返答: {"dx":[{"name":"病名","why":"..."}],"need":["..."]}\n\n症例:\n<<<\n${memo.slice(0,3000)}\n>>>`);
+    const d=Array.isArray(r&&r.dx)?r.dx.filter(x=>x&&x.name).slice(0,3):[],n=Array.isArray(r&&r.need)?r.need.slice(0,5):[];
+    html=`<h3>AI 진단 후보 (정답 아님 · 직접 확인)</h3>${d.length?`<ul class="pr-did">${d.map(x=>`<li><b>${esc(String(x.name))}</b> ${esc(String(x.why||''))}</li>`).join('')}</ul>`:'<p>소견이 모자라 후보를 내지 않았습니다.</p>'}${n.length?`<p>더 확인할 것: ${n.map(x=>esc(String(x))).join(', ')}</p>`:''}`}
+  catch(e){html=`<p>${esc(AI_ERR[e&&e.code]||'연결 문제로 읽지 못했습니다. 다시 눌러 주세요.')}</p>`}
+  PR.busy=false;renderPr();if(PR.cur==='own')$('pr-out').insertAdjacentHTML('afterbegin',`<div class="pr-ai">${html}</div>`)}
+document.addEventListener('input',e=>{const id=e.target.id;if(!/^pr-/.test(id))return;const I=PR.in[PR.cur];
+  if(id==='pr-dx')I.dx=e.target.value;else if(id==='pr-pt'){I.pt=e.target.value;prSum()}else if(id==='pr-own')PR.own.a=e.target.value;else if(id==='pr-birth')PR.own.birth=e.target.value;else if(id==='pr-again')PR.own.again=!!e.target.value});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pr]');if(!b)return;const a=b.dataset.pr,arm=PR.arm;PR.arm=false;
+  const go=id=>{PR.cur=id;PR.res=null;renderPr();$('pr-q').scrollIntoView({block:'nearest'})};
+  if(a==='pick')go(b.dataset.id);else if(a==='grade')prGrade();else if(a==='giveup')prGrade(true);else if(a==='ai')prAi();
+  else if(a==='again'){PR.in[PR.cur]={dx:'',pt:''};go(PR.cur)}
+  else if(a==='next'||a==='wrong'){const i=PRC.findIndex(x=>x.id===PR.cur),O=[...PRC.slice(i+1),...PRC.slice(0,i+1)],x=a==='next'?O[0]:O.find(x=>{const r=prLast(x.id);return r&&!prAll(r)});if(!x)return toast('틀린 채로 남은 문제가 없습니다');PR.in[x.id]={dx:'',pt:''};go(x.id)}
+  else if(a==='reset'){if(!arm){PR.arm=true;return renderPr()}state.practice={log:[]};persist();renderPr()}});
+
 /* ---------- lecture notes mode ---------- */
 let mode='clinic';
-try{if(localStorage.getItem(LS+'.mode')==='lecture')mode='lecture'}catch(_){}
+try{{const m=localStorage.getItem(LS+'.mode');if(m==='lecture'||m==='practice')mode=m}}catch(_){}
 function lecSample(){
   const fix=(h,c,u)=>({heard:h,correct:c,unsure:!!u});
   return {id:uid(),title:'악교정수술 강의 (Le Fort I · III · BSSO)',created:today(),src:'',parts:[
@@ -3424,11 +3522,12 @@ const lecCur=()=>(state.notes||(state.notes=[])).find(n=>n.id===state.lecCur)||s
 let lecPending=null,lecBusy=null;
 const md2=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
 function setMode(m){
+  if(m!==mode&&(micState==='listening'||micState==='starting')){micCancel();toast('화면을 바꿔 녹음을 멈췄습니다')}
   mode=m;try{localStorage.setItem(LS+'.mode',m)}catch(_){}
-  $('clinic').hidden=m!=='clinic';$('lecture').hidden=m!=='lecture';
+  $('clinic').hidden=m!=='clinic';$('lecture').hidden=m!=='lecture';$('practice').hidden=m!=='practice';
   document.querySelectorAll('[data-act="mode"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
-  $('brand-sub').textContent=m==='clinic'?'메모를 적으면 2号紙 · 1号紙 · 処方箋 · 患者説明으로 정리합니다':'강의를 녹음하면 용어를 바로잡아 노트로 정리합니다';
-  if(m==='lecture')renderLec();
+  $('brand-sub').textContent=m==='clinic'?'메모를 적으면 2号紙 · 1号紙 · 処方箋 · 患者説明으로 정리합니다':m==='practice'?'진단과 점수를 먼저 써 보고 앱의 답과 비교합니다':'강의를 녹음하면 용어를 바로잡아 노트로 정리합니다';
+  if(m==='lecture')renderLec();if(m==='practice')renderPr();
 }
 function renderLec(){
   if(!Array.isArray(state.notes))state.notes=[];
@@ -6090,7 +6189,7 @@ function adopt(d,how,o={}){
   state=d;if(!Array.isArray(state.sets))state.sets=defaultSets();
   const mine=!same||oL.length>=dL.length;state.log=mine?oL:dL;state.logPrev=old.logPrev;mergeLogs(mine?dL:oL,d.logPrev);
   state.staff=o.staff||(had?old.staff:d.staff||[]);undoOpen=!had&&!o.staff&&activeStaff().length>0;
-  state.lockMin=old.lockMin||d.lockMin;state.live=old.live||d.live;state.lastFiles=old.lastFiles;state.lastFile=old.lastFile;state.nextNo=Math.max(old.nextNo||1,d.nextNo||1);
+  state.lockMin=old.lockMin||d.lockMin;state.live=old.live||d.live;state.lastFiles=old.lastFiles;if(old.practice&&!((d.practice||{}).log||[]).length)state.practice=old.practice;state.lastFile=old.lastFile;state.nextNo=Math.max(old.nextNo||1,d.nextNo||1);
   numberPatients();state.cur=state.patients.some(p=>p.id===state.cur)?state.cur:state.patients[0]?.id||null;
   LOG(how,{ds:visitMap(),cs:clinMap(),info:`환자 ${state.patients.length}명`});clinReset()}
 addEventListener('storage',e=>{if(e.key!==LS||!e.newValue)return;let A;try{A=(JSON.parse(e.newValue).staff||[]).filter(s=>!s.off)}catch(_){return}
