@@ -286,6 +286,9 @@ i.est{font-style:normal;font-size:11px;color:#b45309;border:1px solid currentCol
 .ai-tips .tip{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.55}.ai-tips .tip:last-child{border-bottom:0}.ai-tips .tsrc{display:block;font-size:12px;margin-top:2px}
 .hxcard{margin:0 0 12px;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--surface)}
 .hx-h{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:14px}.hx-h b{margin-right:4px}.hx-h .btn{margin-left:auto}
+.hxok,.hxask{font-size:13.5px;padding:2px 9px;border-radius:99px;font-weight:600;border:1px solid currentColor}.hxask{background:var(--warn-soft);color:var(--warn)}.hxok{border-color:var(--line)}
+.hxnote,.dupbox,.ackbox{margin:0 0 12px;border:1.5px solid var(--warn);border-radius:var(--r);padding:10px 12px;background:var(--warn-soft);font-size:14px;line-height:1.6}.hxnote>div,.dupbox>div{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.hxnote p{margin:6px 0 0;font-size:12.5px}.ackbox label{display:flex;flex-direction:column;gap:5px;font-weight:600}.ackbox input,.dupbox input{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:inherit;min-width:0;width:100%;box-sizing:border-box}
+.bakline{margin:0;padding:0 12px 12px;font-size:12.5px;line-height:1.55}.bakline.due{color:var(--warn);font-weight:600}.btn:disabled{opacity:.45;cursor:not-allowed}#modetag{align-self:center;white-space:nowrap}.nofill{border:1.5px solid var(--stamp);color:var(--stamp);font-weight:700;padding:2px 9px;border-radius:var(--r);font-size:13px}.rxnone{border:1px dashed var(--line);border-radius:var(--r);padding:14px;font-weight:600;margin-bottom:12px}
 .hxchip{font-size:13.5px;padding:2px 9px;border-radius:99px;background:var(--stamp-soft);color:var(--stamp);font-weight:600}
 .hx-ed{margin-top:10px;display:flex;flex-direction:column;gap:8px}
 .hx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 12px;font-size:14px}.hx-grid label{display:flex;gap:6px;align-items:center;cursor:pointer}.hx-grid input{width:17px;height:17px}
@@ -436,7 +439,7 @@ i.est{font-style:normal;font-size:11px;color:#b45309;border:1px solid currentCol
 
 <header class="top"><div class="in">
   <div class="brand"><h1>歯科カルテ整理帳</h1><p id="brand-sub">메모를 적으면 2号紙 · 1号紙 · 処方箋 · 患者説明으로 정리합니다</p></div>
-  <div class="top-actions"><span class="modes" role="group" aria-label="모드"><button data-act="mode" data-m="clinic" aria-pressed="true">진료 기록</button><button data-act="mode" data-m="lecture" aria-pressed="false">강의 노트</button></span><button class="btn" data-mg="lock" id="btn-me" hidden></button><button class="btn" data-mg="open" id="btn-mg">관리</button><button class="btn" data-act="toggle-data" id="btn-data">데이터 내보내기 / 불러오기</button></div>
+  <div class="top-actions"><span class="modes" role="group" aria-label="모드"><button data-act="mode" data-m="clinic" aria-pressed="true">진료 기록</button><button data-act="mode" data-m="lecture" aria-pressed="false">강의 노트</button></span><button class="btn" data-mg="lock" id="btn-me" hidden></button><button class="btn" data-mg="open" id="btn-mg">관리</button><span class="nofill" id="modetag"></span><button class="btn" data-act="toggle-data" id="btn-data">데이터 내보내기 / 불러오기</button></div>
 </div></header>
 <div class="notice"><div>프로토타입입니다. 정리는 이 브라우저 안에서 이루어지고, AI로 정리할 때(녹음을 멈출 때 포함)만 메모·녹음·첨부 사진·강의 원문과 그 환자의 나이·주의사항(알레르기·병력·복용약)·진행 중인 상병이 Claude로 보내집니다. 이름과 생년월일은 보내지 않습니다. 실제 환자 정보는 넣지 말고 가상 증례로 써 보세요. 정리 결과, 특히 처방 내용은 반드시 직접 확인하세요.</div></div>
 
@@ -460,6 +463,7 @@ i.est{font-style:normal;font-size:11px;color:#b45309;border:1px solid currentCol
     <div class="panel-h"><h2>환자</h2></div>
     <div class="plist" id="plist"></div>
     <form class="addp" id="addp"><input id="newp" placeholder="새 환자 이름" aria-label="새 환자 이름"><button class="btn small" type="submit">추가</button></form>
+    <p class="bakline" id="bakline"></p>
   </aside>
 
   <section class="panel">
@@ -470,7 +474,10 @@ i.est{font-style:normal;font-size:11px;color:#b45309;border:1px solid currentCol
         <label for="vdate">진료일 <input type="date" id="vdate"></label>
       </div>
       <div class="hxcard" id="hxcard"></div>
+      <div class="hxnote" id="hxnote" hidden></div>
       <div class="safety" id="safety" hidden></div>
+      <div class="ackbox" id="ackbox" hidden><label>금기 경고가 있는데도 저장하는 이유 <input id="ackwhy" placeholder="예: 원인 약은 다른 계열로 확인됨"></label></div>
+      <div class="dupbox" id="dupbox" hidden></div>
       <div class="plan" id="plan" hidden></div>
       <div class="rxsug" id="rxsug" hidden></div>
       <div class="rec" id="mic">
@@ -595,7 +602,7 @@ const QUADS={'右上':'UR','左上':'UL','右下':'LR','左下':'LL','우상':'U
 const QJP={UR:'右上',UL:'左上',LR:'右下',LL:'左下'};
 const REGION={'全顎':'全顎','上下顎':'全顎','전악':'全顎','上顎':'上顎','상악':'上顎','下顎':'下顎','하악':'下顎'};
 const TOOTH_SRC='(?<![A-Za-z])(右上|左上|右下|左下|우상|좌상|우하|좌하|UR|UL|LR|LL)\\s?([1-8](?:[1-8]|[-~〜][1-8])*|[A-E](?:[A-E]|[-~〜][A-E])*)|#([1-8][1-8])|(全顎|上下顎|上顎|下顎|전악|상악|하악)(?![洞동骨골])';
-const PLAN_RE=/(次回|다음\s?(?:내원|번|회)?|(?<![A-Za-z])next(?![A-Za-z]))\s*[:：]?\s*([^。\n]*)/i;
+const PLAN_RE=/(次回|다음(?!과|날|\s?과\s?같)\s?(?:내원|번|회)?|(?<![A-Za-z])next(?![A-Za-z]))\s*[:：]?\s*([^。\n]*)/i;
 
 const C_ANES='麻酔が切れるまで（2〜3時間）は、唇やほおをかまないよう食事を控えてください。';
 const C_TEMP='治療中の歯には仮のふたが入っています。その歯で硬いもの・粘着性のものをかまないでください。';
@@ -781,6 +788,9 @@ function wordState(body,i,len,isDx,id){
   if(!isDx&&(new RegExp('^'+J+'(?:予定|予約|検討|計画|相談|提案|希望|勧め|すすめ|必要|예정|계획|상담|권유|예약|필요|하기로)').test(after)||(id!=='tbi'&&new RegExp('^'+J+'(?:説明|설명)').test(after))||/(?:明日|明後日|来週|来月|後日|今後|将来|内日|내일|모레|다음\s?(?:주|달)|나중에|추후)(?:に|は|の|에)?\s*$/.test(before)))return'예정 · 설명';
   return'';
 }
+/* "以前 右下6 抜髄", "来週 左下8 抜歯": the time word stands before the tooth, the treatment after it */
+const LEAD_RE=/(?:以前|過去に|前医|他院|昔|前回|昨年|去年|先月|先週|(?:\d+|数)\s*(?:年|か月|ヶ月|カ月|ヵ月|週間?|日)前|예전|이전에|작년|지난\s?(?:달|주|번)|타\s?병원|(?:\d+|몇)\s*(?:년|개월|달|주|일)\s*전|明日|明後日|来週|来月|後日|今後|将来|내일|모레|나중에|추후)(?:に|の|で|は|에|의|에서)?\s*$/;
+const planClean=t=>t.replace(/^(?:には|は|に)?[\s:：、,，・]*/,'').replace(/[\s、,，・]+$/,'').replace(/^(?:来院|内院|予約|アポ)?(?:時|日)?(?:に|は|には)?$/,'');
 function siteFrom(m){
   if(m[1]){const q=QUADS[m[1]];return{teeth:expandTeeth(m[2]).map(t=>({q,t})),region:null}}
   if(m[3]){const a=+m[3][0],n=+m[3][1];const q={1:'UR',2:'UL',3:'LL',4:'LR',5:'UR',6:'UL',7:'LL',8:'LR'}[a];
@@ -913,6 +923,11 @@ function parse(memo,p){
     // taken elsewhere, stopped, declined or an allergy note: not a prescription of today
     const off=tail.match(RX_OFF),act=tail.search(RX_ACT);const pre=text.slice(0,h.idx).match(/[^。\n]*$/)[0];
     const preOff=/(?:アレルギー|알레르기|既往|以前|過去|前回|前医|他院|이전|예전|지난번)[^。\n]{0,10}$/.test(pre);
+    const np=pre.match(PLAN_RE);
+    if(np&&(planClean(np[2])===''||/予定|検討|예정|검토/.test(tail))){
+      warnings.push(`${h.orig}: 次回 예정으로 읽어 오늘 처방에 넣지 않았습니다. 오늘 처방이면 줄을 바꿔 적으세요`);
+      for(let k=h.idx;k<end;k++)chars[k]=' ';return}
+    if(np)warnings.push(`${h.orig}: 次回와 같은 문장에 있지만 오늘 처방으로 넣었습니다. 다음 번 처방이면 지우세요`);
     if((off&&(act<0||off.index<act||/中止|休薬|処方しない|処方せず|出さない|不要|禁忌|使用不可|중단|중지|처방\s*안|처방하지|금기/.test(off[0])||/^\s*(?:\d+\s*mg\s*)?(?:を|は|も)?\s*(?:内服中|服用中|복용\s*중)/.test(tail)))||preOff){
       const st=off?s+off.index+off[0].length:s;
       warnings.push(`${h.orig}: "${text.slice(h.idx,Math.min(st+4,end)).trim()}" 로 읽어 오늘 처방에 넣지 않았습니다`);
@@ -926,36 +941,56 @@ function parse(memo,p){
     for(let k=h.idx;k<end;k++)chars[k]=' ';
   });
   text=chars.join('');
+  // "次回 …" holds to the end of its sentence, also when tooth numbers follow it
+  const planIv=[...text.matchAll(new RegExp(PLAN_RE.source,'gi'))].map(m=>({s:m.index,w:m.index+m[1].length,e:m.index+m[0].length}));
   // sites
   const groupsRaw=[];
   for(const m of text.matchAll(new RegExp(TOOTH_SRC,'g'))){
     const site=siteFrom(m);const prev=groupsRaw[groupsRaw.length-1];
-    if(prev&&/^[\s,，、・と및&]*$/.test(text.slice(prev.e,m.index))){
+    const pv=planIv.find(v=>m.index>v.s&&m.index<v.e)||null;
+    if(prev&&prev.pv===pv&&/^[\s,，、・と및&]*$/.test(text.slice(prev.e,m.index))){
       site.teeth.forEach(t=>{if(!prev.site.teeth.some(x=>tkey(x)===tkey(t)))prev.site.teeth.push(t)});
       if(site.region)prev.site.region=site.region;prev.e=m.index+m[0].length;
-    }else groupsRaw.push({site,s:m.index,e:m.index+m[0].length});
+    }else groupsRaw.push({site,s:m.index,e:m.index+m[0].length,pv});
   }
   const segs=[];
   const firstS=groupsRaw.length?groupsRaw[0].s:text.length;
   if(text.slice(0,firstS).trim())segs.push({site:null,body:text.slice(0,firstS)});
-  groupsRaw.forEach((g,i)=>segs.push({site:g.site,body:text.slice(g.e,i+1<groupsRaw.length?groupsRaw[i+1].s:text.length)}));
+  groupsRaw.forEach((g,i)=>{const end=i+1<groupsRaw.length?groupsRaw[i+1].s:text.length;
+    if(!g.pv){const lead=(text.slice(0,g.s).match(/[^、,，。;；\n]*$/)[0].match(LEAD_RE)||[''])[0];segs.push({site:g.site,body:text.slice(g.e,end),lead});return}
+    const cut=Math.min(end,g.pv.e),rest=text.slice(cut,end),mid=/[^\s:：、,，・はに]/.test(text.slice(g.pv.w,g.s));
+    segs.push({site:g.site,plan:text.slice(g.e,cut),mid});
+    // a sentence after the plan belongs to the tooth written before the plan
+    if(/[^\s。、,，.]/.test(rest)){const b=[...segs].reverse().find(x=>x.plan==null);if(b)b.body+='。'+rest;else segs.push({site:g.site,body:rest})}});
   // segments
-  const groups=[];
+  const groups=[],planned=[];
   for(const sg of segs){
     let body=sg.body;let plan=null;
     const site=sg.site||{teeth:[],region:null};
     const keys=site.teeth.map(tkey);const label=palmer(sg.site);
-    const pm=body.match(PLAN_RE);
-    if(pm){
-      const raw=pm[2].replace(/^[\s:：]+/,'').trim();
+    if(sg.plan!=null){
+      const raw=planClean(sg.plan);if(!raw){warnings.push(`次回 뒤의 ${label}에 할 일이 적혀 있지 않습니다`);continue}
+      const t=scan(raw,TX);planned.push({label,keys,site,raw,hits:t.hits.filter(h=>!/^하지 않음/.test(wordState(raw,h.idx,h.m.length,false,h.def.id))).map(h=>h.def.id)});
+      if(scan(t.rest,DIAG).hits.length)warnings.push(`${label} "${raw}" 의 진단명은 次回 뒤에 있어 오늘 진단에 넣지 않았습니다`);
+      if(sg.mid||/本日|今日|오늘/.test(raw))warnings.push(`${label} "${raw}" 을(를) 次回 예정으로 읽었습니다. 오늘 한 처치라면 "。"로 문장을 나누거나 次回보다 앞에 적으세요`);
+      continue}
+    const orig=body,later=[],sus=[];let pm,lastPm=null;
+    while((pm=body.match(PLAN_RE))){
+      const raw=planClean(pm[2]);
       body=body.slice(0,pm.index)+' '.repeat(pm[0].length)+body.slice(pm.index+pm[0].length);
-      if(raw)plan={raw,ids:[]};
+      if(raw)plan=plan?{raw:plan.raw+'、'+raw,ids:[]}:{raw,ids:[]};lastPm=lastPm||{index:pm.index,raw};
     }
     const t=scan(body,TX);const d=scan(t.rest,DIAG);const back=d.rest.split('');const skipped=[];
-    const keep=isDx=>h=>{const w=wordState(body,h.idx,h.m.length,isDx,h.def.id);if(!w)return true;for(let k=0;k<h.m.length;k++)back[h.idx+k]=h.m[k];skipped.push(`${h.m.trim()} (${w})`);return false};
+    const lead=sg.lead?sg.lead+' ':'';
+    const keep=isDx=>h=>{
+      // "抜歯は次回", "抜歯を次回行う"
+      if(!isDx&&lastPm&&h.idx<lastPm.index&&/^(?:術|手術|処置|治療|充填|수술|치료|처치)?\s*(?:は|を|も|은|는|을|를)\s*$/.test(orig.slice(h.idx+h.m.length,lastPm.index))){later.push(h.m.trim());return false}
+      const w=wordState(lead+body,lead.length+h.idx,h.m.length,isDx,h.def.id);if(!w)return true;
+      if(w==='의심'){const st=h.g.find(x=>x);if(!sus.some(x=>x.id===h.def.id))sus.push({id:h.def.id,abbr:h.def.ab(st),name:h.def.name(st),exp:h.def.exp})}for(let k=0;k<h.m.length;k++)back[h.idx+k]=h.m[k];skipped.push(`${h.m.trim()} (${w})`);return false};
     t.hits=t.hits.filter(keep(false));d.hits=d.hits.filter(keep(true));
     if(skipped.length)warnings.push(`${label?label+' ':''}${[...new Set(skipped)].join(', ')} → 오늘의 진단·처치·점수에서 뺐습니다. 다르면 고쳐 쓰세요`);
     if(sg.site&&site.teeth.length&&/^\s*(?:[、,，・&とと]\s*)?[1-8](?![\d.]|\s*(?:mm|㎜|本|歯|枚|回|日|年|か月|ヶ月|カ月|週|根|度|点|%|級|個|針|面|分|時|月|歳|kg|[/:]))/.test(body))warnings.push(`${label} 뒤의 숫자 "${body.trim().slice(0,6)}"이(가) 치아 번호인지 알 수 없습니다. 치아라면 "右下67"처럼 붙여 쓰세요`);
+    if(later.length){const more=lastPm.raw&&!/^(?:行|実施|施行|する|予定|しま|回|할|하기|예정|로)/.test(lastPm.raw)?'、'+lastPm.raw:'';const rest=plan&&plan.raw!==lastPm.raw?plan.raw.slice(lastPm.raw.length):'';plan={raw:later.join('、')+more+rest,ids:[]}}
     const findings=back.join('').split(/[。、,，;；\n]/).map(x=>x.replace(/[\s・:：→\-]+/g,' ').trim()).filter(x=>x.length>=2&&/[^\s\d()（）]/.test(x));
     // diagnoses
     const diags=[];
@@ -986,7 +1021,15 @@ function parse(memo,p){
     if(!sg.site&&!txs.length&&!diags.length&&!plan&&!findings.length)continue;
     if(sg.site&&!diags.length&&(txs.length||findings.length))warnings.push(`${label} 진단명이 없습니다 (이전에 등록된 상병도 없음)`);
     if(!sg.site&&diags.length)warnings.push('부위 없이 적힌 진단명은 1号紙에 올라가지 않습니다');
-    groups.push({palmer:label,keys,teeth:site.teeth,region:site.region,fdi:site.teeth.map(fdi),diags,txs:txs.map(x=>({id:x.id,ab:x.ab})),findings,plan,raw:body.replace(/\s+/g,' ').trim()});
+    groups.push({palmer:label,keys,teeth:site.teeth,region:site.region,fdi:site.teeth.map(fdi),diags,txs:txs.map(x=>({id:x.id,ab:x.ab})),findings,plan,raw:body.replace(/\s+/g,' ').trim(),...(sus.length?{sus}:{})});
+  }
+  // a plan written with its own tooth number joins that tooth, or stands alone; it is never today's treatment
+  for(const q of planned){
+    let g=groups.find(x=>x.palmer===q.label);
+    const hist=toothHistory(p,q.keys,q.site.region?q.label:null);
+    const ids=q.hits.map(id=>id==='rct'?(hist.size||g&&g.txs.length?'konkaku':(g?g.diags:openSick(p,q.keys,q.label).map(s=>({id:s.diagId}))).some(x=>x.id==='Per')?'kankon':'kanbatsu'):id);
+    if(!g){g={palmer:q.label,keys:q.keys,teeth:q.site.teeth,region:q.site.region,fdi:q.site.teeth.map(fdi),diags:[],txs:[],findings:[],plan:null,raw:''};groups.push(g)}
+    if(!g.plan)g.plan={raw:q.raw,ids};else if(!g.plan.raw.includes(q.raw)){g.plan.raw+='、'+q.raw;g.plan.ids.push(...ids.filter(i=>!g.plan.ids.includes(i)))}
   }
   return{groups,rx,warnings};
 }
@@ -1079,9 +1122,25 @@ function hxOf(p,extra){
   if(age!=null&&age<15&&!f.has('child')){f.add('child');if(ageMemo!=null)memoF.add('child')}
   return{f,alg,algMemo,unknown:[...new Set([...A.unknown,...M.unknown])],memoF,age,kg,kgMemo,meds:h.meds||'',allergy:h.allergy||''};
 }
+/* what the memos say about the patient and the patient card does not: today's memo and every earlier one */
+function noteHx(p,memo){
+  const base=hxOf(p),no=(p.hx||{}).no||[],L=[];
+  const put=(k,label,date)=>{if(!no.includes(k)&&!L.some(x=>x.k===k))L.push({k,label,date})};
+  const one=(m,date)=>{if(!m)return;const H=hxOf({hx:{},visits:[]},m);
+    for(const k of H.alg)if(!base.alg.has(k))put('a:'+k,(ALG_LABEL[k]||k)+' 알레르기',date);
+    H.unknown.forEach(u=>{if(!base.allergy.includes(u))put('u:'+u,u==='アレルギーあり'?'알레르기 있음 (원인 약 없음)':`알레르기 "${u}"`,date)});
+    for(const k of H.memoF)if(!base.f.has(k)&&!['child','preg','nsaid','pcn','cep','la'].includes(k))put('f:'+k,HXL[k],date)};
+  one(memo,'');[...(p.visits||[])].reverse().forEach(v=>one(v.memo,v.date));return L}
+/* the patient card, today's memo and unregistered notes of earlier visits together */
+function hxAll(p,memo){const H=hxOf(p,memo);
+  for(const x of noteHx(p,'')){const k=x.k.slice(2);if(x.k[0]==='a'){H.alg.add(k);if(['pcn','cep','la','nsaid'].includes(k))H.f.add(k)}else if(x.k[0]==='f')H.f.add(k);else if(!H.unknown.includes(k))H.unknown.push(k)}
+  return H}
+const ALG_JP={mac:'クラリスロマイシン',apap:'アセトアミノフェン',reba:'レバミピド'};
+function hxReg(p,k){const h=p.hx=p.hx||{},v=k.slice(2);if(k[0]==='f'||['pcn','cep','la','nsaid'].includes(v))h.flags=[...new Set([...(h.flags||[]),v])];else h.allergy=[h.allergy,ALG_JP[v]||v].filter(Boolean).join('、')}
+const algKnown=p=>{const H=hxOf(p);return !!(H.alg.size||H.allergy.trim())};
 const algKeys=H=>new Set([...H.alg].flatMap(k=>ALG_KEYS[k]||[]));
 function safety(parsed,p,memo){
-  const H=hxOf(p,memo);const f=H.f;const out=[];const add=(lv,t)=>{if(!out.some(x=>x.t===t))out.push({lv,t})};
+  const H=hxAll(p,memo);const f=H.f;const out=[];const add=(lv,t)=>{if(!out.some(x=>x.t===t))out.push({lv,t})};
   const keys=parsed.rx.map(r=>r.key);const unk=parsed.rx.filter(r=>r.unk);
   const unkIs=k=>unk.some(r=>ALG[k].test(r.gen));
   const NS=NSAIDS.some(k=>keys.includes(k))||unkIs('nsaid');const has=k=>keys.includes(k);
@@ -1089,7 +1148,7 @@ function safety(parsed,p,memo){
   const bleed=['batsu','nanbatsu','sekkai','srp','hogo','fop','enap','pcur','gect','sokotsu','apico','shotai','sokuha'].filter(x=>tx.has(x));
   const bone=['batsu','nanbatsu','sekkai','fop','sokotsu','apico','sokuha'].some(x=>tx.has(x));
   // allergies
-  for(const k of ['pcn','cep','mac','apap','reba'])if(H.alg.has(k)&&(ALG_KEYS[k].some(has)||unkIs(k)))add('stop',`${ALG_LABEL[k]} 알레르기로 적힌 환자에게 같은 계열 약 — 금기. `+({pcn:'마크롤라이드 등 다른 계열로 변경 검토',cep:'다른 계열로 변경 검토',mac:'다른 계열로 변경 검토',apap:'원인 약제와 반응 종류 확인',reba:'처방에서 빼는 것을 검토'}[k]));
+  for(const k of ['pcn','cep','mac','apap','reba'])if(H.alg.has(k)&&(ALG_KEYS[k].some(has)||unkIs(k)))if(k==='pcn')add('stop',`페니실린계 알레르기로 적힌 환자에게 페니실린계 약 — ${/アモキシ|サワシリン|パセトシン|ワイドシリン|amoxi|아목시|아목사/i.test([H.allergy,...[memo,...(p.visits||[]).map(v=>v.memo)].map(m=>memoAllergy(m||''))].join(' '))&&has('amox')?'이 성분의 과민증 이력이면 첨부문서상 금기(2.1).':'이 성분의 과민증 이력이면 금기(첨부문서 2.1), 다른 페니실린계·세펨계 이력이면 신중 투여(9.1.1)입니다. 원인 약과 반응을 확인하기 전에는 쓰지 마세요.'} 마크롤라이드 등 다른 계열로 변경 검토`);else add('stop',`${ALG_LABEL[k]} 알레르기로 적힌 환자에게 같은 계열 약 — 금기. `+({cep:'다른 계열로 변경 검토',mac:'다른 계열로 변경 검토',apap:'원인 약제와 반응 종류 확인',reba:'처방에서 빼는 것을 검토'}[k]));
   if(H.alg.has('pcn')&&(has('cfpn')||has('cdtr')||unkIs('cep')))add('warn','페니실린 알레르기 — 세펨계는 교차 과민 가능. 알레르기 종류(아나필락시스 여부) 확인');
   if(H.alg.has('cep')&&(has('amox')||unkIs('pcn')))add('warn','세펨 알레르기 — 페니실린계도 교차 과민 가능. 알레르기 종류(아나필락시스 여부) 확인');
   if(f.has('nsaid')&&NS)add('stop','NSAIDs 과민 · 아스피린 천식 환자에게 NSAIDs — 금기. 아세트아미노펜 저용량(1회 300mg 이하) 등 검토');
@@ -1164,7 +1223,7 @@ const RXD={ // brand, strength(mg), unit, default dose per time, prn count / reg
 const rxLine=(k,o={})=>{const d=RXD[k];const mg=o.mg||d.mg,per=o.per??d.per;
   return `${d.b}${mg}mg 1回${per}${d.u} `+(o.prn?`${o.when||'頓用'} ${o.prn}回分`:`${o.freq||d.freq} ${o.days||d.days}日分`)};
 function rxSuggest(parsed,p,memo){
-  const H=hxOf(p,memo);const f=H.f;const kg=H.kg,bad=algKeys(H),camBad=CAM_STOP.test(H.meds+memo)||CAM_WARN.test(H.meds+memo)||f.has('preg');
+  const H=hxAll(p,memo);const f=H.f;const kg=H.kg,bad=algKeys(H),camBad=CAM_STOP.test(H.meds+memo)||CAM_WARN.test(H.meds+memo)||f.has('preg');
   const tx=new Set(parsed.groups.flatMap(g=>g.txs.map(t=>t.id)));const dx=new Set(parsed.groups.flatMap(g=>g.diags.filter(d=>!d.inherited||g.txs.length).map(d=>d.id)));
   const hasCat=c=>parsed.rx.some(r=>r.cat===c);const out=[];
   // analgesic choice
@@ -2324,7 +2383,7 @@ function groupHTML(g){
   return h||'<span class="dim">—</span>';
 }
 /* insurance points: 社会保険歯科診療報酬点数早見表（令和8年6月1日実施, 日本歯科医師会）. adult rates only */
-const PT_VER='令和8年6月';
+const PT_VER='令和8年6月',FEE_FROM='2026-06-01';
 function billCfg(){return Object.assign({bukka:true,rxOut:true},state.billCfg||{})}
 const R3=(n,a)=>a[Math.min(Math.max(n,1),3)-1];
 const rootLab=n=>n>=3?'3根以上':n+'根';
@@ -2450,6 +2509,7 @@ function billBridge(g,gi,raw,ids,add,note,prevHas,P,ctx){
 }
 function toothBand(t){const m=String(t).match(/(?:現在歯|残存歯|現存歯|歯数|잔존치|현재치)\s?[:：]?\s?(\d{1,2})|(\d{1,2})\s?(?:本残存|歯残存)/);if(!m)return -1;const n=+(m[1]||m[2]);return n<10?0:n<20?1:2}
 function billVisit(v,prev,p){
+  if(v.date<FEE_FROM)return{items:[],notes:[`${v.date} 진료는 ${PT_VER} 点数表 시행(${FEE_FROM}) 전이라 점수를 계산하지 않았습니다. 그 날짜의 점수표로 따로 확인하세요.`],total:0,first:false,est:false,off:true};
   const items=[],notes=[];const cfg=billCfg();
   const add=(gi,name,pt,est)=>items.push({gi,name,pt,est:!!est});
   const note=t=>{if(!notes.includes(t))notes.push(t)};
@@ -2472,7 +2532,9 @@ function billVisit(v,prev,p){
   if(spec){if(!same.length)add(-1,`歯科診療特別対応加算${spec}`,[175,250,500][spec-1],!sm);
     if(!sm)note('著しく歯科診療が困難 체크로 特別対応加算1을 넣었습니다. 加算2·3이면 메모에 "特2"·"特3"처럼 적어 주세요.');
     note('特別対応加算 중에는 充填이 所定点数 +60/100(괄호 점수 아님), 光学印象은 所定点数로 계산됩니다.')}
-  if(cfg.bukka&&!same.length)add(-1,'歯科外来物価対応料',first?3:1);
+  if(cfg.bukka&&!same.length)add(-1,'歯科外来物価対応料',(first?3:1)*(v.date>='2027-06-01'?2:1)); // P100 注4: doubled from 令和9年6月
+  if(v.date>='2028-06-01')note('点数表는 보통 2년마다 바뀝니다. 이 진료일에는 새 점수표가 나왔을 수 있으니 확인하세요.');
+  if(!first&&prev.length&&!same.length){const d=new Date(prev[prev.length-1].date+'T00:00');d.setMonth(d.getMonth()+1);if(new Date(v.date+'T00:00')>=d)note('마지막 내원에서 1개월이 넘었습니다. 환자가 임의로 치료를 중단했던 경우는 初診으로 봅니다(A000 (9)). 발치 후 보철 대기나 치주병 등 계속되는 만성질환은 再診입니다(A000 (11)).')}
   let once={};
   v.parsed.groups.forEach((g,gi)=>{
     const raw=g.raw||g.findings.join(' ');const ids=new Set(g.txs.map(t=>t.id));const spl=ids.has('splint')?{set:ids.has('set'),bite:ids.has('bite'),insho:ids.has('insho')}:null;if(spl){ids.delete('set');ids.delete('bite');ids.delete('insho')}
@@ -2660,7 +2722,7 @@ function visitRows(v,draft,p){
 }
 function billRow(B,p){const yen=p?copay(B.total,p):null;
   const li=B.items.map(x=>`<li><span>${esc(x.name)}${x.est?' <i class="est">추정</i>':''}</span><b>${x.pt}</b></li>`).join('');
-  return `<tr class="bill"><td></td><td colspan="2"><details><summary>合計 <b>${B.total.toLocaleString()}点</b>${B.est?' <i class="est">추정 포함</i>':''} <span class="dim">· 내역</span>${yen!=null?` <span class="dim">· 窓口 ¥${yen.toLocaleString()} (${p.info.ratio}割)</span>`:''}</summary><ul class="bill-li">${li}</ul>${B.notes.length?`<ul class="bill-n">${B.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}</details></td><td class="c-pt"><b>${B.total}</b></td></tr>`;
+  return `<tr class="bill"><td></td><td colspan="2"><details><summary>${B.off?'점수 계산 안 함 (令和8年6月 전)':`合計 <b>${B.total.toLocaleString()}点</b>`}${B.est?' <i class="est">추정 포함</i>':''} <span class="dim">· 내역</span>${yen!=null?` <span class="dim">· 窓口 ¥${yen.toLocaleString()} (${p.info.ratio}割)</span>`:''}</summary><ul class="bill-li">${li}</ul>${B.notes.length?`<ul class="bill-n">${B.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}</details></td><td class="c-pt"><b>${B.off?'—':B.total}</b></td></tr>`;
 }
 function visitText(v){
   const L=[`${wareki(v.date)}`];
@@ -2674,7 +2736,7 @@ function visitText(v){
     lines.forEach((l,i)=>L.push((i===0?site:'　'.repeat(site.length))+' '+l));
   }
   if(v.parsed.rx.length){L.push('処方');v.parsed.rx.forEach(r=>L.push('　'+r.line))}
-  const p=cur();if(p){const B=billFor(v,p);L.push('合計 '+B.total+'点'+(B.est?'（推定を含む）':''))}
+  const p=cur();if(p){const B=billFor(v,p);L.push(B.off?'点数：計算対象外（令和8年6月より前）':'合計 '+B.total+'点'+(B.est?'（推定を含む）':''))}
   return L.join('\n');
 }
 
@@ -2797,6 +2859,12 @@ function flowFor(p,s){
   return{steps,done,lastPlan,planName:o?o.name+(pk?'':' (추천)'):''};
 }
 
+const RX_MARK=()=>state.live?'下書き・処方箋として使用不可':'練習用・調剤不可';
+/* today's prescription only: the memo being written, or what was saved for this date when nothing is being written */
+function rxNow(p,parsed,date){
+  if(parsed.rx.length)return{rx:parsed.rx,date,label:'작성 중 메모 기준'};if(parsed.groups.length)return null;
+  const v=[...p.visits].reverse().find(v=>v.date===date&&v.parsed.rx.length);return v?{rx:v.parsed.rx,date,label:`${md(date)} 저장한 기록 기준`,ack:(v.ack||[]).length>0,why:v.ackWhy}:null}
+const draftHold=src=>src.parsed&&src.parsed.rx.length>0&&!src.saved&&lastSafety.some(x=>x.lv==='stop');
 function renderOut(parsed,p){
   const out=$('out');const date=$('vdate').value||today();
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
@@ -2822,17 +2890,19 @@ function renderOut(parsed,p){
     <div class="sheet-wrap"><table class="sheet s1"><thead><tr><th>部位</th><th>傷病名</th><th>開始</th><th>終了</th><th>転帰</th></tr></thead><tbody>${rows||'<tr><td colspan="5"><div class="empty">등록된 상병이 없습니다. 메모에 부위와 진단명(예: 右下6 Pul)을 적으면 추가됩니다.</div></td></tr>'}</tbody></table></div>`;
   }
   else if(tab==='rx'){
-    const src=parsed.rx.length?{rx:parsed.rx,date,label:'작성 중 메모 기준'}:(()=>{const v=[...p.visits].reverse().find(v=>v.parsed.rx.length);return v?{rx:v.parsed.rx,date:v.date,label:`${md(v.date)} 기록 기준`}:null})();
-    out.innerHTML=src?`<div class="out-tools"><p>${src.label}. 일반명 처방(【般】) 형식의 초안입니다.</p><button class="btn small" data-act="copy" data-what="rx">처방 복사</button></div>
+    const src=rxNow(p,parsed,date),old=p.visits.filter(v=>v.parsed.rx.length&&v.date!==(src?src.date:'')).reverse(),bad=!!parsed.rx.length&&lastSafety.some(x=>x.lv==='stop');
+    out.innerHTML=(src?`<div class="out-tools"><p>${src.label}. 일반명 처방(【般】) 형식의 초안입니다.</p><button class="btn small" data-act="copy" data-what="rx" ${bad?'disabled':''}>처방 복사</button></div>
       ${lastSafety.length?`<ul class="warns" style="margin-bottom:10px">${lastSafety.map(x=>`<li class="${x.lv==='stop'?'stop':''}">${x.lv==='stop'?'⛔ ':''}${esc(x.t)}</li>`).join('')}</ul>`:''}
-      <div class="rxdoc"><div class="rh"><b>処方箋</b><span>${esc(p.name)} 様　交付 ${wareki(src.date)}</span></div>
+      ${src.ack?`<ul class="warns" style="margin-bottom:10px"><li class="stop">금기 경고를 확인하고 저장한 처방${src.why?` · 이유: ${esc(src.why)}`:''}</li></ul>`:''}
+      <div class="rxdoc"><div class="rh"><b>処方箋</b><span class="nofill">${RX_MARK()}</span><span>${esc(p.name)} 様　${wareki(src.date)}</span></div>
       <div class="rb">${src.rx.map(r=>`<div class="${r.missing.length?'miss':''}">${esc(r.line)}</div>`).join('')}</div>
       <div class="rf">下書き：用量・用法・日数・アレルギー・併用薬は歯科医師が最終確認すること</div></div>`
-      :'<div class="empty">처방이 없습니다. 예: ロキソニン60mg 1回1錠 頓用 5回分</div>';
+      :`<div class="rxnone">本日の処方なし <span class="dim" style="font-weight:400">(${md(date)} · 처방을 넣으려면 예: ロキソニン60mg 1回1錠 頓用 5回分)</span></div>`)+
+      (old.length?`<details class="rxold"><summary>지난 처방 ${old.length}건 (오늘 처방이 아닙니다)</summary>${old.map(v=>`<div style="margin:10px 0"><b>${esc(v.date)}</b>${v.parsed.rx.map(r=>`<div class="dim">${esc(r.line)}</div>`).join('')}<button class="btn small" data-act="rx-again" data-id="${v.id}">메모에 다시 넣기</button></div>`).join('')}</details>`:'');
   }
   else if(tab==='ex'){
-    const src=hasDraft?{parsed,label:'작성 중 메모 기준'}:last?{parsed:last.parsed,label:`${md(last.date)} 기록 기준`}:null;
-    out.innerHTML=src?`<div class="out-tools"><p>${src.label}. 환자에게 건네는 일본어 설명문입니다.</p><button class="btn small" data-act="copy" data-what="ex">설명문 복사</button></div><div class="explain">${esc(explain(src.parsed))}</div>`
+    const src=hasDraft?{parsed,label:'작성 중 메모 기준'}:last?{parsed:last.parsed,saved:true,label:`${md(last.date)} 기록 기준`}:null;
+    out.innerHTML=src?`<div class="out-tools"><p>${src.label}. 환자에게 건네는 일본어 설명문입니다.</p><button class="btn small" data-act="copy" data-what="ex" ${draftHold(src)?'disabled':''}>설명문 복사</button></div>${draftHold(src)?'<ul class="warns" style="margin-bottom:10px"><li class="stop">⛔ 금기 경고가 풀리지 않아 약 설명을 뺐고, 복사도 막았습니다.</li></ul>':''}<div class="explain">${esc(explain(src.parsed,draftHold(src)))}</div>`
       :'<div class="empty">메모를 적으면 환자용 설명문이 만들어집니다.</div>';
   }
   else if(tab==='fl'){
@@ -2849,13 +2919,17 @@ function renderOut(parsed,p){
   }
 }
 
-function explain(parsed){
+function explain(parsed,hold){
   const L=['本日の治療内容',''];const cautions=new Set();
-  const groups=parsed.groups.filter(g=>g.diags.length||g.txs.length);
+  const groups=parsed.groups.filter(g=>g.diags.length||g.txs.length||(g.sus||[]).length);
+  const EXAM=/(?:精査|再検査|精密検査|検査|CT|EPT|レントゲン|X-?P|정밀|검사)[^、]{0,8}(?:予定|検討|예정)/;
   for(const g of groups){
     L.push('■ '+siteName(g));
     const ds=g.diags.map(d=>d.exp).filter(Boolean);
     if(ds.length)L.push('　状態：'+ds.join('／'));
+    const S=g.sus||[];
+    if(S.length){L.push('　・'+S.map(d=>'「'+(d.exp||d.name)+'」').join('または')+'の可能性があります。まだ確定した診断ではありません。');
+      if(g.findings.some(x=>EXAM.test(x)))L.push('　・診断を確かめるため、詳しい検査を行う予定です。')}
     const ex=g.txs.map(t=>TXMAP[t.id]).filter(t=>t.exp).map(t=>t.exp);
     if(g.txs.some(t=>t.id==='shinma'||t.id==='denma')&&!g.txs.some(t=>['kanbatsu','batsu','nanbatsu'].includes(t.id)))ex.unshift('麻酔をしてから治療しました。');
     ex.forEach(e=>L.push('　・'+e));
@@ -2868,7 +2942,8 @@ function explain(parsed){
     plans.forEach(g=>{const names=g.plan.ids.map(id=>TXMAP[id].name);L.push(`　・${siteName(g)}：${names.length?names.join('、'):g.plan.raw}`)});
     L.push('');
   }
-  if(parsed.rx.length){
+  if(parsed.rx.length&&hold){L.push('お薬');L.push('　・歯科医師が確認中です。');L.push('')}
+  else if(parsed.rx.length){
     L.push('お薬');
     parsed.rx.forEach(r=>L.push(`　・${r.gen.replace(/錠|カプセル$/,'')}（${r.cat}）`));
     cautions.add('お薬は指示どおりに服用してください。');
@@ -2917,32 +2992,41 @@ function renderLive(){
   const w=parsed.warnings;
   const sf=safety(parsed,p,previewMemo!=null?previewMemo:$('memo').value);lastSafety=sf;
   $('safety').hidden=!sf.length;$('safety').innerHTML=sf.length?`<h4>⚠ 안전 체크 <span class="dim" style="font-weight:400">· 환자 주의사항 기준</span></h4><ul>${sf.map(x=>`<li class="${x.lv}"><b>${x.lv==='stop'?'금기 · 중지':'주의'}</b> ${esc(x.t)}</li>`).join('')}</ul>`:'';
+  const memoNow=previewMemo!=null?previewMemo:$('memo').value,stops=sf.filter(x=>x.lv==='stop').length;renderNote(p,memoNow);
+  $('ackbox').hidden=!stops;if(!stops)$('ackwhy').value='';if(!$('dupbox').hidden&&$('dupbox').dataset.k!==JSON.stringify([p.id,$('vdate').value,memoNow.trim()]))$('dupbox').hidden=true;
+  if(parsed.rx.length&&!algKnown(p)&&!(p.hx||{}).algNone&&!noteHx(p,memoNow).some(x=>x.k[0]!=='f'))w.push('알레르기를 확인하지 않은 환자의 처방입니다. 위에서 「물어봤고 없음」을 누르거나 알레르기를 적으세요');
+  if(sf.length)w.unshift(`위 안전 체크에 ${stops?`금기 ${stops}건`:''}${stops&&sf.length>stops?' · ':''}${sf.length>stops?`주의 ${sf.length-stops}건`:''}이 있습니다${stops?'. 해결하기 전에는 처방과 설명문을 복사할 수 없습니다':''}`);
   $('warns').innerHTML=w.length?w.map(x=>`<li>${esc(x)}</li>`).join(''):(parsed.groups.length||parsed.rx.length?'<li class="ok">자동 점검에서 찾은 문제는 없습니다. 내용은 직접 확인하세요.</li>':'<li class="ok">메모를 입력하면 여기에 확인할 점이 표시됩니다.</li>');
   renderPlan(parsed,p);renderRxSug(parsed,p);renderOut(parsed,p);hydrate($('out'));
   return parsed;
 }
 
 let hxOpen=false;
+/* allergy is always one of three: known, asked and none, or not asked yet */
+const hxHead=(p,L)=>`${algKnown(p)?'':noteHx(p,'').some(x=>x.k[0]!=='f')?'<span class="hxask">알레르기 기록 있음 · 아래에서 등록하세요</span>':(p.hx||{}).algNone?`<span class="hxok">알레르기 없음 확인 (${esc(p.hx.algNone)})</span>`:'<span class="hxask">알레르기 미확인</span><button class="btn small" data-act="hx-none">물어봤고 없음</button>'}${L.map(x=>`<span class="hxchip">${esc(x)}</span>`).join('')}`;
+function renderNote(p,memo){const L=noteHx(p,memo),b=$('hxnote');b.hidden=!L.length;
+  b.innerHTML=L.length?`<b>메모에만 있고 환자 정보에 없는 내용</b>${L.map(x=>`<div>${esc(x.label)} <span class="dim">${x.date?md(x.date)+' 기록':'지금 메모'}</span> <button class="btn small" data-act="hx-reg" data-k="${esc(x.k)}">환자 정보에 등록</button> <button class="btn small ghost" data-act="hx-no" data-k="${esc(x.k)}">해당 없음</button></div>`).join('')}<p class="dim">등록하지 않아도 이 환자의 안전 체크에는 계속 씁니다.</p>`:''}
 function renderHx(){
   const p=cur();if(!p)return;const h=p.hx||{};const L=hxSummary(p);
-  $('hxcard').innerHTML=`<div class="hx-h"><b>환자 주의사항</b>${L.length?L.map(x=>`<span class="hxchip">${esc(x)}</span>`).join(''):'<span class="dim">알레르기 · 병력 · 복용약 없음 (미확인이면 입력하세요)</span>'}<button class="btn small" data-act="hx-edit">${hxOpen?'닫기':'편집'}</button></div>`+
+  $('hxcard').innerHTML=`<div class="hx-h"><b>환자 주의사항</b>${hxHead(p,L)}<button class="btn small" data-act="hx-edit">${hxOpen?'닫기':'편집'}</button></div>`+
    (hxOpen?`<div class="hx-ed"><div class="hx-grid">${HX.map(([k,l])=>`<label><input type="checkbox" data-hx="${k}" ${(h.flags||[]).includes(k)?'checked':''}> ${esc(l)}</label>`).join('')}</div>
-    <label class="hx-in">알레르기 (기타) <input id="hx-allergy" value="${esc(h.allergy||'')}" placeholder="예: ペニシリン（発疹）, 라텍스"></label>
+    <label class="hx-in">알레르기 (기타) <input id="hx-allergy" value="${esc(h.allergy||'')}" placeholder="예: ペニシリン（発疹・2020年・服用後30分・軽度）, 라텍스"></label>
     <label class="hx-in">생년월일 (6세 미만 점수용) <input id="hx-birth" type="date" value="${esc(h.birth||'')}" style="max-width:12em"></label>
     <label class="hx-in">체중 (kg, 소아 용량 계산용) <input id="hx-kg" inputmode="decimal" value="${esc(h.kg||'')}" placeholder="예: 20" style="max-width:8em"></label>
     <label class="hx-in">복용약 <input id="hx-meds" value="${esc(h.meds||'')}" placeholder="예: ワーファリン, プラリア, リピトール"></label>
     <p class="dim" style="margin:0;font-size:13px">복용약 이름(일본어 상품명 · 일반명)을 적으면 항응고제 · 골흡수억제제 등은 자동으로 표시됩니다.</p></div>`:'');
 }
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.hx;if(!k)return;const p=cur();p.hx=p.hx||{};const s=new Set(p.hx.flags||[]);e.target.checked?s.add(k):s.delete(k);p.hx.flags=[...s];persist();renderHx();renderLive()});
-document.addEventListener('input',e=>{if(!['hx-allergy','hx-meds','hx-kg','hx-birth'].includes(e.target.id))return;const p=cur();p.hx=p.hx||{};p.hx[{'hx-meds':'meds','hx-allergy':'allergy','hx-kg':'kg','hx-birth':'birth'}[e.target.id]]=e.target.value;persist();clearTimeout(window.__hxT);window.__hxT=setTimeout(()=>{renderLive();const sm=$('hxcard').querySelector('.hx-h');if(sm){const L=hxSummary(p);sm.innerHTML=`<b>환자 주의사항</b>${L.map(x=>`<span class="hxchip">${esc(x)}</span>`).join('')}<button class="btn small" data-act="hx-edit">닫기</button>`}},400)});
+document.addEventListener('input',e=>{if(!['hx-allergy','hx-meds','hx-kg','hx-birth'].includes(e.target.id))return;const p=cur();p.hx=p.hx||{};p.hx[{'hx-meds':'meds','hx-allergy':'allergy','hx-kg':'kg','hx-birth':'birth'}[e.target.id]]=e.target.value;persist();clearTimeout(window.__hxT);window.__hxT=setTimeout(()=>{renderLive();const sm=$('hxcard').querySelector('.hx-h');if(sm){const L=hxSummary(p);sm.innerHTML=`<b>환자 주의사항</b>${hxHead(p,L)}<button class="btn small" data-act="hx-edit">닫기</button>`}},400)});
 
 function planNextInsert(gi,nx){
   const p=cur();const memo=$('memo').value;const parsed=parse(memo,p);const g=parsed.groups[gi];if(!g)return;
   const lines=memo.split('\n');let k=-1;
   for(let i=0;i<lines.length;i++){const pg=parse(lines[i],p).groups;if(pg.some(x=>x.palmer===g.palmer)){k=i;break}}
   if(k<0){toast('메모에서 해당 부위 줄을 찾지 못했습니다');return}
-  const pm=lines[k].match(PLAN_RE);
-  lines[k]=pm?lines[k].slice(0,pm.index).replace(/[\s。、]+$/,'')+'。次回 '+nx:lines[k].replace(/[\s]+$/,'')+(/[。]$/.test(lines[k].trim())?'':'。')+'次回 '+nx;
+  const pm=lines[k].match(PLAN_RE),lg=parse(lines[k],p).groups;
+  if(lg.length>1)lines[k]=lines[k].replace(/[\s。]+$/,'')+`。次回 ${g.region&&!g.teeth.length?g.region:g.teeth.map(t=>QJP[t.q]+t.t).join('・')} ${nx}`;
+  else lines[k]=pm?lines[k].slice(0,pm.index).replace(/[\s。、]+$/,'')+'。次回 '+nx+lines[k].slice(pm.index+pm[0].length):lines[k].replace(/[\s]+$/,'')+(/[。]$/.test(lines[k].trim())?'':'。')+'次回 '+nx;
   $('memo').value=lines.join('\n');p.draft=$('memo').value;persist();renderLive();toast(`次回 ${nx} 를 넣었습니다`);
 }
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('plan-d'))planOpen.v=e.target.open},true);
@@ -2957,28 +3041,62 @@ function copyWhat(what){
   const has=parsed.groups.length||parsed.rx.length;const last=p.visits[p.visits.length-1];
   if(what==='s2'){const v=has?{date,parsed}:last;if(v)copyText(visitText(v))}
   if(what==='s1'){copyText(['部位\t傷病名\t開始\t終了\t転帰',...p.sick.map(s=>[s.key,s.abbr+'（'+s.name+'）',wareki(s.start),s.end?wareki(s.end):'',s.outcome||''].join('\t'))].join('\n'))}
-  if(what==='rx'){const rx=parsed.rx.length?parsed.rx:([...p.visits].reverse().find(v=>v.parsed.rx.length)?.parsed.rx||[]);copyText(rx.map(r=>r.line).join('\n'))}
+  if((what==='rx'||what==='ex')&&has&&lastSafety.some(x=>x.lv==='stop'))return toast('금기 경고를 먼저 해결하세요. 이유를 적고 저장한 뒤에는 복사할 수 있습니다');
+  if(what==='rx'){const x=rxNow(p,parsed,date);if(!x)return toast('오늘 처방이 없습니다');copyText([`【${RX_MARK()}】`,...x.rx.map(r=>r.line)].join('\n'))}
   if(what==='ex'){const src=has?parsed:last?.parsed;if(src)copyText(explain(src))}
 }
 
 /* ---------- events ---------- */
 let previewMemo=null;
+let dupOk=null;
+const DUP_SKIP=['shinma','denma','senjo'];
+/* the same treatment on the same tooth on the same day is already saved */
+function dupOf(p,date,memo,parsed,self){const n=t=>toHalf(t||'').replace(/[\s。、,，]/g,'');
+  for(const v of p.visits){if(v===self||v.date!==date)continue;if(n(memo)&&n(v.memo)===n(memo))return{v,what:'같은 내용'};
+    const L=[];for(const g of parsed.groups)for(const h of v.parsed.groups)if(g.palmer===h.palmer||g.keys.some(k=>h.keys.includes(k)))g.txs.forEach(t=>{if(!DUP_SKIP.includes(t.id)&&h.txs.some(x=>x.id===t.id))L.push(`${g.palmer} ${t.ab}`.trim())});
+    parsed.rx.forEach(r=>{if(r.key!=='unk'&&v.parsed.rx.some(x=>x.key===r.key))L.push(r.gen)});
+    if(L.length)return{v,what:[...new Set(L)].join(' · ')}}
+  return null}
+/* a disease starts on the first visit that names it: visits can be added late or taken away */
+function reStart(p,gone){const ch=[];
+  for(const s of p.sick){const at=v=>v.parsed.groups.some(g=>g.palmer===s.key&&g.diags.some(d=>d.id===s.diagId&&!d.inherited));
+    const floor=p.sick.filter(x=>x!==s&&x.key===s.key&&x.diagId===s.diagId&&x.end&&x.end<=s.start).map(x=>x.end).sort().pop()||'';
+    const f=p.visits.filter(v=>v.date>floor&&(!s.end||v.date<=s.end)&&at(v)).map(v=>v.date).sort()[0];
+    if(f&&(f<s.start||(gone&&gone===s.start&&f>s.start))){ch.push(`${s.key} ${s.abbr} 開始 ${s.start} → ${f}`);s.start=f}}
+  return ch}
+const firstMap=p=>new Map(p.visits.map(v=>{const B=billFor(v,p);return[v.id,B.off?'':(B.items.find(x=>/^(?:初診料|再診料)$/.test(x.name))||{}).name||'']}));
+/* runs a change of the visit list and says what it changed on the other visits */
+function reorder(p,fn,gone){const a=firstMap(p);fn();const ch=reStart(p,gone),b=firstMap(p);
+  for(const v of p.visits)if(a.has(v.id)&&a.get(v.id)!==b.get(v.id))ch.push(`${v.date} ${a.get(v.id)||'—'} → ${b.get(v.id)||'—'}`);return ch}
 let stopOk=null; // the exact patient + memo + warnings the doctor confirmed
 function saveVisit(memo){
   const p=cur();const ph=p.draftPhotos||[];if(!memo&&!ph.length){toast('메모가 비어 있습니다');return false}
   const stops=safety(parse(memo,p),p,memo).filter(x=>x.lv==='stop').map(x=>x.t);const key=JSON.stringify([p.id,memo,stops]);
-  if(stops.length&&stopOk!==key){stopOk=key;renderLive();toast('금기 경고가 있습니다. 확인했으면 한 번 더 저장을 누르세요');return false}
+  if(stops.length&&stopOk!==key){stopOk=key;renderLive();toast('금기 경고가 있습니다. 이유를 적고 한 번 더 저장을 누르세요');$('ackwhy').focus();return false}
+  const ackWhy=$('ackwhy').value.trim();if(stops.length&&!ackWhy){toast('금기인데도 저장하는 이유를 적으세요');$('ackwhy').focus();return false}
+  if(state.live&&!activeStaff().length){toast('개원 모드에서는 관리 → 담당자를 먼저 등록해야 저장됩니다');return false}
+  const vd=$('vdate').value||today(),dk=JSON.stringify([p.id,$('vdate').value,memo]),dup=dupOf(p,vd,memo,parse(memo,p));let dupWhy='';
+  if(dup&&!(dupOk&&dupOk.key===dk)){const x=$('dupbox');x.dataset.k=dk;x.hidden=false;x.innerHTML=`<b>${esc(vd)}에 이미 저장한 기록과 겹칩니다: ${esc(dup.what)}</b><br><span class="dim">그대로 추가하면 점수가 두 번 계산됩니다.</span><div><button class="btn small primary" data-act="dup-edit" data-id="${dup.v.id}">기존 기록 고치기</button><button class="btn small" data-act="dup-x">취소</button></div><div><input id="dupwhy" aria-label="따로 추가하는 이유" placeholder="따로 추가하는 이유 (예: 오후에 재내원)"><button class="btn small" data-act="dup-add">따로 추가</button></div>`;x.querySelector('[data-act="dup-add"]').dataset.k=dk;toast('같은 날 같은 처치가 이미 있습니다');x.scrollIntoView({block:'nearest'});return false}
+  if(dup)dupWhy=dupOk.why;dupOk=null;$('dupbox').hidden=true;
   stopOk=null;clinFlush(0,true);const snap=JSON.stringify({visits:p.visits,sick:p.sick,draft:p.draft,draftPhotos:ph});
-  const nv=addVisit(p,$('vdate').value||today(),memo,ph),nl=(state.log||[]).length;if(stops.length)nv.ack=stops;nv.by=whoNow();if(activeStaff().length)nv.conf=me&&me.role==='dr'?{by:whoNow(),at:nv.at}:null;LOG('기록 저장',{p,v:nv,info:nv.date+(stops.length?' · 금기 경고 확인 후 저장':'')});
+  let nv;const nl=(state.log||[]).length,moved=reorder(p,()=>{nv=addVisit(p,vd,memo,ph)});if(stops.length){nv.ack=stops;nv.ackWhy=ackWhy}if(dupWhy)nv.dupWhy=dupWhy;nv.by=whoNow();if(activeStaff().length)nv.conf=me&&me.role==='dr'?{by:whoNow(),at:nv.at}:null;LOG('기록 저장',{p,v:nv,info:nv.date+(stops.length?` · 금기 경고 확인 후 저장 (이유: ${ackWhy})`:'')+(dupWhy?` · 같은 날 중복 (이유: ${dupWhy})`:'')+(moved.length?' · '+moved.join(', '):'')});
   p.draftPhotos=[];p.draft='';
   if(!persist()){state.log.length=nl;Object.assign(p,JSON.parse(snap));clinB.set(p.id,clinFlat(p));render();toast('저장하지 못했습니다. 위 안내를 확인하세요');return false}
-  $('memo').value='';renderDraftPhotos();render();return true;
+  $('memo').value='';$('ackwhy').value='';renderDraftPhotos();render();saidMore=moved.length?`날짜 순서가 바뀌어 다시 계산했습니다: ${moved.join(', ')}`:'';return true;
 }
+let saidMore='';
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;
   const act=b.dataset.act;const p=cur();
   if(!['delvisit','delpatient','import','reset','set-del','set-reset','save'].includes(act))pendingConfirm=null;
   if(act==='pick'){state.cur=b.dataset.id;pendingConfirm=null;persist();render()}
+  else if(act==='hx-reg'){hxReg(p,b.dataset.k);persist();renderHx();renderLive();toast('환자 정보에 등록했습니다. 증상·시기는 편집에서 적으세요')}
+  else if(act==='hx-no'){p.hx=p.hx||{};p.hx.no=[...(p.hx.no||[]),b.dataset.k];persist();renderHx();renderLive()}
+  else if(act==='hx-none'){p.hx=p.hx||{};p.hx.algNone=today();persist();renderHx();renderLive()}
+  else if(act==='rx-again'){const v=p.visits.find(v=>v.id===b.dataset.id);if(!v)return;const m=$('memo').value.replace(/\s+$/,'');$('memo').value=(m?m+'\n':'')+v.parsed.rx.map(r=>r.line.replace(/^Rp\d+\)\s*(?:【般】)?/,'')).join('\n');p.draft=$('memo').value;persist();renderLive();toast('지난 처방을 메모에 넣고 안전 체크를 다시 했습니다. 확인 후 저장하세요')}
+  else if(act==='dup-edit'){$('dupbox').hidden=true;mgEdit=b.dataset.id;return mgOpen('edit')}
+  else if(act==='dup-add'){const w=$('dupwhy').value.trim();if(!w){$('dupwhy').focus();toast('따로 추가하는 이유를 적으세요');return}dupOk={key:b.dataset.k,why:w};document.querySelector(previewMemo!=null?'[data-act="ai-save"]':'[data-act="save"]').click()}
+  else if(act==='dup-x'){$('dupbox').hidden=true}
   else if(act==='hx-edit'){hxOpen=!hxOpen;renderHx()}
   else if(act==='plan-pick'){p.planPick=p.planPick||{};const k=b.dataset.k;p.planPick[k]=p.planPick[k]===b.dataset.o?undefined:b.dataset.o;if(!p.planPick[k])delete p.planPick[k];persist();renderLive()}
   else if(act==='plan-next'){planNextInsert(+b.dataset.gi,b.dataset.nx)}
@@ -2988,15 +3106,15 @@ document.addEventListener('click',async e=>{
     $('memo').value=m.slice(0,i)+b.dataset.line+m.slice(e);p.draft=$('memo').value;persist();renderLive();toast('용량을 채웠습니다. 확인 후 저장하세요')}
   else if(act==='save'){
     pendingConfirm=null;
-    if(saveVisit($('memo').value.trim()))toast('기록을 저장했습니다');
+    if(saveVisit($('memo').value.trim()))toast(saidMore||'기록을 저장했습니다');
   }
   else if(act==='clear'){const text=$('memo').value,n=(p.draftPhotos||[]).length;binPhotos(p,(p.draftPhotos||[]).map(x=>x.id));renderDraftPhotos();if(text.trim()){clinAct(p,'메모 글 지움',`${text.trim().length}자`,()=>binPut(p,'memo',{text}));toast(BIN_MSG(n?`메모 글과 사진 ${n}장을`:'메모 글을'))}p.draft='';$('memo').value='';persist();renderLive()}
   else if(act==='copy')copyWhat(b.dataset.what);
   else if(act==='delvisit'){
     const k='v'+b.dataset.id,tv=p.visits.find(v=>v.id===b.dataset.id);if(tv&&tv.conf&&!needDr())return;
-    if(pendingConfirm===k){pendingConfirm=null;const ok=tx(()=>{const dv=p.visits.find(v=>v.id===b.dataset.id);p.visits=p.visits.filter(v=>v!==dv);const was=p.sick;
-      if(dv.sickIds)p.sick=p.sick.filter(x=>!dv.sickIds.includes(x.id)||p.visits.some(v=>v.parsed.groups.some(g=>g.palmer===x.key&&g.diags.some(d=>d.id===x.diagId))));
-      dv.voidSick=was.filter(x=>!p.sick.includes(x));dv.void={at:new Date().toISOString(),by:whoNow()};p.voided=[...(p.voided||[]),dv];LOG('기록 삭제',{p,v:dv,info:dv.date})});render();if(ok)toast('휴지통으로 옮겼습니다')}
+    if(pendingConfirm===k){pendingConfirm=null;let ch=[];const ok=tx(()=>{const dv=p.visits.find(v=>v.id===b.dataset.id);const was=p.sick;ch=reorder(p,()=>{p.visits=p.visits.filter(v=>v!==dv);
+      if(dv.sickIds)p.sick=p.sick.filter(x=>!dv.sickIds.includes(x.id)||p.visits.some(v=>v.parsed.groups.some(g=>g.palmer===x.key&&g.diags.some(d=>d.id===x.diagId))))},dv.date);
+      dv.voidSick=was.filter(x=>!p.sick.includes(x));dv.void={at:new Date().toISOString(),by:whoNow()};p.voided=[...(p.voided||[]),dv];LOG('기록 삭제',{p,v:dv,info:dv.date+(ch.length?' · '+ch.join(', '):'')})});render();if(ok)toast('휴지통으로 옮겼습니다'+(ch.length?`. 다시 계산: ${ch.join(', ')}`:''))}
     else{pendingConfirm=k;renderLive()}
   }
   else if(act==='delpatient'){
@@ -3159,7 +3277,7 @@ document.addEventListener('click',e=>{
   else if(a==='ai-apply'&&aiResult){const p=cur();if(aiResult.pid!==p.id){leavePatient();return}aiPrev=$('memo').value;$('memo').value=aiResult.memo;p.draft=aiResult.memo;if(aiResult.rec)setRec('');persist();renderAi('applied');renderLive()}
   else if(a==='ai-save'&&aiResult){const r=aiResult;if(r.pid!==cur()?.id){leavePatient();return}
     if($('memo').value.trim()!==r.src){toast('AI 정리 뒤에 메모가 바뀌었습니다. 다시 정리하거나 메모로 가져가 고치세요');return}
-    if(saveVisit(r.memo)){previewMemo=null;$('aibox').hidden=true;if(r.rec)setRec('');aiResult=null;renderLive();toast('확인한 기록을 저장했습니다')}}
+    if(saveVisit(r.memo)){previewMemo=null;$('aibox').hidden=true;if(r.rec)setRec('');aiResult=null;renderLive();toast(saidMore||'확인한 기록을 저장했습니다')}}
   else if(a==='rec-ai')runAi();
   else if(a==='rec-to-memo'){const t=$('rec-text').value.trim();if(t){appendMemo(t);setRec('')}}
   else if(a==='rec-clear')setRec('');
@@ -5972,7 +6090,7 @@ function adopt(d,how,o={}){
   state=d;if(!Array.isArray(state.sets))state.sets=defaultSets();
   const mine=!same||oL.length>=dL.length;state.log=mine?oL:dL;state.logPrev=old.logPrev;mergeLogs(mine?dL:oL,d.logPrev);
   state.staff=o.staff||(had?old.staff:d.staff||[]);undoOpen=!had&&!o.staff&&activeStaff().length>0;
-  state.lockMin=old.lockMin||d.lockMin;state.lastFile=old.lastFile;state.nextNo=Math.max(old.nextNo||1,d.nextNo||1);
+  state.lockMin=old.lockMin||d.lockMin;state.live=old.live||d.live;state.lastFiles=old.lastFiles;state.lastFile=old.lastFile;state.nextNo=Math.max(old.nextNo||1,d.nextNo||1);
   numberPatients();state.cur=state.patients.some(p=>p.id===state.cur)?state.cur:state.patients[0]?.id||null;
   LOG(how,{ds:visitMap(),cs:clinMap(),info:`환자 ${state.patients.length}명`});clinReset()}
 addEventListener('storage',e=>{if(e.key!==LS||!e.newValue)return;let A;try{A=(JSON.parse(e.newValue).staff||[]).filter(s=>!s.off)}catch(_){return}
@@ -6014,7 +6132,7 @@ async function makeBackup(pw){
   const split=async(head,u)=>{let i=0;do{await add({...head,i,end:(i+1)*PIECE>=u.length},u.subarray(i*PIECE,(i+1)*PIECE));i++}while(i*PIECE<u.length)};
   await split({t:'state'},new TextEncoder().encode(js));
   for(const id of ids){let f;try{f=await photoGet(id);if(!f)throw 0;await split({t:'file',id,type:f.type||''},new Uint8Array(await f.arrayBuffer()));done++}catch(e){if(f&&e!==0)throw e;lost++}}
-  await add({t:'end',files:done},new Uint8Array());return{blob:new Blob(out),files:done,lost}}
+  await add({t:'end',files:done},new Uint8Array());return{blob:new Blob(out),files:done,lost,ids}}
 async function*lines(blob){const r=blob.stream().getReader(),d=new TextDecoder();let part=[];for(;;){const{done,value}=await r.read();if(done)break;const t=d.decode(value,{stream:true}).split('\n');part.push(t[0]);for(let i=1;i<t.length;i++){yield part.join('');part=[t[i]]}}const x=part.join('');if(x)yield x}
 /* reads the file to its end before anything is replaced; each(file) then receives the files one at a time */
 async function openBackup(blob,pw){
@@ -6072,15 +6190,15 @@ function chartPrint(p){let el=$('print-sheet');if(!el){el=document.createElement
   const done=()=>{R.classList.remove('sheet-print');removeEventListener('beforeprint',on);removeEventListener('afterprint',done)};addEventListener('afterprint',done);try{window.print()}catch(e){}setTimeout(()=>{if(!seen){done();toast('여기서는 인쇄 창을 열 수 없습니다. 파일로 저장한 뒤 인쇄하세요')}},600)}
 /* ----- monthly summary for typing into a receipt computer ----- */
 function monthRows(ym){
-  return state.patients.map(p=>{const vs=p.visits.filter(v=>v.date.slice(0,7)===ym);if(!vs.length)return null;const day={};let est=false;
-    vs.forEach(v=>{const B=billFor(v,p);(day[v.date]=day[v.date]||{pt:0,items:[]}).pt+=B.total;day[v.date].items.push(...B.items);est=est||B.est});
-    const D=Object.keys(day);return{p,days:D.length,pt:D.reduce((a,d)=>a+day[d].pt,0),pay:copay(1,p)==null?null:D.reduce((a,d)=>a+copay(day[d].pt,p),0),est,unconf:vs.filter(v=>activeStaff().length&&!v.conf).length,day}}).filter(Boolean)}
+  return state.patients.map(p=>{const vs=p.visits.filter(v=>v.date.slice(0,7)===ym);if(!vs.length)return null;const day={};let est=false,off=0,okPt=0;
+    vs.forEach(v=>{const B=billFor(v,p);(day[v.date]=day[v.date]||{pt:0,items:[]}).pt+=B.total;day[v.date].items.push(...B.items);est=est||B.est;if(B.off)off++;if(v.conf)okPt+=B.total});
+    const D=Object.keys(day);return{p,days:D.length,pt:D.reduce((a,d)=>a+day[d].pt,0),pay:copay(1,p)==null?null:D.reduce((a,d)=>a+copay(day[d].pt,p),0),est,off,okPt,unconf:vs.filter(v=>activeStaff().length&&!v.conf).length,day}}).filter(Boolean)}
 const cell=x=>{let s=String(x??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
 function monthCsv(ym){const L=[['診療月','患者番号','氏名','フリガナ','生年月日','性別','保険者番号','記号','番号','枝番','負担割合','診療日','項目','点数','推定','確定']];
   monthRows(ym).forEach(r=>{const p=r.p,i=p.info||{},h=p.hx||{};p.visits.filter(v=>v.date.slice(0,7)===ym).forEach(v=>billFor(v,p).items.forEach(x=>L.push([ym,p.no,p.name,i.kana,h.birth,{M:'男',F:'女'}[h.sex]||'',i.insNo,i.insKigo,i.insBan,i.insEda,i.ratio?i.ratio+'割':'',v.date,x.name,x.pt,x.est?'推定':'',!activeStaff().length?'':v.conf?'確定':'未確定'])))});
   return '\ufeff'+L.map(r=>r.map(cell).join(',')).join('\r\n')}
 /* ----- management window ----- */
-var mgTab='staff',mgMsg='',mgYm=null,mgArm='',mgEdit=null;
+var backDup='',mgTab='staff',mgMsg='',mgYm=null,mgArm='',mgEdit=null;
 function mgClose(){if(devMic){dict?.stop().catch(()=>{});devMicEnd()}$('mg').hidden=true;$('mg-b').innerHTML='';mgArm='';mgEdit=null}
 function mgOpen(t){mgTab=t||mgTab;mgMsg='';mgArm='';$('mg').hidden=false;mgDraw();$('mg').querySelector('.mg-box').focus()}
 let mgCodes='';
@@ -6090,7 +6208,7 @@ async function mgDraw(){
   clinFlush();
   const t=mgTab;$('mg-t').innerHTML=['info','edit','hist'].includes(t)?`<b>${{info:'환자 정보',edit:'기록 수정',hist:'이 기록의 이력'}[t]}</b>`:MGT.map(([k,l])=>`<button type="button" class="tab" data-mg="tab" data-t="${k}" aria-selected="${k===t}">${l}</button>`).join('');
   const B=$('mg-b'),msg=mgMsg?`<p class="mg-msg" role="status">${esc(mgMsg)}</p>`:'';
-  if(t==='staff'){B.innerHTML=msg+`<p>담당자를 등록하면 로그인해야 열리고, 누가 적고 고쳤는지 남습니다. 치과의사가 아닌 사람이 저장한 기록은 치과의사가 승인할 때까지 <b>미승인</b>으로 표시됩니다.</p>
+  if(t==='staff'){B.innerHTML=msg+`<h3>사용 방식</h3><label class="mg-in"><select data-mgc="live"><option value="">연습 모드</option><option value="1" ${state.live?'selected':''}>개원 모드 (연습)</option></select></label><p class="dim">연습 모드는 담당자 없이도 저장됩니다. 개원 모드는 담당자를 등록하고 로그인해야 저장되고, 치과의사 승인 전 기록은 확정 점수에서 빠집니다. 어느 쪽이든 아직 실제 환자 정보는 넣지 마세요.</p>`+`<p>담당자를 등록하면 로그인해야 열리고, 누가 적고 고쳤는지 남습니다. 치과의사가 아닌 사람이 저장한 기록은 치과의사가 승인할 때까지 <b>미승인</b>으로 표시됩니다.</p>
     <table class="mg-tb"><tr><th>이름</th><th>역할</th><th></th></tr>${(state.staff||[]).map(s=>`<tr><td>${esc(s.name)}</td><td>${ROLE[s.role]}${s.off?' · 사용 중지':''}</td><td><button class="btn small" data-mg="staff-off" data-id="${s.id}">${s.off?'다시 사용':'사용 중지'}</button></td></tr>`).join('')||'<tr><td colspan="3" class="dim">등록된 담당자가 없습니다. 지금은 잠금 없이 열립니다.</td></tr>'}</table>
     <h3>${(state.staff||[]).length?'담당자 추가 · 비밀번호 바꾸기':'첫 담당자 등록 (치과의사)'}</h3><p class="dim">같은 이름을 다시 등록하면 비밀번호가 바뀝니다.</p><div class="mg-f"><label>이름<input id="st-name" autocomplete="off"></label><label>역할<select id="st-role">${Object.entries(ROLE).filter(([k])=>activeStaff().some(s=>s.role==='dr')||k==='dr').map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label><label>비밀번호 (${PW_RULE})<input id="st-pw" type="password" autocomplete="new-password"></label><label>비밀번호 확인<input id="st-pw2" type="password" autocomplete="new-password"></label></div><button class="btn primary" data-mg="staff-add">등록</button>
     <h3>자동 잠금</h3><label class="mg-in"><select data-mgc="lock">${[1,3,5,10,15,30].map(m=>`<option ${m===(state.lockMin||5)?'selected':''}>${m}</option>`).join('')}</select> 분 동안 쓰지 않으면 잠금 (녹음 중 제외)</label>
@@ -6106,11 +6224,11 @@ async function mgDraw(){
     B.innerHTML=msg+`<h3>파일 백업 (사진 · 스캔 포함, 암호화)</h3><p class="${f&&dd<7?'mg-ok':'mg-w'}">${f?`마지막 파일 백업: ${jt(f)} (${dd}일 전)`:'아직 파일로 백업하지 않았습니다.'}</p><div class="mg-f"><label>백업 비밀번호 (${PW_RULE})<input id="bk-pw" type="password" autocomplete="new-password"></label></div><button class="btn primary" data-mg="bk-save">백업 파일 만들기</button>
     <p class="dim">USB나 다른 컴퓨터에 옮겨 두세요. 이 비밀번호를 잊으면 백업을 열 수 없습니다.</p>
     ${(u=>`<p class="${u>.8?'mg-w':'dim'}">글 자료 저장 공간 약 ${Math.min(100,Math.round(u*100))}% 사용${u>.8?'. 거의 찼습니다. 지금 파일 백업을 만들고, 휴지통의 필요 없는 환자를 완전 삭제하세요. 가득 차면 새 기록이 저장되지 않습니다.':' (사진·스캔은 따로 계산)'}</p>`)(lsUse())}
-    <h3>백업 파일에서 복원</h3><div class="mg-f"><label>백업 파일<input id="bk-file" type="file" accept=".json,application/json"></label><label>그 파일의 비밀번호<input id="bk-pw2" type="password" autocomplete="off"></label></div><button class="btn" data-mg="bk-open">${mgArm==='bk-open'?'지금 데이터를 바꿉니다 · 확인':'복원'}</button>
+    <h3>백업 파일에서 복원</h3><div class="mg-f"><label>백업 파일<input id="bk-file" type="file" accept=".json,application/json"></label><label>그 파일의 비밀번호<input id="bk-pw2" type="password" autocomplete="off"></label></div><button class="btn" data-mg="bk-open">${mgArm==='bk-open'?'지금 데이터를 바꿉니다 · 확인':'복원'}</button> <button class="btn" data-mg="bk-test">바꾸지 않고 내용만 확인</button>
     <h3>자동 백업 (이 브라우저 안)</h3><p class="dim">저장할 때마다 자동으로 남깁니다. 최근 30일 동안의 하루 마지막 상태와 가장 새로운 3개를 둡니다. 오래된 것은 다음에 저장할 때 지웁니다. 사진 · 스캔은 들어가지 않습니다. 브라우저 데이터를 지우거나 컴퓨터가 고장 나면 함께 사라지니 파일 백업을 대신하지 못합니다.</p>
     ${keys===null?'<p class="mg-w">이 브라우저에서는 자동 백업을 쓸 수 없습니다. 파일 백업을 자주 하세요.</p>':`<div class="mg-sc"><table class="mg-tb"><tr><th>시각</th><th></th></tr>${keys.map(k=>`<tr><td>${esc(k)}시</td><td><button class="btn small" data-mg="bak-restore" data-k="${esc(k)}">${mgArm==='bak'+k?'이 상태로 되돌림 · 확인':'이 상태로 되돌리기'}</button></td></tr>`).join('')||'<tr><td colspan="2" class="dim">아직 없습니다. 기록을 저장하면 몇 초 뒤 생깁니다.</td></tr>'}</table></div>`}`}
   else if(t==='month'){mgYm=mgYm||today().slice(0,7);const R=monthRows(mgYm);
-    B.innerHTML=msg+`<label class="mg-in">진료월 <input type="month" data-mgc="ym" value="${mgYm}"></label><div class="mg-sc"><table class="mg-tb"><tr><th>환자</th><th>実日数</th><th>点数</th><th>窓口 부담</th><th>확인할 것</th></tr>${R.map(r=>`<tr><td>${esc(r.p.no)} ${esc(r.p.name)}</td><td>${r.days}</td><td>${r.pt.toLocaleString()}</td><td>${r.pay==null?'부담비율 없음':'¥'+r.pay.toLocaleString()}</td><td>${[r.est?'추정 점수 포함':'',r.unconf?`미승인 ${r.unconf}건`:'',(r.p.info||{}).insNo?'':'보험 정보 없음'].filter(Boolean).join(' · ')||'—'}</td></tr>`).join('')||'<tr><td colspan="5" class="dim">이 달의 기록이 없습니다.</td></tr>'}${R.length?`<tr><th>합계 ${R.length}명</th><th>${R.reduce((a,r)=>a+r.days,0)}</th><th>${R.reduce((a,r)=>a+r.pt,0).toLocaleString()}</th><th></th><th></th></tr>`:''}</table></div>
+    B.innerHTML=msg+`<label class="mg-in">진료월 <input type="month" data-mgc="ym" value="${mgYm}"></label><div class="mg-sc"><table class="mg-tb"><tr><th>환자</th><th>実日数</th><th>点数</th>${activeStaff().length?'<th>그중 확정</th>':''}<th>窓口 부담</th><th>확인할 것</th></tr>${R.map(r=>`<tr><td>${esc(r.p.no)} ${esc(r.p.name)}</td><td>${r.days}</td><td>${r.pt.toLocaleString()}</td>${activeStaff().length?`<td>${r.okPt.toLocaleString()}</td>`:''}<td>${r.pay==null?'부담비율 없음':'¥'+r.pay.toLocaleString()}</td><td>${[r.off?`점수표 시행 전 ${r.off}건 계산 안 함`:'',r.est?'추정 점수 포함':'',r.unconf?`미승인 ${r.unconf}건`:'',(r.p.info||{}).insNo?'':'보험 정보 없음'].filter(Boolean).join(' · ')||'—'}</td></tr>`).join('')||'<tr><td colspan="6" class="dim">이 달의 기록이 없습니다.</td></tr>'}${R.length?`<tr><th>합계 ${R.length}명</th><th>${R.reduce((a,r)=>a+r.days,0)}</th><th>${R.reduce((a,r)=>a+r.pt,0).toLocaleString()}</th>${activeStaff().length?`<th>${R.reduce((a,r)=>a+r.okPt,0).toLocaleString()}</th>`:''}<th></th><th></th></tr>`:''}</table></div>
     <button class="btn primary" data-mg="csv">CSV로 저장</button><button class="btn" data-mg="csv-copy">CSV 복사</button>
     <p class="mg-w">이 CSV는 レセコン에 옮겨 적거나 대조할 때 쓰는 내역표입니다. 청구용 전자 レセプト(UKE) 파일이 아니라서 그대로 청구할 수 없습니다. 공비·고액요양비·병용 제한도 계산하지 않습니다.</p>`}
   else if(t==='trash'){const T=state.trash||[];B.innerHTML=msg+`<p>삭제한 환자, 진료기록, 스캔, 세팔로 사진, 메모 사진과 글은 여기 남습니다. 診療録은 진료 완료일부터 5년 보존이 원칙입니다.</p><div class="mg-sc"><table class="mg-tb"><tr><th>환자</th><th>삭제</th><th></th></tr>${T.map(x=>`<tr><td>${esc(x.p.no||'')} ${esc(x.p.name)}<div class="dim">내원 ${x.p.visits.length}회</div></td><td>${jt(x.at)}<div class="dim">${esc(whoTxt(x.by))}</div></td><td><button class="btn small" data-mg="tr-back" data-id="${x.p.id}">되살리기</button> <button class="btn small danger" data-mg="tr-purge" data-id="${x.p.id}">${mgArm==='tr'+x.p.id?(keep5(x.p)?'5년이 안 됐습니다 · 그래도 완전 삭제':'완전 삭제 · 확인'):'완전 삭제'}</button></td></tr>`).join('')||'<tr><td colspan="3" class="dim">비어 있습니다.</td></tr>'}</table></div>
@@ -6184,7 +6302,11 @@ async function mgAct(b){
     LOG(isNew?'담당자 등록':'비밀번호 변경',{info:`${n}（${ROLE[r]}）`});if(!persist())return say('저장하지 못했습니다');meBtn();render();return say(isNew?`${n} 님을 등록했습니다.${first?' 이제 이 담당자로 로그인되어 있습니다.':''}`:`${n} 님의 비밀번호를 바꿨습니다.`)}
   if(a==='staff-off'){if(!needDr())return;const s=state.staff.find(x=>x.id===b.dataset.id);if(!s.off&&s.role==='dr'&&activeStaff().filter(x=>x.role==='dr').length<2)return toast('마지막 치과의사는 중지할 수 없습니다');if(me&&s.id===me.id)return toast('지금 로그인한 담당자는 중지할 수 없습니다');tx(()=>{s.off=!s.off;LOG(s.off?'담당자 사용 중지':'담당자 다시 사용',{info:s.name})});return mgDraw()}
   if(a==='bk-save'){if(!subtle())return say('이 화면에서는 암호화 백업을 만들 수 없습니다');const pw=$('bk-pw').value;if(!pwOk(pw))return toast(`비밀번호는 ${PW_RULE}이어야 합니다`);b.disabled=true;b.textContent='만드는 중…';
-    try{const r=await makeBackup(pw),code=sealCode(lastEntry());const ok=await saveFile(`dental-chart-backup_${today()}${code?'_'+code:''}.json`,r.blob);if(!ok){b.disabled=false;b.textContent='백업 파일 만들기';return}state.lastFile=new Date().toISOString();LOG('파일 백업',{info:`사진·스캔 ${r.files}개`});persist();renderBakNote();return say(`백업 파일을 만들었습니다 (사진·스캔 ${r.files}개 포함${r.lost?`, 읽지 못한 파일 ${r.lost}개`:''}).`)}catch(e){return say('백업을 만들지 못했습니다. 사진·스캔이 아주 많으면 메모리가 모자랄 수 있습니다. 다른 탭을 닫고 다시 눌러 주세요.')}}
+    try{const r=await makeBackup(pw),code=sealCode(lastEntry());const ok=await saveFile(`dental-chart-backup_${today()}${code?'_'+code:''}.json`,r.blob);if(!ok){b.disabled=false;b.textContent='백업 파일 만들기';return}state.lastFile=new Date().toISOString();state.lastFiles=r.ids;LOG('파일 백업',{info:`사진·스캔 ${r.files}개`});persist();renderBakNote();return say(`백업 파일을 만들었습니다 (사진·스캔 ${r.files}개 포함${r.lost?`, 읽지 못한 파일 ${r.lost}개`:''}).`)}catch(e){return say('백업을 만들지 못했습니다. 사진·스캔이 아주 많으면 메모리가 모자랄 수 있습니다. 다른 탭을 닫고 다시 눌러 주세요.')}}
+  if(a==='bk-test'){const f=$('bk-file').files[0],pw=$('bk-pw2').value;if(!f||!pw)return toast('백업 파일과 비밀번호를 넣으세요');b.disabled=true;b.textContent='읽는 중…';
+    let o,d;try{o=await openBackup(f,pw);d=tidy(o.state);if(!d)throw Error('fmt')}catch(e){return say('이 파일은 열 수 없습니다. 비밀번호가 다르거나 파일이 손상됐습니다. 지금 데이터는 그대로입니다.')}
+    const n=x=>[x.patients.length,x.patients.reduce((a,p)=>a+p.visits.length,0),x.patients.reduce((a,p)=>a+p.sick.length,0)],A=n(state),C=n(d),cf=usedFiles(await idbDo('readonly',s=>s.getAllKeys()).catch(()=>[])).length;
+    return say(`이 백업은 끝까지 읽히고 복원할 수 있습니다. 데이터는 바꾸지 않았습니다. · 환자: 지금 ${A[0]}명 / 백업 ${C[0]}명 · 진료기록: 지금 ${A[1]}건 / 백업 ${C[1]}건 · 상병: 지금 ${A[2]}건 / 백업 ${C[2]}건 · 사진·스캔: 지금 ${cf}개 / 백업 ${o.count}개`)}
   if(a==='bk-open'){if(!needDr())return;const f=$('bk-file').files[0],pw=$('bk-pw2').value;if(!f||!pw)return toast('백업 파일과 비밀번호를 넣으세요');if(!arm('bk-open'))return;
     let o;b.disabled=true;b.textContent='읽는 중…';try{o=await openBackup(f,pw)}catch(e){return say(e.message==='fmt'||e instanceof SyntaxError?'이 앱의 백업 파일이 아닙니다.':'열 수 없습니다. 비밀번호가 다르거나 파일이 손상됐습니다. 지금 데이터는 그대로입니다.')}
     const d=tidy(o.state);if(!d||!d.patients.length)return say('백업에 환자 데이터가 없습니다. 지금 데이터는 그대로입니다.');if(!await backup())return say('지금 데이터를 따로 남기지 못해 멈췄습니다. 브라우저 저장 공간을 비운 뒤 다시 하세요.');
@@ -6201,21 +6323,26 @@ async function mgAct(b){
     if(a==='bin-purge'){if(!arm('bin'+x.id))return;if(!tx(()=>clinAct(p,'휴지통 파일 완전 삭제',nm,()=>{p.binned=p.binned.filter(y=>y!==x)})))return say('저장하지 못해 삭제하지 않았습니다. 파일도 그대로입니다.');binDrop(x);return say(`완전히 삭제했습니다: ${nm}`)}
     const id=binFile(x);if(id&&!await photoGet(id).catch(()=>null))return say('이 브라우저에 파일이 없어 되살릴 수 없습니다. 파일 백업이 있으면 거기서 복원하세요.');if(!p.binned.includes(x))return mgDraw();
     if(!needDr())return;let swap;const ok=tx(()=>{swap=binBack(p,x)});render();return say(ok?`되살렸습니다: ${nm}${swap?'. 쓰던 세팔로 사진·점·값은 휴지통으로 옮겼습니다.':x.kind==='photo'||x.kind==='memo'?`. ${p.name} 환자의 작성 중인 메모에 다시 넣었습니다.`:''}`:'저장하지 못해 되살리지 않았습니다.')}
-  if(a==='v-back'){if(!needDr())return;const ok=tx(()=>{const p=state.patients.find(x=>x.id===b.dataset.p),i=p.voided.findIndex(v=>v.id===b.dataset.id),v=p.voided.splice(i,1)[0];(v.voidSick||[]).forEach(s=>{if(!p.sick.some(x=>x.id===s.id||(!x.outcome&&x.key===s.key&&x.diagId===s.diagId)))p.sick.push(s)});delete v.void;delete v.voidSick;p.visits.push(v);p.visits.sort((x,y)=>x.date.localeCompare(y.date));LOG('기록 되살림',{p,v,info:v.date})});render();return say(ok?'진료기록을 되살렸습니다.':'저장하지 못해 되살리지 않았습니다.')}
+  if(a==='v-back'){if(!needDr())return;{const P=state.patients.find(x=>x.id===b.dataset.p),V=P.voided.find(v=>v.id===b.dataset.id),D=V&&dupOf(P,V.date,V.memo,V.parsed);if(D&&backDup!==V.id){backDup=V.id;return say(`${V.date}에 겹치는 기록이 있습니다 (${D.what}). 되살리면 점수가 두 번 계산됩니다. 그래도 되살리려면 한 번 더 누르세요.`)}backDup=''}
+    let ch=[];const ok=tx(()=>{const p=state.patients.find(x=>x.id===b.dataset.p),i=p.voided.findIndex(v=>v.id===b.dataset.id),v=p.voided.splice(i,1)[0];ch=reorder(p,()=>{(v.voidSick||[]).forEach(s=>{if(!p.sick.some(x=>x.id===s.id||(!x.outcome&&x.key===s.key&&x.diagId===s.diagId)))p.sick.push(s)});delete v.void;delete v.voidSick;p.visits.push(v);p.visits.sort((x,y)=>x.date.localeCompare(y.date))});LOG('기록 되살림',{p,v,info:v.date+(ch.length?' · '+ch.join(', '):'')})});render();return say(ok?'진료기록을 되살렸습니다.'+(ch.length?' 다시 계산: '+ch.join(', '):''):'저장하지 못해 되살리지 않았습니다.')}
   if(a==='pi-save'){const p=cur(),g=k=>$('mg-b').querySelector(`[data-pi="${k}"]`).value.trim(),no=g('no'),nm=g('name');if(!nm)return toast('이름은 비울 수 없습니다');if(!/^\d{1,10}$/.test(no))return toast('환자 번호는 숫자 10자리까지입니다');const N=no.padStart(5,'0');if([...state.patients,...(state.trash||[]).map(x=>x.p)].some(x=>x!==p&&x.no===N))return toast('이미 쓰는 환자 번호입니다');
     const ok=tx(()=>{p.no=N;p.name=nm;p.hx=p.hx||{};p.hx.sex=g('sex');p.hx.birth=g('birth');p.info={};['kana','addr','insNo','insKigo','insBan','insEda','ratio'].forEach(k=>p.info[k]=g(k));
     clinFlush(0,true)});render();if(!ok)return;return say('저장했습니다.')}
   if(a==='ch-print'){const p=cur();return chartPrint(p)}if(a==='ch-save'){const p=cur();return void await saveFile(`chart_${p.no}_${today()}.html`,chartDoc(p))}
   if(a==='ed-save'){const p=cur(),v=p.visits.find(x=>x.id===mgEdit),d=$('ed-date').value,m=$('ed-memo').value.trim(),w=$('ed-why').value.trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!m)return toast('진료일과 내용을 적으세요');if(d===v.date&&m===v.memo)return toast('바뀐 내용이 없습니다');if(!w)return toast('고치는 이유를 적으세요');
     const stops=safety(parse(m,p),p,m).filter(x=>x.lv==='stop').map(x=>x.t),key=JSON.stringify([v.id,m,stops]);if(stops.length&&mgArm!==key){mgArm=key;b.textContent='금기 경고 확인함 · 저장';let q=$('mg-b').querySelector('.mg-msg');if(!q){q=document.createElement('p');q.className='mg-msg mg-w';$('mg-b').prepend(q)}q.textContent='금기: '+stops.join(' / ');return}
-    clinFlush(0,true);const snap=JSON.stringify({visits:p.visits,sick:p.sick}),n=(state.log||[]).length;amendVisit(p,v,d,m,w);if(stops.length)v.ack=stops;LOG('기록 수정',{p,v,info:`${d} · 이유: ${w}`});if(!persist()){Object.assign(p,JSON.parse(snap));state.log.length=n;clinB.set(p.id,clinFlat(p));render();return toast('저장하지 못했습니다. 적은 내용은 이 창에 그대로 있으니 복사해 두세요')}edKeep=null;mgClose();render();return toast('고친 내용을 저장했습니다')}
+    clinFlush(0,true);const snap=JSON.stringify({visits:p.visits,sick:p.sick}),n=(state.log||[]).length;const od=v.date,ch=reorder(p,()=>amendVisit(p,v,d,m,w),od!==d?od:'');if(stops.length){v.ack=stops;v.ackWhy=w}LOG('기록 수정',{p,v,info:`${d} · 이유: ${w}${ch.length?' · '+ch.join(', '):''}`});if(!persist()){Object.assign(p,JSON.parse(snap));state.log.length=n;clinB.set(p.id,clinFlat(p));render();return toast('저장하지 못했습니다. 적은 내용은 이 창에 그대로 있으니 복사해 두세요')}edKeep=null;mgClose();render();return toast('고친 내용을 저장했습니다')}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mg]');if(b)mgAct(b);else if(e.target.id==='mg'&&!['edit','info'].includes(mgTab))mgClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('mg').hidden&&!['edit','info'].includes(mgTab))mgClose()});
-document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.mgc;if(k==='lock'){if(!needDr())return void mgDraw();state.lockMin=+e.target.value;LOG('자동 잠금 변경',{info:e.target.value+'분'});persist()}else if(k==='ym'&&e.target.value){mgYm=e.target.value;mgDraw()}});
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.mgc;if(k==='live'){if(!needDr())return void mgDraw();state.live=!!e.target.value;LOG('사용 방식 변경',{info:state.live?'개원 모드':'연습 모드'});persist();renderBakNote();mgDraw();renderLive()}else if(k==='lock'){if(!needDr())return void mgDraw();state.lockMin=+e.target.value;LOG('자동 잠금 변경',{info:e.target.value+'분'});persist()}else if(k==='ym'&&e.target.value){mgYm=e.target.value;mgDraw()}});
 /* badges beside a saved visit */
 function visitMeta(v){const st=activeStaff().length;return `<div class="vmeta">${st&&!v.conf?`<span class="un">미승인</span>${isDr()?`<button class="btn small" data-mg="v-ok" data-id="${v.id}">승인</button>`:''}`:''}${v.by?`<span>${esc((v.conf?v.conf.by:v.by).name)}</span>`:''}<button class="btn small ghost" data-mg="v-edit" data-id="${v.id}">수정</button>${(v.revs||[]).length?`<button class="btn small ghost" data-mg="v-hist" data-id="${v.id}">이력 ${v.revs.length}</button>`:''}</div>`}
-function renderBakNote(){const b=$('btn-mg'),real=state.patients.some(p=>!p.sample),old=!state.lastFile||Date.now()-new Date(state.lastFile)>7*86400000;full=lsUse()>.8;b.classList.toggle('due',real&&old||full||!!sealGap);b.title=sealGap?'이력이 끊긴 것 같습니다. 관리 → 수정 이력을 확인하세요':full?'저장 공간이 거의 찼습니다. 관리 → 백업을 확인하세요':real&&old?'파일 백업을 한 지 7일이 넘었습니다':''}
+async function bakLine(){const el=$('bakline');$('modetag').textContent=state.live?'개원 모드':'연습 모드';
+  let ids=[];try{ids=usedFiles(await idbDo('readonly',s=>s.getAllKeys()))}catch(e){}const had=new Set(state.lastFiles||[]),nw=ids.filter(i=>!had.has(i)).length,f=state.lastFile,dd=f?Math.floor((Date.now()-new Date(f))/86400000):null,real=state.patients.some(p=>!p.sample);
+  el.classList.toggle('due',real&&(!f||dd>=7)||nw>0&&real);
+  el.textContent=`파일 백업(사진 포함): ${f?`${jt(f)} · ${dd}일 전`:'한 적 없음'}${nw?` · 백업 안 된 사진·스캔 ${nw}개`:''}. 자동 백업에는 사진·스캔이 들어가지 않습니다.`}
+function renderBakNote(){bakLine();const b=$('btn-mg'),real=state.patients.some(p=>!p.sample),old=!state.lastFile||Date.now()-new Date(state.lastFile)>7*86400000;full=lsUse()>.8;b.classList.toggle('due',real&&old||full||!!sealGap);b.title=sealGap?'이력이 끊긴 것 같습니다. 관리 → 수정 이력을 확인하세요':full?'저장 공간이 거의 찼습니다. 관리 → 백업을 확인하세요':real&&old?'파일 백업을 한 지 7일이 넘었습니다':''}
 var mgReady;
 function mgInit(){mgReady=true;try{const o=localStorage.getItem(LS+'.backup');if(o)bakDo('readwrite',s=>s.put({json:o,at:''},'undo')).then(()=>localStorage.removeItem(LS+'.backup')).catch(()=>{})}catch(e){}
   numberPatients();clinReset();meBtn();renderBakNote();if(activeStaff().length)lockNow('',true);sealSoon()}
