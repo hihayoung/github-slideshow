@@ -1,8 +1,8 @@
 import sys;sys.argv=['route.py']
 exec(open('route.py').read().split("if __name__=='__main__'")[0])
 s=open(APP+'index.html',encoding='utf-8').read()
-i=s.index('const GEO=');geo=json.JSONDecoder().raw_decode(s[i+10:])[0]['tokyo']['p']
-i=s.index('const NS=');ns=json.JSONDecoder().raw_decode(s[i+9:])[0]['tokyo']
+i=s.index('const GEO=');geo=json.JSONDecoder().raw_decode(s[i+10:])[0][CITY]['p']
+i=s.index('const NS=');ns=json.JSONDecoder().raw_decode(s[i+9:])[0][CITY]
 rm=lambda m:max(2,round(m/(900 if m>20000 else 650 if m>8000 else 550)))
 rows=[]
 for k,v in ns.items():

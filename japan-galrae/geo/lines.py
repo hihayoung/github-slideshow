@@ -1,12 +1,13 @@
 # Trace each transit line between consecutive stations on the rail graph and validate it.
-import pickle,json,math,networkx as nx,sys
-D=pickle.load(open('tokyo_graph.pkl','rb'));R=D['R'];pos=D['pos']
-LAT0=35.68;KX=111320*math.cos(math.radians(LAT0));KY=110940
+import pickle,json,math,networkx as nx,sys,os
+CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66}
+D=pickle.load(open(CITY+'_graph.pkl','rb'));R=D['R'];pos=D['pos']
+LAT0=LATS[CITY];KX=111320*math.cos(math.radians(LAT0));KY=110940
 def M(a,b):return math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY)
-mp=json.load(open('/home/user/github-slideshow/japan-galrae/app/data/map/tokyo.json'));o=mp['o']
+mp=json.load(open('/home/user/github-slideshow/japan-galrae/app/data/map/'+CITY+'.json'));o=mp['o']
 ST={}
 for x,y,n,sub in mp['st']:ST.setdefault(n,[]).append(((o[0]+x/1e5,o[1]+y/1e5),sub))
-for n,p in {'田端':(139.7608,35.7381),'駒込':(139.7470,35.7365),'巣鴨':(139.7393,35.7334)}.items():ST[n]=[(p,0)]
+for n,p in ({} if CITY!='tokyo' else {'田端':(139.7608,35.7381),'駒込':(139.7470,35.7365),'巣鴨':(139.7393,35.7334)}).items():ST[n]=[(p,0)]
 S=lambda s:s.split()
 JR=['standard_gauge'];SUB=['subway'];LR=['light_rail','monorail']
 LINES={
@@ -31,6 +32,22 @@ LINES={
  '中央線快速':(S('東京 神田 御茶ノ水 四ツ谷 新宿'),['中央','Chuo','Chūō'],JR),
  '中央・総武線各駅停車':(S('東中野 大久保 新宿 代々木 千駄ケ谷 信濃町 四ツ谷 市ケ谷 飯田橋 水道橋 御茶ノ水 秋葉原 浅草橋 両国 錦糸町 亀戸'),['中央','総武','Chuo','Sobu','Chūō','Sōbu'],JR),
 }
+if CITY=='osaka':
+    TR=['tram','light_rail']
+    LINES={
+ 'Osaka Metro御堂筋線':(S('中津 梅田 淀屋橋 本町 心斎橋 なんば 大国町 動物園前 天王寺 昭和町 西田辺 長居'),['御堂筋線'],SUB),
+ 'Osaka Metro谷町線':(S('都島 天神橋筋六丁目 中崎町 東梅田 南森町 天満橋 谷町四丁目 谷町六丁目 谷町九丁目 四天王寺前夕陽ヶ丘 天王寺 阿倍野 文の里 田辺 駒川中野'),['谷町線'],SUB),
+ 'Osaka Metro四つ橋線':(S('西梅田 肥後橋 本町 四ツ橋 なんば 大国町 花園町 岸里 玉出 北加賀屋 住之江公園'),['四つ橋線'],SUB),
+ 'Osaka Metro中央線':(S('大阪港 朝潮橋 弁天町 九条 阿波座 本町 堺筋本町 谷町四丁目 森ノ宮 緑橋'),['中央線'],SUB),
+ 'Osaka Metro千日前線':(S('野田阪神 玉川 阿波座 西長堀 桜川 なんば 日本橋 谷町九丁目 鶴橋 今里'),['千日前線'],SUB),
+ 'Osaka Metro堺筋線':(S('天神橋筋六丁目 扇町 南森町 北浜 堺筋本町 長堀橋 日本橋 恵美須町 動物園前 天下茶屋'),['堺筋線'],SUB),
+ 'Osaka Metro長堀鶴見緑地線':(S('大正 ドーム前千代崎 西長堀 西大橋 心斎橋 長堀橋 松屋町 谷町六丁目 玉造 森ノ宮 大阪ビジネスパーク 京橋'),['長堀鶴見緑地線'],SUB),
+ '大阪環状線':(S('大阪 福島 野田 西九条 弁天町 大正 芦原橋 今宮 新今宮 天王寺 寺田町 桃谷 鶴橋 玉造 森ノ宮 大阪城公園 京橋 桜ノ宮 天満 大阪'),['環状線','Ringbahn','大和路線','関西本線','阪和線','JR'],JR),
+ '桜島線':(S('西九条 安治川口 ユニバーサルシティ 桜島'),['桜島線','ゆめ咲','Yumesaki'],JR),
+ '南海電気鉄道南海本線':(S('難波 新今宮 天下茶屋 岸里玉出 粉浜 住吉大社 住ノ江'),['南海本線','南海電気鉄道南海本線','高野線'],JR),
+ '京阪電気鉄道京阪本線':(S('淀屋橋 北浜 天満橋 京橋 野江'),['京阪本線'],JR),
+ '東西線':(S('京橋 大阪城北詰 大阪天満宮 北新地 新福島 海老江'),['JR東西線'],JR),
+    }
 BAD=['新幹線','貨物','留置','着発','引上','機待','機回','収納','Shinkansen']
 def wfun(keys,cls):
     def w(u,v,ed):
@@ -86,4 +103,4 @@ for ln,(seq,keys,cls) in LINES.items():
         segs.append(dict(a=a,b=b,c=c,m=L))
     OUT[ln]=dict(seq=seq,pos={s:snap[s][2] for s in snap},segs=segs)
     print(ln,len(seq),'stations',round(sum(s['m'] for s in segs)/1000,1),'km')
-print('problems',bad);pickle.dump(OUT,open('tokyo_lines.pkl','wb'))
+print('problems',bad);pickle.dump(OUT,open(CITY+'_lines.pkl','wb'))

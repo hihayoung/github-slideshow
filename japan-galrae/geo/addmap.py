@@ -1,15 +1,15 @@
 # Merge new Tokyo routes and nearby buildings into the app's map file.
-import json,math,sys,pyarrow.parquet as pq,numpy as np
+import json,math,sys,os,pyarrow.parquet as pq,numpy as np
 from shapely import wkb
 from shapely.geometry import LineString,MultiLineString
 from shapely.ops import unary_union
 APP='/home/user/github-slideshow/japan-galrae/app/'
-m=json.load(open(APP+'data/map/tokyo.json'));n=json.load(open('tokyo_new.json'))
-ox,oy=m['o'];KX=111320*math.cos(math.radians(35.68));KY=110940
+CITY=os.environ.get('CITY','tokyo');m=json.load(open(APP+'data/map/'+CITY+'.json'));n=json.load(open(CITY+'_new.json'))
+ox,oy=m['o'];KX=111320*math.cos(math.radians({'tokyo':35.68,'osaka':34.66}[CITY]));KY=110940
 old_nav=len(m['nav']);m['nav'].update(n['NAV']);m['alt'].update(n['ALT'])
 # station markers the new legs need
 have={s[2] for s in m['st']}
-L=__import__('pickle').load(open('tokyo_lines.pkl','rb'))
+L=__import__('pickle').load(open(CITY+'_lines.pkl','rb'))
 need={}
 for v in n['NAV'].values():
     for l in v['legs']:
@@ -35,7 +35,7 @@ for a in m['L']['bld']:
 closed=sum(1 for a in m['L']['bld'][:500] if dec(a)[0]==dec(a)[-1]);print('existing closed rings in 500:',closed)
 from shapely.prepared import prep
 pb=prep(buf);add=[]
-t=pq.read_table('tokyo_bld.parquet',columns=['geometry']).column('geometry').to_pylist()
+t=pq.read_table(CITY+'_bld.parquet',columns=['geometry']).column('geometry').to_pylist()
 for g in t:
     g=wkb.loads(g)
     if g.geom_type=='MultiPolygon':g=max(g.geoms,key=lambda q:q.area)

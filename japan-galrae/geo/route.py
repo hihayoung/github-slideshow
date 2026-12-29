@@ -1,8 +1,9 @@
 # Router for Tokyo: walking, driving and transit routes between places, in the app's data format.
-import pickle,json,math,networkx as nx,numpy as np,sys,itertools
+import pickle,json,math,networkx as nx,numpy as np,sys,itertools,os
+CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66}
 APP='/home/user/github-slideshow/japan-galrae/app/'
-D=pickle.load(open('tokyo_graph.pkl','rb'));G=D['G'];pos=D['pos'];LN=pickle.load(open('tokyo_lines.pkl','rb'))
-LAT0=35.68;KX=111320*math.cos(math.radians(LAT0));KY=110940
+D=pickle.load(open(CITY+'_graph.pkl','rb'));G=D['G'];pos=D['pos'];LN=pickle.load(open(CITY+'_lines.pkl','rb'))
+LAT0=LATS[CITY];KX=111320*math.cos(math.radians(LAT0));KY=110940
 def M(a,b):return math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY)          # (lon,lat)
 ll=lambda p:[round(p[1],5),round(p[0],5)]                              # -> [lat,lon]
 wW=lambda u,v,d:d['w'];wV=lambda u,v,d:d['v']
@@ -113,7 +114,7 @@ keys=list(SP)
 for a,b in itertools.combinations(keys,2):
     if a[1]==b[1]:continue
     d=M(SP[a],SP[b])
-    if a[0]==b[0] and d<450 or d<300:
+    if a[0]==b[0] and d<450 or d<(380 if CITY=='osaka' else 300):
         t=XFER+d*1.25/WSPEED
         TG.add_edge(a,b,t=t,kind='x',m=d);TG.add_edge(b,a,t=t,kind='x',m=d)
 PREF={}
@@ -155,8 +156,8 @@ def best(p,q):
     return 't',w,t
 if __name__=='__main__' and len(sys.argv)>1 and sys.argv[1]=='cal':
     s=open(APP+'index.html',encoding='utf-8').read()
-    i=s.index('const GEO=');geo=json.JSONDecoder().raw_decode(s[i+10:])[0]['tokyo']['p']
-    i=s.index('const NS=');ns=json.JSONDecoder().raw_decode(s[i+9:])[0]['tokyo']
+    i=s.index('const GEO=');geo=json.JSONDecoder().raw_decode(s[i+10:])[0][CITY]['p']
+    i=s.index('const NS=');ns=json.JSONDecoder().raw_decode(s[i+9:])[0][CITY]
     same=0;rows=[];err=[]
     for k,v in ns.items():
         a,b=k.split('|');p=(geo[a][1],geo[a][0]);q=(geo[b][1],geo[b][0]);mode,w,t=best(p,q)

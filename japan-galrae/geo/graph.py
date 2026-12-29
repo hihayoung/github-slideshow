@@ -1,8 +1,9 @@
 # Build road and rail graphs for Tokyo from Overture segments; cache as pickle.
-import pyarrow.parquet as pq,shapely,math,pickle,networkx as nx,collections
+import pyarrow.parquet as pq,shapely,math,pickle,networkx as nx,collections,os
+CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66}
 from shapely import wkb
-t=pq.read_table('tokyo_seg.parquet').to_pylist()
-LAT0=35.68;KX=111320*math.cos(math.radians(LAT0));KY=110940
+t=pq.read_table(CITY+'_seg.parquet').to_pylist()
+LAT0=LATS[CITY];KX=111320*math.cos(math.radians(LAT0));KY=110940
 def M(a,b):return math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY)   # points are (lon,lat)
 def split(coords,conns):
     # coords: list of (lon,lat); conns: [(id,at)] ; returns list of (idA,idB,subcoords)
@@ -62,4 +63,4 @@ for x in t:
             for u,v,p,q in zip(ids,ids[1:],pts,pts[1:]):
                 pos[u]=p;pos[v]=q;R.add_edge(u,v,m=M(p,q),nm=names,cl=cl)
 print('road',G.number_of_nodes(),G.number_of_edges(),'rail',R.number_of_nodes(),R.number_of_edges())
-pickle.dump(dict(G=G,R=R,pos=pos),open('tokyo_graph.pkl','wb'))
+pickle.dump(dict(G=G,R=R,pos=pos),open(CITY+'_graph.pkl','wb'))
