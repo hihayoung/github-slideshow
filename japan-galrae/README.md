@@ -9,7 +9,7 @@
 | `stage17_trip_date.py` | 계획 탭의 출발 날짜 기능을 넣은 빌드 단계 (Version 72). 쉬는 날 규칙 42곳(`CLD`)이 들어 있음 |
 | `holidays.js` | 일본 공휴일 계산과 "공휴일이면 다음 날 휴무" 처리 (Version 73~74에서 게시된 페이지에 직접 넣은 코드) |
 | `holidays_test.js` | 위 계산을 따로 돌려 보는 테스트. `node holidays_test.js` |
-| `app/` | 게시된 앱 전체 사본 (Version 74, 2026-12-27에 내려받음). `index.html`과 `data/` 38개 파일, 게시본과 해시 일치 |
+| `app/` | 게시된 앱 전체 사본 (Version 75, 2026-12-29 기준). `index.html`과 `data/` 38개 파일, 게시본과 해시 일치 |
 | `livetest.js`, `maptest.js` | `app/`을 로컬 서버(8768)로 띄워 계획 탭·지도·호텔 검색을 돌려 보는 테스트. d3와 topojson은 `libs/`에 npm으로 받아 둬야 함 |
 | `datetest.js`, `datetest2.js` | 날짜 기능 화면 테스트 (Playwright, 로컬 서버 8768번 포트 기준) |
 
