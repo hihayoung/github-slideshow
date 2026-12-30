@@ -1,6 +1,6 @@
 # Trace each transit line between consecutive stations on the rail graph and validate it.
 import pickle,json,math,networkx as nx,sys,os
-CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66}
+CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66,'kyoto':35.0}
 D=pickle.load(open(CITY+'_graph.pkl','rb'));R=D['R'];pos=D['pos']
 LAT0=LATS[CITY];KX=111320*math.cos(math.radians(LAT0));KY=110940
 def M(a,b):return math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY)
@@ -47,6 +47,19 @@ if CITY=='osaka':
  '南海電気鉄道南海本線':(S('難波 新今宮 天下茶屋 岸里玉出 粉浜 住吉大社 住ノ江'),['南海本線','南海電気鉄道南海本線','高野線'],JR),
  '京阪電気鉄道京阪本線':(S('淀屋橋 北浜 天満橋 京橋 野江'),['京阪本線'],JR),
  '東西線':(S('京橋 大阪城北詰 大阪天満宮 北新地 新福島 海老江'),['JR東西線'],JR),
+    }
+if CITY=='kyoto':
+    LR2=['light_rail','tram']
+    LINES={
+ '京都市営地下鉄烏丸線':(S('北大路 鞍馬口 今出川 丸太町 烏丸御池 四条 五条 京都 九条 十条 くいな橋 竹田'),['烏丸線'],SUB),
+ '京都市営地下鉄東西線':(S('太秦天神川 西大路御池 二条 二条城前 烏丸御池 京都市役所前 三条京阪 東山 蹴上 御陵'),['地下鉄東西線','東西線'],SUB),
+ '京阪電気鉄道京阪本線':(S('出町柳 神宮丸太町 三条 祇園四条 清水五条 七条 東福寺 鳥羽街道 伏見稲荷 龍谷大前深草 藤森'),['京阪本線','鴨東線'],JR+SUB),
+ '阪急電鉄京都線':(S('京都河原町 烏丸 大宮 西院 西京極 桂'),['阪急電鉄京都線'],JR+SUB),
+ '阪急電鉄嵐山線':(S('桂 上桂 松尾大社 嵐山'),['阪急電鉄嵐山線'],JR),
+ '京福電気鉄道嵐山本線':(S('四条大宮 西院 西大路三条 山ノ内 嵐電天神川 蚕ノ社 太秦広隆寺 帷子ノ辻 有栖川 車折神社 鹿王院 嵐電嵯峨 嵐山'),['嵐山本線','Arashiyama Main'],LR2),
+ '京福電気鉄道北野線':(S('帷子ノ辻 常盤 撮影所前 鳴滝 宇多野 御室仁和寺 妙心寺 龍安寺 等持院・立命館大学衣笠キャンパス前 北野白梅町'),['北野線'],LR2),
+ '山陰線':(S('京都 梅小路京都西 丹波口 二条 円町 花園 太秦 嵯峨嵐山'),['山陰'],JR),
+ '奈良線':(S('京都 東福寺 稲荷'),['奈良線'],JR),
     }
 BAD=['新幹線','貨物','留置','着発','引上','機待','機回','収納','Shinkansen']
 def wfun(keys,cls):
