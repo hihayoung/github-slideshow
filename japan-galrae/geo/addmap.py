@@ -5,7 +5,7 @@ from shapely.geometry import LineString,MultiLineString
 from shapely.ops import unary_union
 APP='/home/user/github-slideshow/japan-galrae/app/'
 CITY=os.environ.get('CITY','tokyo');m=json.load(open(APP+'data/map/'+CITY+'.json'));n=json.load(open(CITY+'_new.json'))
-ox,oy=m['o'];KX=111320*math.cos(math.radians({'tokyo':35.68,'osaka':34.66,'kyoto':35.0}[CITY]));KY=110940
+ox,oy=m['o'];KX=111320*math.cos(math.radians({'tokyo':35.68,'osaka':34.66,'kyoto':35.0,'hakodate':41.77}[CITY]));KY=110940
 old_nav=len(m['nav']);m['nav'].update(n['NAV']);m['alt'].update(n['ALT'])
 # station markers the new legs need
 have={s[2] for s in m['st']}

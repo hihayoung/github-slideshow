@@ -1,6 +1,6 @@
 # Trace each transit line between consecutive stations on the rail graph and validate it.
 import pickle,json,math,networkx as nx,sys,os
-CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66,'kyoto':35.0}
+CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66,'kyoto':35.0,'hakodate':41.77}
 D=pickle.load(open(CITY+'_graph.pkl','rb'));R=D['R'];pos=D['pos']
 LAT0=LATS[CITY];KX=111320*math.cos(math.radians(LAT0));KY=110940
 def M(a,b):return math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY)
@@ -60,6 +60,20 @@ if CITY=='kyoto':
  '京福電気鉄道北野線':(S('帷子ノ辻 常盤 撮影所前 鳴滝 宇多野 御室仁和寺 妙心寺 龍安寺 等持院・立命館大学衣笠キャンパス前 北野白梅町'),['北野線'],LR2),
  '山陰線':(S('京都 梅小路京都西 丹波口 二条 円町 花園 太秦 嵯峨嵐山'),['山陰'],JR),
  '奈良線':(S('京都 東福寺 稲荷'),['奈良線'],JR),
+    }
+if CITY=='hakodate':
+    import pyarrow.parquet as pq
+    from shapely import wkb
+    acc={}
+    for x in pq.read_table('hakodate_infra.parquet').to_pylist():
+        if x['class']!='stop_position':continue
+        nm=(x['names'] or {}).get('primary')
+        if nm:g=wkb.loads(x['geometry']).centroid;acc.setdefault(nm,[]).append((g.x,g.y))
+    for nm,ps in acc.items():ST[nm]=[((sum(p[0] for p in ps)/len(ps),sum(p[1] for p in ps)/len(ps)),0)]
+    TRUNK='湯の川 湯の川温泉 函館アリーナ前 駒場車庫前 競馬場前 深堀町 柏木町 杉並町 五稜郭公園前 中央病院前 千代台 堀川町 昭和橋 千歳町 新川町 松風町 函館駅前 市役所前 魚市場通 十字街'
+    LINES={
+ '函館市電':(S(TRUNK+' 末広町 大町 函館どつく前'),['函館市電'],['tram']),
+ '函館市電 2系統':(S(TRUNK+' 宝来町 青柳町 谷地頭'),['函館市電'],['tram']),
     }
 BAD=['新幹線','貨物','留置','着発','引上','機待','機回','収納','Shinkansen']
 def wfun(keys,cls):

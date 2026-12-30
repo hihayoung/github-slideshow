@@ -1,6 +1,6 @@
 # Router for Tokyo: walking, driving and transit routes between places, in the app's data format.
 import pickle,json,math,networkx as nx,numpy as np,sys,itertools,os
-CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66,'kyoto':35.0}
+CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66,'kyoto':35.0,'hakodate':41.77}
 APP='/home/user/github-slideshow/japan-galrae/app/'
 D=pickle.load(open(CITY+'_graph.pkl','rb'));G=D['G'];pos=D['pos'];LN=pickle.load(open(CITY+'_lines.pkl','rb'))
 LAT0=LATS[CITY];KX=111320*math.cos(math.radians(LAT0));KY=110940
@@ -102,7 +102,7 @@ def car(p,q):
     r=dict(c=[ll(x) for x in c],m=int(round(m)));_cc[k]=r;_cc[(k[2],k[3],k[0],k[1])]=dict(c=r['c'][::-1],m=r['m']);return r
 # ---- transit graph
 WAIT=float(sys.argv[2]) if len(sys.argv)>2 and sys.argv[1]=='cal' else 4.0
-XFER=8.0;RSPEED=550.0;WSPEED=75.0
+XFER=8.0;RSPEED=200.0 if CITY=='hakodate' else 550.0;WSPEED=75.0
 TG=nx.DiGraph();SP={}
 for ln,L in LN.items():
     for s,p in L['pos'].items():SP[(s,ln)]=p
