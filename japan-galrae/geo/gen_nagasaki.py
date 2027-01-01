@@ -1,0 +1,67 @@
+import sys;sys.argv=['route.py']
+exec(open('route.py').read().split("if __name__=='__main__'")[0])
+import collections
+s=open(APP+'index.html',encoding='utf-8').read()
+i=s.index('const GEO=');GEOALL=json.JSONDecoder().raw_decode(s[i+10:])[0]['nagasaki'];old=GEOALL['p'];TRIP=GEOALL['trip']
+i=s.index('const NS=');NSOLD=json.JSONDecoder().raw_decode(s[i+9:])[0]['nagasaki']
+NEW={'오란다자카':[32.738286,129.873156],'나가사키 공자묘':[32.735457,129.872615],'나가사키현 미술관':[32.741732,129.870487],'하마마치 아케이드':[32.744288,129.877843],'시안바시 요코초':[32.74235,129.88015],
+ '소후쿠지':[32.742493,129.883392],'스와 신사':[32.754076,129.881894],'나가사키 역사문화박물관':[32.752994,129.879453],'26성인 순교지':[32.754463,129.872093],'우라카미 천주당':[32.776163,129.868389],'산노 신사 (한쪽 기둥 도리이)':[32.76734,129.868428]}
+NEW={k:[round(v[0],5),round(v[1],5)] for k,v in NEW.items()};ALL=dict(old);ALL.update(NEW)
+YAKEI='이나사야마 야경';BASE=(129.859678,32.757941);TOP=(129.8497,32.7527);RW='長崎ロープウェイ'
+SKIP=set(TRIP)
+SEQ=[set(v['seq']) for v in LN.values()]
+tram=lambda m:max(2,round(m/160))
+carmin=lambda m:round(7+m/500) if m<=6500 else round(20+(m-6500)/1000)
+def hav(a,b):
+    R=6371000;r=math.pi/180;dl=(b[0]-a[0])*r;dn=(b[1]-a[1])*r;h=math.sin(dl/2)**2+math.cos(a[0]*r)*math.cos(b[0]*r)*math.sin(dn/2)**2;return 2*R*math.asin(math.sqrt(h))
+def base(p,q):
+    w=walk(p,q);wmin=max(5,round(w['m']/75/5)*5);c=car(p,q)
+    if w['m']<=1500:return ('w',wmin,w,None,c)
+    t=transit(p,q)
+    if not t:return ('w',wmin,w,None,c)
+    for l in t['legs']:
+        if l['t']=='r':
+            l['min']=tram(l['m'])
+            if sum(l['a'] in q and l['b'] in q for q in SEQ)>=2:l['ln']='長崎電気軌道'
+    t['lines']=[l['ln'] for l in t['legs'] if l['t']=='r']
+    wk=sum(l['m'] for l in t['legs'] if l['t']=='w')/75;rd=sum(l['min'] for l in t['legs'] if l['t']=='r');t['raw']=wk+rd+6*len(t['lines'])+2;t['tm']=math.ceil(t['raw']/5)*5
+    if w['m']/75<=t['raw']:return ('w',wmin,w,None,c)
+    return ('t',t['tm'],w,t,c)
+def calc(a,b):
+    pa=(ALL[a][1],ALL[a][0]);pb=(ALL[b][1],ALL[b][0])
+    if YAKEI not in (a,b):return base(pa,pb)
+    up=b==YAKEI;o=pa if up else pb
+    mode,mn,w,x,c=base(o,BASE) if up else base(BASE,o)
+    rleg=dict(t='r',ln=RW,a='淵神社駅' if up else '稲佐岳駅',b='稲佐岳駅' if up else '淵神社駅',c=[[BASE[1],BASE[0]],[TOP[1],TOP[0]]][::1 if up else -1],m=1090,min=5)
+    legs=[dict(t='w',c=w['c'],st=w['st'],m=w['m'])] if mode=='w' else x['legs']
+    raw=(w['m']/75 if mode=='w' else x['raw'])+18       # ropeway every 15-20 min, 5 min ride
+    lines=([] if mode=='w' else x['lines'])
+    X=dict(legs=legs+[rleg] if up else [rleg]+legs,lines=lines+[RW] if up else [RW]+lines,a=(x['a'] if x else '淵神社駅') if up else '稲佐岳駅',b='稲佐岳駅' if up else (x['b'] if x else '淵神社駅'),sll=(x['sll'] if (x and up) else ([BASE[1],BASE[0]] if up else [TOP[1],TOP[0]])))
+    return ('t',math.ceil(raw/5)*5,None,X,c)
+NS={};NSA={};SLL={};NAV={};ALT={}
+for a in ALL:
+    for b in ALL:
+        if a==b or a in SKIP or b in SKIP:continue
+        k=a+'|'+b
+        if a in old and b in old:continue
+        mode,mn,w,x,c=calc(a,b)
+        if mode=='w':NS[k]=['w',mn,w['m']];NAV[k]={'legs':[{'t':'w','c':w['c'],'st':w['st'],'m':w['m']}]}
+        else:NS[k]=['t',mn,int(round(hav(ALL[a],ALL[b]))),x['lines'],x['a'],x['b']];NAV[k]={'legs':x['legs']};SLL[k]=[round(x['sll'][0],5),round(x['sll'][1],5)]
+        alt={'car':{'c':c['c'],'m':c['m']}};wa=0
+        if w and w['m']<=4500:alt['walk']={'c':w['c'],'st':w['st'],'m':w['m']};wa=math.ceil(w['m']/75)
+        ALT[k]=alt;NSA[k]=[carmin(c['m'])+(10 if YAKEI in (a,b) else 0),c['m'],wa,w['m'] if wa else 0]
+json.dump(dict(NEW=NEW,NS=NS,NSA=NSA,SLL=SLL,NAV=NAV,ALT=ALT),open('nagasaki_new.json','w'),ensure_ascii=False)
+print(len(NS),'pairs',collections.Counter(v[0] for v in NS.values()),collections.Counter(tuple(v[3]) for v in NS.values() if v[0]=='t').most_common())
+same=0;tot=0;d=[]
+for k,v in NSOLD.items():
+    a,b=k.split('|')
+    if a not in ALL or b not in ALL or a in SKIP or b in SKIP:continue
+    mode,mn,w,x,c=calc(a,b);tot+=1;ok=mode==v[0] and (mode=='w' or x['lines']==v[3]);same+=ok;d.append(mn-v[1])
+    if not ok or abs(mn-v[1])>5:print('  diff',k,'was',v[1],v[3:] if v[0]=='t' else 'w','now',mode,mn,(x['lines'],x['a'],x['b']) if x else '')
+print('existing same',same,'/',tot,'mean min diff',round(sum(d)/len(d),1))
+for a in list(NEW):
+    print('##',a)
+    for b in ALL:
+        if a==b or b in SKIP:continue
+        v=NS[a+'|'+b];print('   →',b,':',v[1],'분',(' + '.join(v[3])+f' {v[4]}→{v[5]}') if v[0]=='t' else f'걷기 {v[2]}m','| 차',NSA[a+'|'+b][0])
+print(sorted({l[y] for v in NAV.values() for l in v['legs'] if l['t']=='r' for y in 'ab'}))

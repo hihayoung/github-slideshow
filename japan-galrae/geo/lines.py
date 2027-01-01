@@ -1,6 +1,6 @@
 # Trace each transit line between consecutive stations on the rail graph and validate it.
 import pickle,json,math,networkx as nx,sys,os
-CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66,'kyoto':35.0,'hakodate':41.77}
+CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66,'kyoto':35.0,'hakodate':41.77,'nagasaki':32.75}
 D=pickle.load(open(CITY+'_graph.pkl','rb'));R=D['R'];pos=D['pos']
 LAT0=LATS[CITY];KX=111320*math.cos(math.radians(LAT0));KY=110940
 def M(a,b):return math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY)
@@ -75,6 +75,29 @@ if CITY=='hakodate':
  '函館市電':(S(TRUNK+' 末広町 大町 函館どつく前'),['函館市電'],['tram']),
  '函館市電 2系統':(S(TRUNK+' 宝来町 青柳町 谷地頭'),['函館市電'],['tram']),
     }
+if CITY=='nagasaki':
+    import pyarrow.parquet as pq
+    from shapely import wkb
+    ALIAS={'平和公園 (松山町)':['平和公園 (松山町)','平和公園'],'めがね橋 (賑橋)':['めがね橋 (賑橋)','めがね橋'],'原爆資料館':['原爆資料館','原爆資料館 (浜口町)'],'新地中華街':['新地中華街','新地中華街 (築町)'],'崇福寺':['崇福寺 (正覚寺下)'],
+     'スタジアムシティノース':['スタジアムシティノース','銭座町'],'スタジアムシティサウス':['スタジアムシティサウス','宝町'],'大浦海岸通':['大浦海岸通り'],'諏訪神社':['諏訪神社'],'市役所':['市役所'],'長崎駅前':['長崎駅前']}
+    acc={}
+    for x in pq.read_table('nagasaki_infra.parquet').to_pylist():
+        if x['class']!='stop_position':continue
+        nm=(x['names'] or {}).get('primary')
+        if nm:g=wkb.loads(x['geometry']).centroid;acc.setdefault(nm,[]).append((g.x,g.y))
+    ST={}
+    NORTH='大橋 平和公園_(松山町) 原爆資料館 大学病院 浦上駅前 茂里町 スタジアムシティノース スタジアムシティサウス 八千代町 長崎駅前'
+    EAST='市役所 諏訪神社 新大工町 新中川町 蛍茶屋'
+    S=lambda s:[x.replace('_',' ') for x in s.split()]
+    LINES={
+ '長崎電気軌道 1系統':(S(NORTH+' 五島町 大波止 出島 新地中華街 西浜町 観光通 思案橋 崇福寺'),['長崎電気軌道'],['tram']),
+ '長崎電気軌道 3系統':(S(NORTH+' 桜町 '+EAST),['長崎電気軌道'],['tram']),
+ '長崎電気軌道 5系統':(S('石橋 大浦天主堂 大浦海岸通 メディカルセンター 新地中華街 西浜町 浜町アーケード めがね橋_(賑橋) '+EAST),['長崎電気軌道'],['tram']),
+    }
+    for ln,(seq,_,_) in LINES.items():
+        for n in seq:
+            ST[n]=[(p,0) for a in ALIAS.get(n,[n]) for p in acc.get(a,[])]
+            if not ST[n]:print('NO POS',n);del ST[n]
 BAD=['新幹線','貨物','留置','着発','引上','機待','機回','収納','Shinkansen']
 def wfun(keys,cls):
     def w(u,v,ed):
