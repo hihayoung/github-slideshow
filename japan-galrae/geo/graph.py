@@ -1,6 +1,6 @@
 # Build road and rail graphs for Tokyo from Overture segments; cache as pickle.
 import pyarrow.parquet as pq,shapely,math,pickle,networkx as nx,collections,os
-CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66,'kyoto':35.0,'hakodate':41.77,'nagasaki':32.75,'takayama':36.14}
+CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66,'kyoto':35.0,'hakodate':41.77,'nagasaki':32.75,'takayama':36.14,'nagoya':35.15}
 from shapely import wkb
 t=pq.read_table(CITY+'_seg.parquet').to_pylist()
 LAT0=LATS[CITY];KX=111320*math.cos(math.radians(LAT0));KY=110940

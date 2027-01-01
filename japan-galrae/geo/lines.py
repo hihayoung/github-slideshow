@@ -1,6 +1,6 @@
 # Trace each transit line between consecutive stations on the rail graph and validate it.
 import pickle,json,math,networkx as nx,sys,os
-CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66,'kyoto':35.0,'hakodate':41.77,'nagasaki':32.75,'takayama':36.14}
+CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66,'kyoto':35.0,'hakodate':41.77,'nagasaki':32.75,'takayama':36.14,'nagoya':35.15}
 D=pickle.load(open(CITY+'_graph.pkl','rb'));R=D['R'];pos=D['pos']
 LAT0=LATS[CITY];KX=111320*math.cos(math.radians(LAT0));KY=110940
 def M(a,b):return math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY)
@@ -98,6 +98,14 @@ if CITY=='nagasaki':
         for n in seq:
             ST[n]=[(p,0) for a in ALIAS.get(n,[n]) for p in acc.get(a,[])]
             if not ST[n]:print('NO POS',n);del ST[n]
+if CITY=='nagoya':
+    LINES={
+ '名古屋市営地下鉄東山線':(S('中村日赤 本陣 亀島 名古屋 伏見 栄 新栄町 千種 今池 池下 覚王山 本山 東山公園 星ヶ丘'),['東山線'],SUB),
+ '名古屋市営地下鉄名城線':(S('金山 東別院 上前津 矢場町 栄 久屋大通 名古屋城 名城公園 黒川 志賀本通 平安通 大曽根 ナゴヤドーム前矢田 砂田橋 茶屋ヶ坂 自由ヶ丘 本山 名古屋大学 八事日赤 八事 総合リハビリセンター 瑞穂運動場東 新瑞橋 妙音通 堀田 熱田神宮伝馬町 熱田神宮西 西高蔵 金山'),['名城線'],SUB),
+ '名古屋市営地下鉄名港線':(S('金山 日比野 六番町 東海通 港区役所 築地口 名古屋港'),['名港線'],SUB),
+ '名古屋市営地下鉄鶴舞線':(S('浄心 浅間町 丸の内 伏見 大須観音 上前津 鶴舞 荒畑 御器所 川名 いりなか 八事'),['鶴舞線'],SUB),
+ '名古屋市営地下鉄桜通線':(S('太閤通 名古屋 国際センター 丸の内 久屋大通 高岳 車道 今池 吹上 御器所 桜山 瑞穂区役所 瑞穂運動場西 新瑞橋'),['桜通線'],SUB),
+    }
 BAD=['新幹線','貨物','留置','着発','引上','機待','機回','収納','Shinkansen']
 def wfun(keys,cls):
     def w(u,v,ed):
