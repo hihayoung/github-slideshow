@@ -1,6 +1,6 @@
 # Trace each transit line between consecutive stations on the rail graph and validate it.
 import pickle,json,math,networkx as nx,sys,os
-CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66,'kyoto':35.0,'hakodate':41.77,'nagasaki':32.75}
+CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66,'kyoto':35.0,'hakodate':41.77,'nagasaki':32.75,'takayama':36.14}
 D=pickle.load(open(CITY+'_graph.pkl','rb'));R=D['R'];pos=D['pos']
 LAT0=LATS[CITY];KX=111320*math.cos(math.radians(LAT0));KY=110940
 def M(a,b):return math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY)

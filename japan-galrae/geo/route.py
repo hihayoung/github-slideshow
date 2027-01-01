@@ -1,6 +1,6 @@
 # Router for Tokyo: walking, driving and transit routes between places, in the app's data format.
 import pickle,json,math,networkx as nx,numpy as np,sys,itertools,os
-CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66,'kyoto':35.0,'hakodate':41.77,'nagasaki':32.75}
+CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66,'kyoto':35.0,'hakodate':41.77,'nagasaki':32.75,'takayama':36.14}
 APP='/home/user/github-slideshow/japan-galrae/app/'
 D=pickle.load(open(CITY+'_graph.pkl','rb'));G=D['G'];pos=D['pos'];LN=pickle.load(open(CITY+'_lines.pkl','rb'))
 LAT0=LATS[CITY];KX=111320*math.cos(math.radians(LAT0));KY=110940
