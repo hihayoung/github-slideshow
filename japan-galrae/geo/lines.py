@@ -1,6 +1,6 @@
 # Trace each transit line between consecutive stations on the rail graph and validate it.
 import pickle,json,math,networkx as nx,sys,os
-CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66,'kyoto':35.0,'hakodate':41.77,'nagasaki':32.75,'takayama':36.14,'nagoya':35.15}
+CITY=os.environ.get('CITY','tokyo');LATS={'tokyo':35.68,'osaka':34.66,'kyoto':35.0,'hakodate':41.77,'nagasaki':32.75,'takayama':36.14,'nagoya':35.15,'hiroshima':34.37}
 D=pickle.load(open(CITY+'_graph.pkl','rb'));R=D['R'];pos=D['pos']
 LAT0=LATS[CITY];KX=111320*math.cos(math.radians(LAT0));KY=110940
 def M(a,b):return math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY)
@@ -106,6 +106,27 @@ if CITY=='nagoya':
  '名古屋市営地下鉄鶴舞線':(S('浄心 浅間町 丸の内 伏見 大須観音 上前津 鶴舞 荒畑 御器所 川名 いりなか 八事'),['鶴舞線'],SUB),
  '名古屋市営地下鉄桜通線':(S('太閤通 名古屋 国際センター 丸の内 久屋大通 高岳 車道 今池 吹上 御器所 桜山 瑞穂区役所 瑞穂運動場西 新瑞橋'),['桜通線'],SUB),
     }
+if CITY=='hiroshima':
+    import pyarrow.parquet as pq
+    from shapely import wkb
+    acc={}
+    for x in pq.read_table('hiroshima_infra.parquet').to_pylist():
+        if x['class']!='stop_position':continue
+        nm=(x['names'] or {}).get('primary')
+        if nm:g=wkb.loads(x['geometry']).centroid;acc.setdefault(nm,[]).append((g.x,g.y))
+    TR=['tram','light_rail']
+    LINES={
+ '広島電鉄 本線':(S('広島駅 稲荷町 銀山町 胡町 八丁堀 立町 紙屋町東 紙屋町西 原爆ドーム前 本川町 十日市町 土橋 小網町 天満町 観音町 西観音町 福島町 広電西広島'),['広島電鉄'],TR),
+ '広島電鉄 宇品線':(S('紙屋町東 本通 袋町 中電前 市役所前 鷹野橋 日赤病院前'),['広島電鉄'],TR),
+ '広島電鉄 白島線':(S('八丁堀 女学院前 縮景園前 家庭裁判所前 白島'),['広島電鉄'],TR),
+ '広島電鉄 比治山線':(S('広島駅 松川町 比治山下 比治山橋 南区役所前'),['広島電鉄'],TR),
+ '山陽本線':(S('広島 新白島 横川 西広島 新井口 五日市 廿日市 宮内串戸 阿品 宮島口'),['山陽','San’yō','Sanyō'],JR),
+    }
+    for ln,(seq,_,_) in LINES.items():
+        if ln=='山陽本線':continue
+        for n in seq:
+            if n in acc:ST[n]=[(p,0) for p in acc[n]]
+            else:print('NO POS',n)
 BAD=['新幹線','貨物','留置','着発','引上','機待','機回','収納','Shinkansen']
 def wfun(keys,cls):
     def w(u,v,ed):
